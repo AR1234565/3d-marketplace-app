@@ -28,10 +28,7 @@ export default function HomePage() {
               </Badge>
 
               <h1 className="text-5xl md:text-7xl font-bold text-balance leading-tight">
-                The Future of{" "}
-                <span className="bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent animate-pulse">
-                  3D Creation
-                </span>
+                The Future of <span className="text-primary">3D Creation</span>
               </h1>
 
               <p className="text-xl md:text-2xl text-muted-foreground text-pretty max-w-3xl mx-auto leading-relaxed">
