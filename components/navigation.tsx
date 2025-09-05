@@ -1,7 +1,18 @@
 "use client"
 
 import Link from "next/link"
-import { Search, User, ShoppingCart, LogOut, Settings, MessageCircle } from "lucide-react"
+import {
+  Search,
+  User,
+  ShoppingCart,
+  LogOut,
+  Settings,
+  MessageCircle,
+  DollarSign,
+  Coins,
+  CreditCard,
+  LayoutDashboard,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -66,22 +77,13 @@ export function Navigation() {
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-main group-hover:w-full transition-all duration-300"></span>
             </Link>
             {user && (
-              <>
-                <Link
-                  href="/dashboard"
-                  className="text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-105 relative group"
-                >
-                  Dashboard
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-main group-hover:w-full transition-all duration-300"></span>
-                </Link>
-                <Link
-                  href="/messages"
-                  className="text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-105 relative group"
-                >
-                  Messages
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-main group-hover:w-full transition-all duration-300"></span>
-                </Link>
-              </>
+              <Link
+                href="/messages"
+                className="text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-105 relative group"
+              >
+                Messages
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-main group-hover:w-full transition-all duration-300"></span>
+              </Link>
             )}
           </div>
 
@@ -126,7 +128,7 @@ export function Navigation() {
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuContent className="w-64" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">
@@ -141,9 +143,41 @@ export function Navigation() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+
+                  <div className="px-2 py-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center">
+                        <DollarSign className="mr-2 h-4 w-4 text-green-500" />
+                        <span className="text-muted-foreground">Earnings:</span>
+                      </div>
+                      <span className="font-medium text-green-500">
+                        $
+                        {currentTestUser?.role === "creator"
+                          ? "2,847.50"
+                          : currentTestUser?.role === "super_user"
+                            ? "15,420.00"
+                            : "0.00"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm mt-1">
+                      <div className="flex items-center">
+                        <Coins className="mr-2 h-4 w-4 text-yellow-500" />
+                        <span className="text-muted-foreground">TVS Coins:</span>
+                      </div>
+                      <span className="font-medium text-yellow-500">
+                        {currentTestUser?.role === "creator"
+                          ? "1,250"
+                          : currentTestUser?.role === "super_user"
+                            ? "5,000"
+                            : "340"}
+                      </span>
+                    </div>
+                  </div>
+                  <DropdownMenuSeparator />
+
                   <DropdownMenuItem asChild>
                     <Link href="/dashboard">
-                      <User className="mr-2 h-4 w-4" />
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
                       <span>Dashboard</span>
                     </Link>
                   </DropdownMenuItem>
@@ -153,6 +187,14 @@ export function Navigation() {
                       <span>Messages</span>
                     </Link>
                   </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings?tab=payments">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      <span>Payment Details</span>
+                    </Link>
+                  </DropdownMenuItem>
+
                   <DropdownMenuItem asChild>
                     <Link href="/settings">
                       <Settings className="mr-2 h-4 w-4" />
