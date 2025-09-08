@@ -187,10 +187,18 @@ export default function MarketplacePage() {
 
                   {/* Price Range */}
                   <div className="space-y-3">
-                    <Label>Price Range</Label>
-                    <div className="px-2">
-                      <Slider value={priceRange} onValueChange={setPriceRange} max={200} step={5} className="w-full" />
-                      <div className="flex justify-between text-sm text-muted-foreground mt-2">
+                    <Label className="block text-sm">Price Range</Label>
+                    <div className="rounded-md bg-muted/10 p-3">
+                      <Slider
+                        aria-label="Price range"
+                        value={priceRange}
+                        onValueChange={setPriceRange}
+                        max={200}
+                        step={5}
+                        className="w-full"
+                      />
+                      {/* Extra top margin so the thumb never collides with text */}
+                      <div className="mt-4 flex justify-between text-xs text-muted-foreground px-1">
                         <span>${priceRange[0]}</span>
                         <span>${priceRange[1]}</span>
                       </div>
@@ -199,16 +207,17 @@ export default function MarketplacePage() {
 
                   {/* Polygon Count */}
                   <div className="space-y-3">
-                    <Label>Polygon Count (K)</Label>
-                    <div className="px-2">
+                    <Label className="block text-sm">Polygon Count (K)</Label>
+                    <div className="rounded-md bg-muted/10 p-3">
                       <Slider
+                        aria-label="Polygon count"
                         value={polygonRange}
                         onValueChange={setPolygonRange}
                         max={100}
                         step={1}
                         className="w-full"
                       />
-                      <div className="flex justify-between text-sm text-muted-foreground mt-2">
+                      <div className="mt-4 flex justify-between text-xs text-muted-foreground px-1">
                         <span>{polygonRange[0]}K</span>
                         <span>{polygonRange[1]}K</span>
                       </div>
