@@ -47,12 +47,35 @@ export default function RegisterPage() {
 
     setIsLoading(true)
 
-    // Simulate registration process
-    setTimeout(() => {
+    try {
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          email: formData.email,
+          password: formData.password,
+          userType: formData.userType,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Registration failed")
+      }
+
+      // Registration successful
+      alert("Account created successfully! Please sign in.")
+      router.push("/auth/login")
+    } catch (error: any) {
+      alert(error.message || "Registration failed. Please try again.")
+    } finally {
       setIsLoading(false)
-      // Mock successful registration - redirect to dashboard
-      router.push("/dashboard")
-    }, 2000)
+    }
   }
 
   const handleSocialRegister = (provider: string) => {
@@ -85,30 +108,46 @@ export default function RegisterPage() {
             <CardContent className="space-y-6">
               {/* User Type Selection */}
               <div className="space-y-3">
-                <Label>I want to join as:</Label>
+                <Label className="text-base font-semibold">Choose your role:</Label>
                 <div className="grid grid-cols-2 gap-3">
                   <Button
                     type="button"
                     variant={formData.userType === "user" ? "default" : "outline"}
-                    className={`h-auto p-4 flex-col gap-2 ${
-                      formData.userType === "user" ? "bg-gradient-main" : "bg-transparent border-border"
+                    className={`h-auto p-6 flex-col gap-3 transition-all duration-300 ${
+                      formData.userType === "user" 
+                        ? "bg-gradient-main text-primary-foreground shadow-lg scale-105" 
+                        : "bg-transparent border-border hover:border-primary/50 hover:bg-primary/5"
                     }`}
                     onClick={() => handleInputChange("userType", "user")}
                   >
-                    <User className="h-6 w-6" />
-                    <span className="text-sm">Buyer</span>
+                    <User className="h-8 w-8" />
+                    <div className="text-center">
+                      <div className="text-sm font-semibold">Buyer</div>
+                      <div className="text-xs opacity-80 mt-1">Purchase & download 3D models</div>
+                    </div>
                   </Button>
                   <Button
                     type="button"
                     variant={formData.userType === "creator" ? "default" : "outline"}
-                    className={`h-auto p-4 flex-col gap-2 ${
-                      formData.userType === "creator" ? "bg-gradient-main" : "bg-transparent border-border"
+                    className={`h-auto p-6 flex-col gap-3 transition-all duration-300 ${
+                      formData.userType === "creator" 
+                        ? "bg-gradient-main text-primary-foreground shadow-lg scale-105" 
+                        : "bg-transparent border-border hover:border-primary/50 hover:bg-primary/5"
                     }`}
                     onClick={() => handleInputChange("userType", "creator")}
                   >
-                    <Briefcase className="h-6 w-6" />
-                    <span className="text-sm">Creator</span>
+                    <Briefcase className="h-8 w-8" />
+                    <div className="text-center">
+                      <div className="text-sm font-semibold">Creator</div>
+                      <div className="text-xs opacity-80 mt-1">Upload & sell 3D models</div>
+                    </div>
                   </Button>
+                </div>
+                <div className="text-xs text-muted-foreground text-center">
+                  {formData.userType === "user" 
+                    ? "💡 Perfect for individuals looking to purchase 3D models for personal or commercial use"
+                    : "💡 Ideal for 3D artists, designers, and developers who want to monetize their creations"
+                  }
                 </div>
               </div>
 

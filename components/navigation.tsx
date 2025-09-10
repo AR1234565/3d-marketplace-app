@@ -235,12 +235,19 @@ export function Navigation() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Link href="/auth/login">
-                  <Button className="bg-gradient-main text-primary-foreground glow-hover interactive-scale">
-                    <User className="h-4 w-4 mr-2" />
-                    Login
-                  </Button>
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link href="/auth/login">
+                    <Button variant="ghost" className="hover:bg-white/5">
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/signup">
+                    <Button className="bg-gradient-main text-primary-foreground glow-hover interactive-scale">
+                      <User className="h-4 w-4 mr-2" />
+                      Sign Up
+                    </Button>
+                  </Link>
+                </div>
               )}
             </div>
           </div>
@@ -249,3 +256,4 @@ export function Navigation() {
     </nav>
   )
 }
+

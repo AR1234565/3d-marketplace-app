@@ -27,12 +27,31 @@ export default function LoginPage() {
     e.preventDefault()
     setIsLoading(true)
 
-    // Simulate login process
-    setTimeout(() => {
-      setIsLoading(false)
-      // Mock successful login - redirect to dashboard
+    try {
+      const response = await fetch("/api/auth/signin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Login failed")
+      }
+
+      // Login successful - redirect to dashboard
       router.push("/dashboard")
-    }, 2000)
+    } catch (error: any) {
+      alert(error.message || "Login failed. Please check your credentials.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleSocialLogin = (provider: string) => {
@@ -158,7 +177,7 @@ export default function LoginPage() {
 
               <div className="text-center text-sm">
                 <span className="text-muted-foreground">Don't have an account? </span>
-                <Link href="/auth/register" className="text-primary hover:underline font-medium">
+                <Link href="/signup" className="text-primary hover:underline font-medium">
                   Sign up
                 </Link>
               </div>
