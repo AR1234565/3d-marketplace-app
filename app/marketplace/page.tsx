@@ -11,102 +11,28 @@ import { Slider } from "@/components/ui/slider"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Search, Grid3X3, List, Star, Heart, Download, Eye } from "lucide-react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 
-// Mock data for products
-const mockProducts = [
-  {
-    id: 1,
-    title: "Futuristic Spaceship",
-    price: 49.99,
-    creator: "Alex Chen",
-    creatorAvatar: "/creator-avatar.png",
-    rating: 4.8,
-    reviews: 124,
-    thumbnail: "/futuristic-spaceship-3d-model.jpg",
-    polygons: "15K",
-    formats: ["FBX", "OBJ", "GLTF"],
-    category: "Vehicles",
-    likes: 89,
-    downloads: 234,
-  },
-  {
-    id: 2,
-    title: "Cyberpunk Character",
-    price: 79.99,
-    creator: "Maya Rodriguez",
-    creatorAvatar: "/creator-avatar-2.jpg",
-    rating: 4.9,
-    reviews: 89,
-    thumbnail: "/cyberpunk-character-3d-model.jpg",
-    polygons: "25K",
-    formats: ["FBX", "BLEND"],
-    category: "Characters",
-    likes: 156,
-    downloads: 445,
-  },
-  {
-    id: 3,
-    title: "Neon City Environment",
-    price: 129.99,
-    creator: "David Kim",
-    creatorAvatar: "/creator-avatar-3.jpg",
-    rating: 4.7,
-    reviews: 67,
-    thumbnail: "/neon-city-environment-3d.jpg",
-    polygons: "50K",
-    formats: ["FBX", "OBJ", "GLTF", "BLEND"],
-    category: "Environments",
-    likes: 203,
-    downloads: 178,
-  },
-  {
-    id: 4,
-    title: "Sci-Fi Weapon Pack",
-    price: 34.99,
-    creator: "Sarah Johnson",
-    creatorAvatar: "/creator-avatar-4.jpg",
-    rating: 4.6,
-    reviews: 156,
-    thumbnail: "/sci-fi-weapons-3d-pack.jpg",
-    polygons: "8K",
-    formats: ["FBX", "OBJ"],
-    category: "Props",
-    likes: 78,
-    downloads: 567,
-  },
-  {
-    id: 5,
-    title: "Holographic Interface",
-    price: 24.99,
-    creator: "Mike Wilson",
-    creatorAvatar: "/creator-avatar-5.jpg",
-    rating: 4.5,
-    reviews: 92,
-    thumbnail: "/holographic-interface-3d.jpg",
-    polygons: "5K",
-    formats: ["GLTF", "FBX"],
-    category: "UI Elements",
-    likes: 45,
-    downloads: 289,
-  },
-  {
-    id: 6,
-    title: "Robot Companion",
-    price: 89.99,
-    creator: "Lisa Zhang",
-    creatorAvatar: "/creator-avatar-6.jpg",
-    rating: 4.8,
-    reviews: 134,
-    thumbnail: "/robot-companion-3d-model.jpg",
-    polygons: "18K",
-    formats: ["FBX", "BLEND", "OBJ"],
-    category: "Characters",
-    likes: 167,
-    downloads: 356,
-  },
-]
+// Type for model data from API
+interface Model {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  price_cents: number; // Computed field for UI compatibility
+  currency: string;
+  polygon_count: number | null;
+  status: string;
+  owner_id: string;
+  created_at: string;
+  downloads: number;
+  // Signed URL fields from child tables
+  thumbnail_signed_url: string | null;
+  viewer_signed_url: string | null;
+  // Tags from child table
+  tags: string[];
+}
 
 const categories = ["All", "Characters", "Vehicles", "Environments", "Props", "UI Elements", "Architecture"]
 const formats = ["FBX", "OBJ", "GLTF", "BLEND", "STL", "3DS"]
@@ -119,6 +45,32 @@ export default function MarketplacePage() {
   const [polygonRange, setPolygonRange] = useState([0, 100])
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const [sortBy, setSortBy] = useState("popular")
+  const [models, setModels] = useState<Model[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  // Fetch models from API
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        setLoading(true)
+        const response = await fetch("/api/models?scope=live", { cache: "no-store" })
+        const data = await response.json()
+        
+        if (data.error) {
+          setError(data.error)
+        } else {
+          setModels(data.models || [])
+        }
+      } catch (err) {
+        setError("Failed to load models")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchModels()
+  }, [])
 
   const handleCategoryChange = (category: string, checked: boolean) => {
     if (checked) {
@@ -296,14 +248,29 @@ export default function MarketplacePage() {
               </div>
 
               {/* Results Count */}
-              <div className="text-sm text-muted-foreground">Showing {mockProducts.length} results</div>
+              <div className="text-sm text-muted-foreground">
+                {loading ? "Loading..." : `Showing ${models.length} results`}
+              </div>
 
               {/* Product Grid */}
-              <div
-                className={viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}
-              >
-                {mockProducts.map((product) => (
-                  <Link key={product.id} href={`/marketplace/product/${product.id}`}>
+              {loading ? (
+                <div className="flex justify-center items-center py-12">
+                  <div className="text-muted-foreground">Loading models...</div>
+                </div>
+              ) : error ? (
+                <div className="flex justify-center items-center py-12">
+                  <div className="text-destructive">Error: {error}</div>
+                </div>
+              ) : models.length === 0 ? (
+                <div className="flex justify-center items-center py-12">
+                  <div className="text-muted-foreground">No models found</div>
+                </div>
+              ) : (
+                <div
+                  className={viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}
+                >
+                  {models.map((model) => (
+                    <Link key={model.id} href={`/marketplace/product/${model.id}`}>
                     <Card className="group bg-card border-border hover:border-primary/50 transition-all duration-300 glow-hover cursor-pointer card-hover">
                       <CardContent className="p-0">
                         {viewMode === "grid" ? (
@@ -311,8 +278,8 @@ export default function MarketplacePage() {
                             {/* Thumbnail */}
                             <div className="relative aspect-square overflow-hidden rounded-t-lg">
                               <img
-                                src={product.thumbnail || "/placeholder.svg"}
-                                alt={product.title}
+                                src={model.thumbnail_signed_url || "/placeholder.svg"}
+                                alt={model.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
                               <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -326,7 +293,7 @@ export default function MarketplacePage() {
                               </div>
                               <div className="absolute bottom-2 left-2 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
                                 <Badge variant="secondary" className="bg-background/80 backdrop-blur">
-                                  {product.category}
+                                  3D
                                 </Badge>
                               </div>
                             </div>
@@ -335,54 +302,47 @@ export default function MarketplacePage() {
                             <div className="p-4 space-y-3">
                               <div>
                                 <h3 className="font-semibold text-lg group-hover:text-primary transition-colors duration-300">
-                                  {product.title}
+                                  {model.title}
                                 </h3>
                                 <p className="text-2xl font-bold text-primary group-hover:scale-105 transition-transform duration-300 inline-block">
-                                  ${product.price}
+                                  ${(model.price_cents / 100).toFixed(2)}
                                 </p>
                               </div>
 
-                              {/* Creator */}
-                              <div className="flex items-center gap-2 group/creator">
-                                <Avatar className="h-6 w-6 group-hover/creator:scale-110 transition-transform duration-300">
-                                  <AvatarImage src={product.creatorAvatar || "/placeholder.svg"} />
-                                  <AvatarFallback>{product.creator[0]}</AvatarFallback>
-                                </Avatar>
-                                <span className="text-sm text-muted-foreground group-hover/creator:text-primary transition-colors duration-300">
-                                  {product.creator}
-                                </span>
-                              </div>
+                              {/* Description */}
+                              {model.description && (
+                                <p className="text-sm text-muted-foreground line-clamp-2">
+                                  {model.description}
+                                </p>
+                              )}
 
-                              {/* Rating & Stats */}
+                              {/* Stats */}
                               <div className="flex items-center justify-between text-sm">
                                 <div className="flex items-center gap-1 group/rating">
                                   <Star className="h-4 w-4 fill-yellow-400 text-yellow-400 group-hover/rating:scale-110 transition-transform duration-300" />
-                                  <span>{product.rating}</span>
-                                  <span className="text-muted-foreground">({product.reviews})</span>
+                                  <span>4.5</span>
+                                  <span className="text-muted-foreground">(0)</span>
                                 </div>
                                 <div className="flex items-center gap-3 text-muted-foreground">
                                   <div className="flex items-center gap-1 group/stat hover:text-primary transition-colors duration-300">
                                     <Eye className="h-4 w-4 group-hover/stat:scale-110 transition-transform duration-300" />
-                                    <span>{product.likes}</span>
+                                    <span>0</span>
                                   </div>
                                   <div className="flex items-center gap-1 group/stat hover:text-primary transition-colors duration-300">
                                     <Download className="h-4 w-4 group-hover/stat:scale-110 transition-transform duration-300" />
-                                    <span>{product.downloads}</span>
+                                    <span>{model.downloads || 0}</span>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* Formats */}
+                              {/* File Format */}
                               <div className="flex flex-wrap gap-1">
-                                {product.formats.map((format) => (
-                                  <Badge
-                                    key={format}
-                                    variant="outline"
-                                    className="text-xs hover:bg-primary hover:text-primary-foreground transition-colors duration-300"
-                                  >
-                                    {format}
-                                  </Badge>
-                                ))}
+                                <Badge
+                                  variant="outline"
+                                  className="text-xs hover:bg-primary hover:text-primary-foreground transition-colors duration-300"
+                                >
+                                  3D
+                                </Badge>
                               </div>
                             </div>
                           </div>
@@ -391,8 +351,8 @@ export default function MarketplacePage() {
                           <div className="flex gap-4 p-4">
                             <div className="w-24 h-24 flex-shrink-0 overflow-hidden rounded-lg">
                               <img
-                                src={product.thumbnail || "/placeholder.svg"}
-                                alt={product.title}
+                                src={model.thumbnail_signed_url || "/placeholder.svg"}
+                                alt={model.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                               />
                             </div>
@@ -400,45 +360,42 @@ export default function MarketplacePage() {
                               <div className="flex justify-between items-start">
                                 <div>
                                   <h3 className="font-semibold text-lg group-hover:text-primary transition-colors duration-300">
-                                    {product.title}
+                                    {model.title}
                                   </h3>
                                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    <Avatar className="h-4 w-4">
-                                      <AvatarImage src={product.creatorAvatar || "/placeholder.svg"} />
-                                      <AvatarFallback>{product.creator[0]}</AvatarFallback>
-                                    </Avatar>
-                                    <span>{product.creator}</span>
+                                    <span>Uploaded {new Date(model.created_at).toLocaleDateString()}</span>
                                   </div>
                                 </div>
                                 <p className="text-xl font-bold text-primary group-hover:scale-105 transition-transform duration-300">
-                                  ${product.price}
+                                  ${(model.price_cents / 100).toFixed(2)}
                                 </p>
                               </div>
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4 text-sm">
                                   <div className="flex items-center gap-1">
                                     <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                                    <span>
-                                      {product.rating} ({product.reviews})
-                                    </span>
+                                    <span>4.5 (0)</span>
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <Download className="h-4 w-4 text-muted-foreground" />
+                                    <span>{model.downloads || 0}</span>
                                   </div>
                                   <Badge
                                     variant="secondary"
                                     className="hover:bg-primary hover:text-primary-foreground transition-colors duration-300"
                                   >
-                                    {product.category}
+                                    3D
                                   </Badge>
                                 </div>
                                 <div className="flex gap-1">
-                                  {product.formats.slice(0, 3).map((format) => (
+                                  {true && (
                                     <Badge
-                                      key={format}
                                       variant="outline"
                                       className="text-xs hover:bg-primary hover:text-primary-foreground transition-colors duration-300"
                                     >
-                                      {format}
+                                      3D
                                     </Badge>
-                                  ))}
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -447,8 +404,9 @@ export default function MarketplacePage() {
                       </CardContent>
                     </Card>
                   </Link>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {/* Pagination */}
               <div className="flex justify-center items-center gap-2 pt-8">

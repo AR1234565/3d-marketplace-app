@@ -3,7 +3,7 @@ import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Cable as Cube, Palette, Share2, Play, Star, Users, Download, Eye } from "lucide-react"
+import { Cable as Cube, Palette, Share2, Play, Star, Users, Download, Eye, ShoppingCart, Upload } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 
@@ -374,6 +374,56 @@ export default function HomePage() {
                   Satisfaction
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick Access Section */}
+        <section className="py-16 bg-muted/30">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">Get Started</h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Choose your path and start your journey in the 3D marketplace
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+              <Link href="/marketplace">
+                <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 border-border hover:border-primary/50 h-full">
+                  <CardContent className="p-6 text-center space-y-4 h-full flex flex-col justify-center">
+                    <div className="h-12 w-12 mx-auto bg-gradient-main rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                      <ShoppingCart className="h-6 w-6 text-primary-foreground" />
+                    </div>
+                    <h3 className="text-lg font-semibold">Browse Marketplace</h3>
+                    <p className="text-sm text-muted-foreground">Discover amazing 3D models from talented creators</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/my-models">
+                <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 border-border hover:border-primary/50 h-full">
+                  <CardContent className="p-6 text-center space-y-4 h-full flex flex-col justify-center">
+                    <div className="h-12 w-12 mx-auto bg-gradient-main rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                      <Upload className="h-6 w-6 text-primary-foreground" />
+                    </div>
+                    <h3 className="text-lg font-semibold">Upload Models</h3>
+                    <p className="text-sm text-muted-foreground">Share your 3D creations with the world</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/community">
+                <Card className="group cursor-pointer hover:shadow-lg transition-all duration-300 border-border hover:border-primary/50 h-full">
+                  <CardContent className="p-6 text-center space-y-4 h-full flex flex-col justify-center">
+                    <div className="h-12 w-12 mx-auto bg-gradient-main rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                      <Users className="h-6 w-6 text-primary-foreground" />
+                    </div>
+                    <h3 className="text-lg font-semibold">Join Community</h3>
+                    <p className="text-sm text-muted-foreground">Connect with creators and share ideas</p>
+                  </CardContent>
+                </Card>
+              </Link>
             </div>
           </div>
         </section>

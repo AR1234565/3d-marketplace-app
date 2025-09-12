@@ -1,14 +1,15 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
-import { testUsers } from "@/lib/test-users"
+import { supabaseClient } from "@/lib/supabaseClient"
+import type { Session } from "@supabase/supabase-js"
 
 interface User {
   id: string
   email: string
   firstName: string
   lastName: string
-  role: "user" | "creator" | "super_user"
+  role: "BUYER" | "CREATOR" | "SUPER"
   avatar?: string
   verified: boolean
 }
@@ -19,7 +20,7 @@ interface AuthContextType {
   logout: () => void
   register: (userData: RegisterData) => Promise<void>
   isLoading: boolean
-  switchRole: (role: "user" | "creator" | "super_user") => void
+  switchRole: (role: "BUYER" | "CREATOR" | "SUPER") => void
 }
 
 interface RegisterData {
@@ -35,90 +36,138 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [session, setSession] = useState<Session | null>(null)
 
+  // Handle session changes
   useEffect(() => {
-    // Check for existing session
-    const savedUser = localStorage.getItem("tvs-cube-user")
-    if (savedUser) {
-      setUser(JSON.parse(savedUser))
-    } else {
-      const defaultUser = testUsers[1] // Maya Rodriguez (creator)
-      const authUser: User = {
-        id: defaultUser.id,
-        email: defaultUser.email,
-        firstName: defaultUser.name.split(" ")[0],
-        lastName: defaultUser.name.split(" ")[1],
-        role: defaultUser.role,
-        avatar: defaultUser.avatar,
-        verified: true,
-      }
-      setUser(authUser)
-      localStorage.setItem("tvs-cube-user", JSON.stringify(authUser))
-    }
-    setIsLoading(false)
+    supabaseClient.auth.getSession().then(({ data }) => {
+      setSession(data.session ?? null)
+      setIsLoading(false)
+    })
+
+    const { data: sub } = supabaseClient.auth.onAuthStateChange((_evt, s) => {
+      setSession(s ?? null)
+    })
+
+    return () => sub.subscription.unsubscribe()
   }, [])
+
+  // Fetch user profile when session changes
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      if (!session?.user) {
+        setUser(null)
+        return
+      }
+
+      try {
+        // Get user profile from database
+        const { data: profile, error } = await supabaseClient
+          .from("profiles")
+          .select("*")
+          .eq("id", session.user.id)
+          .single()
+
+        if (error) {
+          console.error("Error fetching profile:", error)
+          setUser(null)
+        } else if (profile) {
+          const authUser: User = {
+            id: profile.id,
+            email: profile.email,
+            firstName: profile.first_name,
+            lastName: profile.last_name,
+            role: profile.role || "BUYER",
+            avatar: profile.avatar_url,
+            verified: true,
+          }
+          setUser(authUser)
+        }
+      } catch (error) {
+        console.error("Error in fetchUserProfile:", error)
+        setUser(null)
+      }
+    }
+
+    fetchUserProfile()
+  }, [session])
 
   const login = async (email: string, password: string) => {
     setIsLoading(true)
-    const testUser = testUsers.find((u) => u.email === email)
+    try {
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password,
+      })
 
-    setTimeout(() => {
-      if (testUser) {
-        const authUser: User = {
-          id: testUser.id,
-          email: testUser.email,
-          firstName: testUser.name.split(" ")[0],
-          lastName: testUser.name.split(" ")[1],
-          role: testUser.role,
-          avatar: testUser.avatar,
-          verified: true,
-        }
-        setUser(authUser)
-        localStorage.setItem("tvs-cube-user", JSON.stringify(authUser))
+      if (error) {
+        throw new Error(error.message)
       }
+
+      // The session will be updated automatically via onAuthStateChange
+    } catch (error: any) {
+      throw new Error(error.message || "Login failed. Please try again.")
+    } finally {
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
-  const logout = () => {
-    setUser(null)
-    localStorage.removeItem("tvs-cube-user")
+  const logout = async () => {
+    try {
+      await supabaseClient.auth.signOut()
+      setUser(null)
+    } catch (error) {
+      console.error("Error during logout:", error)
+    }
   }
 
   const register = async (userData: RegisterData) => {
     setIsLoading(true)
-    // Mock registration - in real app, this would call your API
-    setTimeout(() => {
-      const newUser: User = {
-        id: "new-user",
+    try {
+      const { error } = await supabaseClient.auth.signUp({
         email: userData.email,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        role: userData.userType,
-        verified: false,
+        password: userData.password,
+        options: {
+          data: {
+            first_name: userData.firstName,
+            last_name: userData.lastName,
+            user_type: userData.userType,
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback`
+        }
+      })
+
+      if (error) {
+        throw new Error(error.message)
       }
-      setUser(newUser)
-      localStorage.setItem("tvs-cube-user", JSON.stringify(newUser))
+
+      // Registration successful - user will need to confirm email
+    } catch (error: any) {
+      throw new Error(error.message || "Registration failed. Please try again.")
+    } finally {
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
-  const switchRole = (role: "user" | "creator" | "super_user") => {
-    if (user) {
-      const testUser = testUsers.find((u) => u.role === role)
-      if (testUser) {
-        const updatedUser: User = {
-          id: testUser.id,
-          email: testUser.email,
-          firstName: testUser.name.split(" ")[0],
-          lastName: testUser.name.split(" ")[1],
-          role: testUser.role,
-          avatar: testUser.avatar,
-          verified: true,
-        }
-        setUser(updatedUser)
-        localStorage.setItem("tvs-cube-user", JSON.stringify(updatedUser))
+  const switchRole = async (role: "BUYER" | "CREATOR" | "SUPER") => {
+    if (!user) return
+
+    try {
+      // Update role in database
+      const { error } = await supabaseClient
+        .from("profiles")
+        .update({ role })
+        .eq("id", user.id)
+
+      if (error) {
+        console.error("Error updating role:", error)
+        return
       }
+
+      // Update local user state
+      setUser(prev => prev ? { ...prev, role } : null)
+    } catch (error) {
+      console.error("Error in switchRole:", error)
     }
   }
 

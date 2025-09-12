@@ -8,22 +8,25 @@ import { SuperUserDashboard } from "@/components/dashboard/super-user-dashboard"
 import { CreatorDashboard } from "@/components/dashboard/creator-dashboard"
 import { UserDashboard } from "@/components/dashboard/user-dashboard"
 import { RoleSwitcher } from "@/components/dashboard/role-switcher"
-import { testUsers } from "@/lib/test-users"
-
 export default function DashboardPage() {
   const { user, switchRole } = useAuth()
 
-  const currentTestUser = testUsers.find((u) => u.id === user?.id)
-
   const renderDashboard = () => {
     switch (user?.role) {
-      case "super_user":
+      case "SUPER":
         return <SuperUserDashboard />
-      case "creator":
+      case "CREATOR":
         return <CreatorDashboard />
       default:
         return <UserDashboard />
     }
+  }
+
+  const handleRoleChange = (role: "user" | "creator" | "super_user") => {
+    const newRole = role === "super_user" ? "SUPER" : 
+                   role === "creator" ? "CREATOR" : 
+                   "BUYER"
+    switchRole(newRole)
   }
 
   return (
@@ -38,19 +41,17 @@ export default function DashboardPage() {
               <div>
                 <h1 className="text-3xl font-bold">Dashboard</h1>
                 <p className="text-muted-foreground">
-                  Welcome back, {user?.firstName} {user?.lastName}
+                  Welcome back, {user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.email?.split('@')[0] || 'User'}
                 </p>
-                {currentTestUser && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Current User:</span>
-                    <span className="text-sm font-medium">{currentTestUser.name}</span>
-                    <span className="text-xs bg-muted px-2 py-1 rounded capitalize">
-                      {currentTestUser.role.replace("_", " ")}
-                    </span>
-                  </div>
-                )}
               </div>
-              <RoleSwitcher currentRole={user?.role || "user"} onRoleChange={switchRole} />
+              <RoleSwitcher 
+                currentRole={
+                  user?.role === "SUPER" ? "super_user" : 
+                  user?.role === "CREATOR" ? "creator" : 
+                  "user"
+                } 
+                onRoleChange={handleRoleChange} 
+              />
             </div>
 
             {/* Dashboard Content */}

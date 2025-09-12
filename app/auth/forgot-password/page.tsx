@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
                   >
                     Try again
                   </Button>
-                  <Link href="/auth/login">
+                  <Link href="/auth">
                     <Button variant="ghost" className="w-full">
                       <ArrowLeft className="h-4 w-4 mr-2" />
                       Back to login
@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
 
               <div className="text-center">
                 <Link
-                  href="/auth/login"
+                  href="/auth"
                   className="text-sm text-muted-foreground hover:text-primary inline-flex items-center"
                 >
                   <ArrowLeft className="h-4 w-4 mr-1" />

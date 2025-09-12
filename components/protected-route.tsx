@@ -8,7 +8,7 @@ import { useEffect } from "react"
 
 interface ProtectedRouteProps {
   children: React.ReactNode
-  requiredRole?: "user" | "creator" | "super_user"
+  requiredRole?: "BUYER" | "CREATOR" | "SUPER"
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
@@ -17,7 +17,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.push("/auth/login")
+      router.push("/auth")
     } else if (user && requiredRole && user.role !== requiredRole) {
       // Redirect to appropriate dashboard based on role
       router.push("/dashboard")

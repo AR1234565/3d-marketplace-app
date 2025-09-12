@@ -12,6 +12,7 @@ import {
   Coins,
   CreditCard,
   LayoutDashboard,
+  Package,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,13 +27,50 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/components/auth-provider"
 import { useState } from "react"
-import { testUsers } from "@/lib/test-users"
 
 export function Navigation() {
   const [searchQuery, setSearchQuery] = useState("")
-  const { user, logout } = useAuth()
+  const { user, logout, isLoading } = useAuth()
 
-  const currentTestUser = testUsers.find((u) => u.id === user?.id)
+  // Safe display name computation
+  const getDisplayName = (user: any) => {
+    if (!user) return "?"
+    
+    // If we have firstName and lastName, use them
+    if (user.firstName && user.lastName) {
+      return `${user.firstName} ${user.lastName}`
+    }
+    
+    // If we have a name field, use it
+    if (user.name) {
+      return user.name
+    }
+    
+    // Fall back to email prefix
+    if (user.email) {
+      return user.email.split('@')[0]
+    }
+    
+    return "?"
+  }
+
+  // Safe initials computation
+  const getInitials = (user: any) => {
+    if (!user) return "?"
+    
+    const displayName = getDisplayName(user)
+    if (!displayName || displayName === "?") return "?"
+    
+    // Split on spaces and take first letters
+    const words = displayName.trim().split(/\s+/)
+    if (words.length >= 2) {
+      return (words[0][0] + words[1][0]).toUpperCase()
+    } else if (words.length === 1 && words[0].length > 0) {
+      return words[0][0].toUpperCase()
+    }
+    
+    return "?"
+  }
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -91,7 +129,7 @@ export function Navigation() {
               />
             </div>
 
-            {user && (
+            {user && !isLoading && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -130,11 +168,10 @@ export function Navigation() {
                       <Avatar className="h-9 w-9">
                         <AvatarImage
                           src={user.avatar || "/placeholder.svg"}
-                          alt={user.firstName}
+                          alt={getDisplayName(user)}
                         />
                         <AvatarFallback>
-                          {user.firstName[0]}
-                          {user.lastName[0]}
+                          {getInitials(user)}
                         </AvatarFallback>
                       </Avatar>
                     </Button>
@@ -148,16 +185,14 @@ export function Navigation() {
                     <DropdownMenuLabel className="font-normal">
                       <div className="flex flex-col space-y-1">
                         <p className="text-sm font-medium leading-none">
-                          {user.firstName} {user.lastName}
+                          {getDisplayName(user)}
                         </p>
                         <p className="text-xs leading-none text-muted-foreground">
-                          {user.email}
+                          {user.email || "No email"}
                         </p>
-                        {currentTestUser && (
-                          <p className="text-xs leading-none text-primary capitalize">
-                            {currentTestUser.role.replace("_", " ")}
-                          </p>
-                        )}
+                        <p className="text-xs leading-none text-primary capitalize">
+                          {user.role ? user.role.replace("_", " ") : "Unknown"}
+                        </p>
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -177,9 +212,9 @@ export function Navigation() {
                           </div>
                           <span className="font-semibold text-green-600 text-sm">
                             $
-                            {currentTestUser?.role === "creator"
+                            {user.role === "CREATOR"
                               ? "2,847.50"
-                              : currentTestUser?.role === "super_user"
+                              : user.role === "SUPER"
                               ? "15,420.00"
                               : "0.00"}
                           </span>
@@ -192,9 +227,9 @@ export function Navigation() {
                             </span>
                           </div>
                           <span className="font-semibold text-yellow-600 text-sm">
-                            {currentTestUser?.role === "creator"
+                            {user.role === "CREATOR"
                               ? "1,250"
-                              : currentTestUser?.role === "super_user"
+                              : user.role === "SUPER"
                               ? "5,000"
                               : "340"}
                           </span>
@@ -209,6 +244,14 @@ export function Navigation() {
                         <span>Dashboard</span>
                       </Link>
                     </DropdownMenuItem>
+                    {["CREATOR", "SUPER"].includes(user.role) && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/my-models">
+                          <Package className="mr-2 h-4 w-4" />
+                          <span>My Models</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem asChild>
                       <Link href="/messages">
                         <MessageCircle className="mr-2 h-4 w-4" />
@@ -222,9 +265,9 @@ export function Navigation() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/settings">
+                      <Link href="/account/security">
                         <Settings className="mr-2 h-4 w-4" />
-                        <span>Settings</span>
+                        <span>Account & Security</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -236,7 +279,7 @@ export function Navigation() {
                 </DropdownMenu>
               ) : (
                 <div className="flex items-center gap-2">
-                  <Link href="/auth/login">
+                  <Link href="/auth">
                     <Button variant="ghost" className="hover:bg-white/5">
                       Sign In
                     </Button>

@@ -3,55 +3,70 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ConfiguratorPanel } from "@/components/dashboard/configurator-panel"
-import { Upload, DollarSign, Download, Eye, TrendingUp, Package, Users, Share2, Edit } from "lucide-react"
-import { useState } from "react"
+import { DollarSign, Download, Eye, TrendingUp, Package, Users, Share2, Edit } from "lucide-react"
+import { useState, useEffect } from "react"
+import { useAuth } from "@/components/auth-provider"
+import { authedFetch } from "@/lib/authedFetch"
 
-// Mock data
-const stats = [
-  { title: "Total Sales", value: "$2,847", change: "+12%", icon: DollarSign },
-  { title: "Models Sold", value: "156", change: "+8%", icon: Package },
-  { title: "Total Downloads", value: "1,234", change: "+15%", icon: Download },
-  { title: "Followers", value: "567", change: "+5%", icon: Users },
-]
-
-const myModels = [
-  {
-    id: 1,
-    title: "Futuristic Spaceship",
-    price: 49.99,
-    status: "public",
-    sales: 89,
-    revenue: 4455.11,
-    thumbnail: "/futuristic-spaceship-3d-model.jpg",
-  },
-  {
-    id: 2,
-    title: "Cyberpunk Character",
-    price: 79.99,
-    status: "private",
-    sales: 45,
-    revenue: 3599.55,
-    thumbnail: "/cyberpunk-character-3d-model.jpg",
-  },
-  {
-    id: 3,
-    title: "Neon City Environment",
-    price: 129.99,
-    status: "public",
-    sales: 23,
-    revenue: 2989.77,
-    thumbnail: "/neon-city-environment-3d.jpg",
-  },
-]
+interface Model {
+  id: string
+  title: string
+  description: string
+  price: number
+  price_cents: number // Computed field for UI compatibility
+  currency: string
+  downloads: number
+  created_at: string
+  thumbnail_signed_url?: string
+  status: string
+}
 
 export function CreatorDashboard() {
-  const [showUploadForm, setShowUploadForm] = useState(false)
+  const { user } = useAuth()
   const [showConfigurator, setShowConfigurator] = useState(false)
+  const [models, setModels] = useState<Model[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  // Fetch creator's models
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        setLoading(true)
+        const response = await authedFetch("/api/models?scope=mine", { cache: "no-store" })
+        const data = await response.json()
+        
+        if (data.error) {
+          setError(data.error)
+        } else {
+          setModels(data.models || [])
+        }
+      } catch (err: any) {
+        setError(err.message || "Failed to fetch models")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (user) {
+      fetchModels()
+    }
+  }, [user])
+
+  // Calculate stats from real data
+  const totalRevenue = models.reduce((sum, model) => sum + (model.price || 0), 0)
+  const totalDownloads = models.reduce((sum, model) => sum + (model.downloads || 0), 0)
+  const totalModels = models.length
+  const publicModels = models.filter(model => model.status === "LIVE").length
+
+  const stats = [
+    { title: "Total Revenue", value: `$${totalRevenue.toFixed(2)}`, change: "Real-time", icon: DollarSign },
+    { title: "Models Created", value: totalModels.toString(), change: "Total", icon: Package },
+    { title: "Total Downloads", value: totalDownloads.toString(), change: "All time", icon: Download },
+    { title: "Public Models", value: publicModels.toString(), change: "Live", icon: Users },
+  ]
 
   return (
     <div className="space-y-8">
@@ -81,11 +96,11 @@ export function CreatorDashboard() {
       {/* Creator Tools */}
       <div className="flex flex-col sm:flex-row gap-4">
         <Button
-          onClick={() => setShowUploadForm(!showUploadForm)}
+          onClick={() => window.location.href = "/my-models"}
           className="bg-gradient-main text-primary-foreground glow-hover"
         >
-          <Upload className="h-4 w-4 mr-2" />
-          Upload New Model
+          <Package className="h-4 w-4 mr-2" />
+          Manage My Models
         </Button>
         <Button
           onClick={() => setShowConfigurator(!showConfigurator)}
@@ -100,81 +115,6 @@ export function CreatorDashboard() {
       {/* Configurator Panel */}
       {showConfigurator && <ConfiguratorPanel onClose={() => setShowConfigurator(false)} />}
 
-      {/* Upload Form */}
-      {showUploadForm && (
-        <Card className="bg-card border-border">
-          <CardHeader>
-            <CardTitle>Upload New Model</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Model Title</Label>
-                  <Input id="title" placeholder="Enter model title" className="bg-input border-border" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="price">Price ($)</Label>
-                  <Input id="price" type="number" placeholder="49.99" className="bg-input border-border" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <select className="w-full p-2 bg-input border border-border rounded-md">
-                    <option>Vehicles</option>
-                    <option>Characters</option>
-                    <option>Environments</option>
-                    <option>Props</option>
-                    <option>Architecture</option>
-                  </select>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Describe your model..."
-                    className="bg-input border-border min-h-[120px]"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Visibility</Label>
-                  <div className="flex gap-4">
-                    <label className="flex items-center space-x-2">
-                      <input type="radio" name="visibility" value="public" defaultChecked />
-                      <span>Public</span>
-                    </label>
-                    <label className="flex items-center space-x-2">
-                      <input type="radio" name="visibility" value="private" />
-                      <span>Private</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <Label>File Upload</Label>
-              <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
-                <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground mb-2">Drag and drop your 3D files here</p>
-                <p className="text-sm text-muted-foreground mb-4">Supports FBX, OBJ, GLTF, BLEND files</p>
-                <Button variant="outline" className="bg-transparent border-border">
-                  Choose Files
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <Button className="bg-gradient-main text-primary-foreground">Upload Model</Button>
-              <Button variant="outline" onClick={() => setShowUploadForm(false)} className="bg-transparent">
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* My Models */}
       <Tabs defaultValue="models" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
@@ -188,52 +128,84 @@ export function CreatorDashboard() {
               <CardTitle>My Models</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {myModels.map((model) => (
-                  <Card key={model.id} className="bg-muted border-border">
-                    <CardContent className="p-0">
-                      <div className="relative aspect-square overflow-hidden rounded-t-lg">
-                        <img
-                          src={model.thumbnail || "/placeholder.svg"}
-                          alt={model.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute top-2 right-2">
-                          <Badge variant={model.status === "public" ? "default" : "secondary"}>{model.status}</Badge>
-                        </div>
-                      </div>
-                      <div className="p-4 space-y-3">
-                        <div>
-                          <h3 className="font-semibold">{model.title}</h3>
-                          <p className="text-lg font-bold text-primary">${model.price}</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-sm">
-                          <div>
-                            <p className="text-muted-foreground">Sales</p>
-                            <p className="font-semibold">{model.sales}</p>
+              {loading ? (
+                <div className="text-center py-8">
+                  <div className="text-muted-foreground">Loading your models...</div>
+                </div>
+              ) : error ? (
+                <div className="text-center py-8">
+                  <div className="text-destructive">Error: {error}</div>
+                </div>
+              ) : models.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="text-muted-foreground mb-4">No models uploaded yet</div>
+                  <Button 
+                    onClick={() => window.location.href = "/my-models"}
+                    className="bg-gradient-main text-primary-foreground glow-hover"
+                  >
+                    <Package className="h-4 w-4 mr-2" />
+                    Upload Your First Model
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {models.map((model) => (
+                    <Card key={model.id} className="bg-muted border-border">
+                      <CardContent className="p-0">
+                        <div className="relative aspect-square overflow-hidden rounded-t-lg">
+                          <img
+                            src={model.thumbnail_signed_url || "/placeholder.svg"}
+                            alt={model.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute top-2 right-2">
+                            <Badge variant={model.status === "LIVE" ? "default" : "secondary"}>
+                              {model.status}
+                            </Badge>
                           </div>
+                        </div>
+                        <div className="p-4 space-y-3">
                           <div>
-                            <p className="text-muted-foreground">Revenue</p>
-                            <p className="font-semibold">${model.revenue.toFixed(2)}</p>
+                            <h3 className="font-semibold">{model.title}</h3>
+                            <p className="text-lg font-bold text-primary">
+                              {model.currency} {model.price.toFixed(2)}
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                              <p className="text-muted-foreground">Downloads</p>
+                              <p className="font-semibold">{model.downloads}</p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Format</p>
+                              <p className="font-semibold">3D Model</p>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="flex-1 bg-transparent"
+                              onClick={() => window.location.href = `/marketplace/product/${model.id}`}
+                            >
+                              <Eye className="h-4 w-4 mr-1" />
+                              View
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="bg-transparent"
+                              onClick={() => window.location.href = `/api/download/${model.id}`}
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm" className="flex-1 bg-transparent">
-                            <Edit className="h-4 w-4 mr-1" />
-                            Edit
-                          </Button>
-                          <Button variant="outline" size="sm" className="bg-transparent">
-                            <Share2 className="h-4 w-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" className="bg-transparent">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -241,13 +213,46 @@ export function CreatorDashboard() {
         <TabsContent value="analytics" className="space-y-6">
           <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle>Sales Analytics</CardTitle>
+              <CardTitle>Analytics Overview</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-64 bg-muted rounded-lg flex items-center justify-center">
-                <div className="text-center space-y-2">
-                  <TrendingUp className="h-12 w-12 mx-auto text-muted-foreground" />
-                  <p className="text-muted-foreground">Sales chart placeholder</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Performance Summary</h3>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Total Revenue:</span>
+                      <span className="font-semibold">${totalRevenue.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Total Downloads:</span>
+                      <span className="font-semibold">{totalDownloads}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Models Created:</span>
+                      <span className="font-semibold">{totalModels}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Public Models:</span>
+                      <span className="font-semibold">{publicModels}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Recent Activity</h3>
+                  <div className="space-y-2">
+                    {models.slice(0, 3).map((model) => (
+                      <div key={model.id} className="flex justify-between items-center p-2 bg-muted rounded">
+                        <span className="text-sm">{model.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(model.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    ))}
+                    {models.length === 0 && (
+                      <p className="text-sm text-muted-foreground">No models yet</p>
+                    )}
+                  </div>
                 </div>
               </div>
             </CardContent>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
+  const { register, isLoading: authLoading } = useAuth();
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -48,28 +50,16 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          email: formData.email,
-          password: formData.password,
-          userType: formData.userType,
-        }),
+      await register({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        password: formData.password,
+        userType: formData.userType,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Registration failed");
-      }
-
       // Registration successful
-      router.push("/auth/login?message=Account created successfully! Please sign in.");
+      router.push("/auth?message=Account created successfully! Please sign in.");
     } catch (error: any) {
       setError(error.message || "Registration failed. Please try again.");
     } finally {
@@ -307,7 +297,7 @@ export default function SignupPage() {
               <Button
                 type="submit"
                 className="w-full bg-gradient-main text-primary-foreground glow-hover h-12 text-base font-semibold"
-                disabled={isLoading || !agreeToTerms}
+                disabled={isLoading || !agreeToTerms || authLoading}
               >
                 {isLoading ? (
                   <div className="flex items-center gap-2">
@@ -325,7 +315,7 @@ export default function SignupPage() {
 
             <div className="text-center text-sm">
               <span className="text-muted-foreground">Already have an account? </span>
-              <Link href="/auth/login" className="text-primary hover:underline font-medium">
+              <Link href="/auth" className="text-primary hover:underline font-medium">
                 Sign in
               </Link>
             </div>

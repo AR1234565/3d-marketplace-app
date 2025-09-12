@@ -17,96 +17,72 @@ import {
   Ban,
   Trash2,
   Edit,
+  Download,
 } from "lucide-react"
+import { useState, useEffect } from "react"
+import { useAuth } from "@/components/auth-provider"
+import { authedFetch } from "@/lib/authedFetch"
 
-// Mock data
-const stats = [
-  { title: "Total Users", value: "12,847", change: "+12%", icon: Users },
-  { title: "Active Models", value: "3,456", change: "+8%", icon: Package },
-  { title: "Pending Reports", value: "23", change: "-5%", icon: Flag },
-  { title: "Revenue", value: "$45,678", change: "+15%", icon: TrendingUp },
-]
-
-const users = [
-  {
-    id: 1,
-    name: "Alex Chen",
-    email: "alex@example.com",
-    role: "creator",
-    status: "active",
-    joinDate: "2024-01-15",
-    totalSales: 89,
-  },
-  {
-    id: 2,
-    name: "Maya Rodriguez",
-    email: "maya@example.com",
-    role: "creator",
-    status: "restricted",
-    joinDate: "2024-01-10",
-    totalSales: 156,
-  },
-  {
-    id: 3,
-    name: "John Doe",
-    email: "john@example.com",
-    role: "user",
-    status: "active",
-    joinDate: "2024-01-20",
-    totalSales: 0,
-  },
-]
-
-const models = [
-  {
-    id: 1,
-    title: "Futuristic Spaceship",
-    creator: "Alex Chen",
-    price: 49.99,
-    status: "approved",
-    reports: 0,
-    downloads: 234,
-  },
-  {
-    id: 2,
-    title: "Cyberpunk Character",
-    creator: "Maya Rodriguez",
-    price: 79.99,
-    status: "pending",
-    reports: 2,
-    downloads: 445,
-  },
-  {
-    id: 3,
-    title: "Neon City Environment",
-    creator: "David Kim",
-    price: 129.99,
-    status: "flagged",
-    reports: 5,
-    downloads: 178,
-  },
-]
-
-const reports = [
-  {
-    id: 1,
-    type: "Copyright Violation",
-    modelTitle: "Neon City Environment",
-    reporter: "Anonymous",
-    date: "2024-01-25",
-    status: "pending",
-  },
-  {
-    id: 2,
-    type: "Inappropriate Content",
-    modelTitle: "Cyberpunk Character",
-    reporter: "User123",
-    date: "2024-01-24",
-    status: "reviewing",
-  },
-]
+interface Model {
+  id: string
+  title: string
+  description: string
+  price: number
+  price_cents: number // Computed field for UI compatibility
+  currency: string
+  downloads: number
+  created_at: string
+  thumbnail_signed_url?: string
+  status: string
+  creator_id: string
+}
 
 export function SuperUserDashboard() {
+  const { user } = useAuth()
+  const [models, setModels] = useState<Model[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  // Fetch all models for admin view
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        setLoading(true)
+        const response = await authedFetch("/api/models?scope=live", { cache: "no-store" })
+        const data = await response.json()
+        
+        if (data.error) {
+          setError(data.error)
+        } else {
+          setModels(data.models || [])
+        }
+      } catch (err: any) {
+        setError(err.message || "Failed to fetch models")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (user) {
+      fetchModels()
+    }
+  }, [user])
+
+  // Calculate stats from real data
+  const totalModels = models.length
+  const liveModels = models.filter(model => model.status === "LIVE").length
+  const totalDownloads = models.reduce((sum, model) => sum + (model.downloads || 0), 0)
+  const totalRevenue = models.reduce((sum, model) => sum + (model.price || 0), 0)
+
+  const stats = [
+    { title: "Total Models", value: totalModels.toString(), change: "All time", icon: Package },
+    { title: "Live Models", value: liveModels.toString(), change: "Public", icon: CheckCircle },
+    { title: "Total Downloads", value: totalDownloads.toString(), change: "All time", icon: TrendingUp },
+    { title: "Platform Revenue", value: `$${totalRevenue.toFixed(2)}`, change: "Estimated", icon: TrendingUp },
+  ]
+
+  // No reports system yet
+  const reports: any[] = []
   return (
     <div className="space-y-8">
       {/* Stats Cards */}
@@ -146,44 +122,11 @@ export function SuperUserDashboard() {
               <CardTitle>User Management</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {users.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
-                    <div className="flex items-center gap-4">
-                      <Avatar>
-                        <AvatarImage src={`/user-${user.id}.jpg`} />
-                        <AvatarFallback>{user.name[0]}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-semibold">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge variant={user.role === "creator" ? "default" : "secondary"}>{user.role}</Badge>
-                          <Badge
-                            variant={user.status === "active" ? "default" : "destructive"}
-                            className={user.status === "active" ? "bg-green-500" : ""}
-                          >
-                            {user.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm">
-                        <Eye className="h-4 w-4 mr-1" />
-                        View
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <Ban className="h-4 w-4 mr-1" />
-                        Restrict
-                      </Button>
-                      <Button variant="destructive" size="sm">
-                        <Trash2 className="h-4 w-4 mr-1" />
-                        Delete
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+              <div className="text-center py-12">
+                <div className="text-muted-foreground mb-4">User management coming soon</div>
+                <p className="text-sm text-muted-foreground">
+                  Advanced user management features will be available here
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -195,63 +138,78 @@ export function SuperUserDashboard() {
               <CardTitle>Model Management</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {models.map((model) => (
-                  <div key={model.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
-                    <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 bg-muted rounded-lg flex items-center justify-center">
-                        <Package className="h-8 w-8 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="font-semibold">{model.title}</p>
-                        <p className="text-sm text-muted-foreground">by {model.creator}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Badge
-                            variant={
-                              model.status === "approved"
-                                ? "default"
-                                : model.status === "pending"
-                                  ? "secondary"
-                                  : "destructive"
-                            }
-                            className={model.status === "approved" ? "bg-green-500" : ""}
-                          >
-                            {model.status}
-                          </Badge>
-                          <span className="text-sm text-muted-foreground">${model.price}</span>
-                          {model.reports > 0 && (
-                            <Badge variant="destructive" className="text-xs">
-                              {model.reports} reports
-                            </Badge>
+              {loading ? (
+                <div className="text-center py-8">
+                  <div className="text-muted-foreground">Loading models...</div>
+                </div>
+              ) : error ? (
+                <div className="text-center py-8">
+                  <div className="text-destructive">Error: {error}</div>
+                </div>
+              ) : models.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="text-muted-foreground mb-4">No models uploaded yet</div>
+                  <p className="text-sm text-muted-foreground">
+                    Models will appear here once creators start uploading
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {models.map((model) => (
+                    <div key={model.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
+                      <div className="flex items-center gap-4">
+                        <div className="h-16 w-16 bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                          {model.thumbnail_signed_url ? (
+                            <img
+                              src={model.thumbnail_signed_url}
+                              alt={model.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Package className="h-8 w-8 text-muted-foreground" />
                           )}
                         </div>
+                        <div>
+                          <p className="font-semibold">{model.title}</p>
+                          <p className="text-sm text-muted-foreground">by Creator</p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Badge
+                              variant={model.status === "LIVE" ? "default" : "secondary"}
+                              className={model.status === "LIVE" ? "bg-green-500" : ""}
+                            >
+                              {model.status}
+                            </Badge>
+                            <span className="text-sm text-muted-foreground">
+                              {model.currency} {model.price.toFixed(2)}
+                            </span>
+                            <span className="text-sm text-muted-foreground">
+                              • {model.downloads} downloads
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => window.location.href = `/marketplace/product/${model.id}`}
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => window.location.href = `/api/download/${model.id}`}
+                        >
+                          <Download className="h-4 w-4 mr-1" />
+                          Download
+                        </Button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm">
-                        <Eye className="h-4 w-4 mr-1" />
-                        View
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4 mr-1" />
-                        Edit
-                      </Button>
-                      {model.status === "pending" && (
-                        <>
-                          <Button variant="default" size="sm" className="bg-green-500">
-                            <CheckCircle className="h-4 w-4 mr-1" />
-                            Approve
-                          </Button>
-                          <Button variant="destructive" size="sm">
-                            <XCircle className="h-4 w-4 mr-1" />
-                            Reject
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -262,45 +220,11 @@ export function SuperUserDashboard() {
               <CardTitle>Reports & Moderation Queue</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {reports.map((report) => (
-                  <div
-                    key={report.id}
-                    className="flex items-center justify-between p-4 border border-border rounded-lg"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="h-12 w-12 bg-red-500/20 rounded-lg flex items-center justify-center">
-                        <AlertTriangle className="h-6 w-6 text-red-500" />
-                      </div>
-                      <div>
-                        <p className="font-semibold">{report.type}</p>
-                        <p className="text-sm text-muted-foreground">Model: {report.modelTitle}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs text-muted-foreground">Reported by {report.reporter}</span>
-                          <span className="text-xs text-muted-foreground">•</span>
-                          <span className="text-xs text-muted-foreground">{report.date}</span>
-                          <Badge variant={report.status === "pending" ? "secondary" : "default"} className="text-xs">
-                            {report.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm">
-                        <Eye className="h-4 w-4 mr-1" />
-                        Review
-                      </Button>
-                      <Button variant="default" size="sm" className="bg-green-500">
-                        <CheckCircle className="h-4 w-4 mr-1" />
-                        Resolve
-                      </Button>
-                      <Button variant="destructive" size="sm">
-                        <Ban className="h-4 w-4 mr-1" />
-                        Take Action
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+              <div className="text-center py-12">
+                <div className="text-muted-foreground mb-4">No reports system yet</div>
+                <p className="text-sm text-muted-foreground">
+                  Content moderation and reporting features will be available here
+                </p>
               </div>
             </CardContent>
           </Card>
