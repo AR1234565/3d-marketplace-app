@@ -9,20 +9,7 @@ import { Download, Package, Heart, ShoppingCart, Eye, Share2, Palette } from "lu
 import { useState, useEffect } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
-
-interface Model {
-  id: string
-  title: string
-  description: string
-  price: number
-  price_cents: number // Computed field for UI compatibility
-  currency: string
-  downloads: number
-  created_at: string
-  thumbnail_signed_url?: string
-  status: string
-  creator_id: string
-}
+import { Model } from "@/lib/types"
 
 export function UserDashboard() {
   const { user } = useAuth()
@@ -174,7 +161,7 @@ export function UserDashboard() {
                             <h3 className="font-semibold">{model.title}</h3>
                             <p className="text-sm text-muted-foreground">by Creator</p>
                             <p className="text-lg font-bold text-primary">
-                              {model.currency} {model.price.toFixed(2)}
+                              {model.currency} {(model.price || 0).toFixed(2)}
                             </p>
                           </div>
                           <div className="flex gap-2">

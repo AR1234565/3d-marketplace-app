@@ -17,21 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { isValidModelFile, isValidThumbnailFile, FILE_SIZE_LIMITS_MB } from "@/lib/file-types";
 
 // Type for model data from API
-interface Model {
-  id: string;
-  title: string;
-  description: string;
-  price_cents: number;
-  storage_path: string;
-  preview_url: string | null;
-  preview_path: string | null;
-  file_ext: string | null;
-  poly_count: number | null;
-  status: string;
-  owner_id: string;
-  created_at: string;
-  downloads: number;
-}
+import { Model } from "@/lib/types";
 
 export default function MyModelsPage() {
   const { user, isLoading: authLoading } = useAuth();
@@ -655,7 +641,7 @@ export default function MyModelsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-muted-foreground">Live Models</p>
-                    <p className="text-2xl font-bold">{models.filter(m => m.status === "LIVE").length}</p>
+                    <p className="text-2xl font-bold">{models.length}</p>
                   </div>
                   <div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center">
                     <Eye className="h-4 w-4 text-green-600" />
@@ -709,16 +695,16 @@ export default function MyModelsPage() {
                       {/* Thumbnail */}
                       <div className="relative aspect-square overflow-hidden rounded-t-lg">
                         <img
-                          src={model.preview_url || "/placeholder.svg"}
+                          src={model.thumbnail_signed_url || "/placeholder.svg"}
                           alt={model.title}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                         />
                         <div className="absolute top-2 right-2">
                           <Badge 
-                            variant={model.status === "LIVE" ? "default" : "secondary"}
+                            variant="default"
                             className="bg-background/80 backdrop-blur"
                           >
-                            {model.status}
+                            Available
                           </Badge>
                         </div>
                       </div>
@@ -730,7 +716,7 @@ export default function MyModelsPage() {
                             {model.title}
                           </h3>
                           <p className="text-2xl font-bold text-primary">
-                            ${(model.price_cents / 100).toFixed(2)}
+                            ${((model.price_cents || 0) / 100).toFixed(2)}
                           </p>
                         </div>
 
@@ -741,17 +727,15 @@ export default function MyModelsPage() {
                         )}
 
                         <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>Uploaded {new Date(model.created_at).toLocaleDateString()}</span>
+                          <span>Uploaded {model.created_at ? new Date(model.created_at).toLocaleDateString() : 'Unknown'}</span>
                           <div className="flex items-center gap-2">
                             <span className="flex items-center gap-1">
                               <Download className="h-3 w-3" />
                               {model.downloads || 0}
                             </span>
-                            {model.file_ext && (
-                              <Badge variant="outline" className="text-xs">
-                                {model.file_ext.toUpperCase()}
-                              </Badge>
-                            )}
+                            <Badge variant="outline" className="text-xs">
+                              3D
+                            </Badge>
                           </div>
                         </div>
 

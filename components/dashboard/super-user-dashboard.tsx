@@ -22,20 +22,7 @@ import {
 import { useState, useEffect } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
-
-interface Model {
-  id: string
-  title: string
-  description: string
-  price: number
-  price_cents: number // Computed field for UI compatibility
-  currency: string
-  downloads: number
-  created_at: string
-  thumbnail_signed_url?: string
-  status: string
-  creator_id: string
-}
+import { Model } from "@/lib/types"
 
 export function SuperUserDashboard() {
   const { user } = useAuth()
@@ -70,7 +57,7 @@ export function SuperUserDashboard() {
 
   // Calculate stats from real data
   const totalModels = models.length
-  const liveModels = models.filter(model => model.status === "LIVE").length
+  const liveModels = models.length // All models returned by API are available
   const totalDownloads = models.reduce((sum, model) => sum + (model.downloads || 0), 0)
   const totalRevenue = models.reduce((sum, model) => sum + (model.price || 0), 0)
 
@@ -173,14 +160,11 @@ export function SuperUserDashboard() {
                           <p className="font-semibold">{model.title}</p>
                           <p className="text-sm text-muted-foreground">by Creator</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <Badge
-                              variant={model.status === "LIVE" ? "default" : "secondary"}
-                              className={model.status === "LIVE" ? "bg-green-500" : ""}
-                            >
-                              {model.status}
+                            <Badge variant="default" className="bg-green-500">
+                              Available
                             </Badge>
                             <span className="text-sm text-muted-foreground">
-                              {model.currency} {model.price.toFixed(2)}
+                              {model.currency} {(model.price || 0).toFixed(2)}
                             </span>
                             <span className="text-sm text-muted-foreground">
                               • {model.downloads} downloads

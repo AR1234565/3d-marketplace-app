@@ -6,6 +6,34 @@ import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { SIGNED_URL_TTL, STORAGE_PATHS } from "@/lib/file-types";
 
+// Server-only helper for generating signed URLs
+async function signPath(path: string, ttl: number): Promise<string | null> {
+  try {
+    const { data, error } = await supabaseAdmin.storage
+      .from(STORAGE_PATHS.BUCKET)
+      .createSignedUrl(path, ttl);
+    
+    if (error || !data?.signedUrl) {
+      console.debug(`Failed to sign path ${path}:`, error?.message || 'No signed URL returned');
+      return null;
+    }
+    
+    return data.signedUrl;
+  } catch (err) {
+    console.debug(`Error signing path ${path}:`, err);
+    return null;
+  }
+}
+
+// Type for model file rows
+type ModelFileRow = {
+  id: string;
+  file_url: string;
+  file_type: 'original' | 'optimized' | 'thumbnail' | 'texture';
+  format?: string | null;
+  size_mb?: number | null;
+};
+
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -65,26 +93,17 @@ export async function GET(req: NextRequest) {
     const processedModels = await Promise.all(
       (data || []).map(async (model) => {
         // Find thumbnail and original files from child tables only
-        const thumbnailFile = model.model_files?.find((f: any) => f.file_type === 'thumbnail');
-        const originalFile = model.model_files?.find((f: any) => f.file_type === 'original');
+        const thumbnailFile = model.model_files?.find((f: ModelFileRow) => f.file_type === 'thumbnail');
+        const originalFile = model.model_files?.find((f: ModelFileRow) => f.file_type === 'original');
         
-        // Generate signed URLs
-        let thumbnailSignedUrl = null;
-        let viewerSignedUrl = null;
+        // Generate signed URLs using helper
+        const thumbnailSignedUrl = thumbnailFile 
+          ? await signPath(thumbnailFile.file_url, SIGNED_URL_TTL.THUMBNAIL_TTL)
+          : null;
         
-        if (thumbnailFile) {
-          const { data: thumbnailUrl } = supabaseAdmin.storage
-            .from(STORAGE_PATHS.BUCKET)
-            .createSignedUrl(thumbnailFile.file_url, SIGNED_URL_TTL.THUMBNAIL_TTL);
-          thumbnailSignedUrl = thumbnailUrl?.signedUrl;
-        }
-        
-        if (originalFile && ['GLB', 'GLTF'].includes(originalFile.format)) {
-          const { data: viewerUrl } = supabaseAdmin.storage
-            .from(STORAGE_PATHS.BUCKET)
-            .createSignedUrl(originalFile.file_url, SIGNED_URL_TTL.VIEWER_TTL);
-          viewerSignedUrl = viewerUrl?.signedUrl;
-        }
+        const viewerSignedUrl = originalFile && ['GLB', 'GLTF'].includes(originalFile.format)
+          ? await signPath(originalFile.file_url, SIGNED_URL_TTL.VIEWER_TTL)
+          : null;
         
         return {
           ...model,

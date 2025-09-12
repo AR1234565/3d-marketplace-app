@@ -9,19 +9,7 @@ import { DollarSign, Download, Eye, TrendingUp, Package, Users, Share2, Edit } f
 import { useState, useEffect } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
-
-interface Model {
-  id: string
-  title: string
-  description: string
-  price: number
-  price_cents: number // Computed field for UI compatibility
-  currency: string
-  downloads: number
-  created_at: string
-  thumbnail_signed_url?: string
-  status: string
-}
+import { Model } from "@/lib/types"
 
 export function CreatorDashboard() {
   const { user } = useAuth()
@@ -59,7 +47,7 @@ export function CreatorDashboard() {
   const totalRevenue = models.reduce((sum, model) => sum + (model.price || 0), 0)
   const totalDownloads = models.reduce((sum, model) => sum + (model.downloads || 0), 0)
   const totalModels = models.length
-  const publicModels = models.filter(model => model.status === "LIVE").length
+  const publicModels = models.length // All models returned by API are available
 
   const stats = [
     { title: "Total Revenue", value: `$${totalRevenue.toFixed(2)}`, change: "Real-time", icon: DollarSign },
@@ -159,8 +147,8 @@ export function CreatorDashboard() {
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute top-2 right-2">
-                            <Badge variant={model.status === "LIVE" ? "default" : "secondary"}>
-                              {model.status}
+                            <Badge variant="default">
+                              Available
                             </Badge>
                           </div>
                         </div>
@@ -168,7 +156,7 @@ export function CreatorDashboard() {
                           <div>
                             <h3 className="font-semibold">{model.title}</h3>
                             <p className="text-lg font-bold text-primary">
-                              {model.currency} {model.price.toFixed(2)}
+                              {model.currency} {(model.price || 0).toFixed(2)}
                             </p>
                           </div>
                           <div className="grid grid-cols-2 gap-2 text-sm">
@@ -245,7 +233,7 @@ export function CreatorDashboard() {
                       <div key={model.id} className="flex justify-between items-center p-2 bg-muted rounded">
                         <span className="text-sm">{model.title}</span>
                         <span className="text-xs text-muted-foreground">
-                          {new Date(model.created_at).toLocaleDateString()}
+                          {model.created_at ? new Date(model.created_at).toLocaleDateString() : 'Unknown'}
                         </span>
                       </div>
                     ))}

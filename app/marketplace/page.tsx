@@ -13,26 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Search, Grid3X3, List, Star, Heart, Download, Eye } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
-
-// Type for model data from API
-interface Model {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  price_cents: number; // Computed field for UI compatibility
-  currency: string;
-  polygon_count: number | null;
-  status: string;
-  owner_id: string;
-  created_at: string;
-  downloads: number;
-  // Signed URL fields from child tables
-  thumbnail_signed_url: string | null;
-  viewer_signed_url: string | null;
-  // Tags from child table
-  tags: string[];
-}
+import { Model } from "@/lib/types"
 
 const categories = ["All", "Characters", "Vehicles", "Environments", "Props", "UI Elements", "Architecture"]
 const formats = ["FBX", "OBJ", "GLTF", "BLEND", "STL", "3DS"]
@@ -305,7 +286,7 @@ export default function MarketplacePage() {
                                   {model.title}
                                 </h3>
                                 <p className="text-2xl font-bold text-primary group-hover:scale-105 transition-transform duration-300 inline-block">
-                                  ${(model.price_cents / 100).toFixed(2)}
+                                  ${((model.price_cents || 0) / 100).toFixed(2)}
                                 </p>
                               </div>
 
@@ -363,11 +344,11 @@ export default function MarketplacePage() {
                                     {model.title}
                                   </h3>
                                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    <span>Uploaded {new Date(model.created_at).toLocaleDateString()}</span>
+                                    <span>Uploaded {model.created_at ? new Date(model.created_at).toLocaleDateString() : 'Unknown'}</span>
                                   </div>
                                 </div>
                                 <p className="text-xl font-bold text-primary group-hover:scale-105 transition-transform duration-300">
-                                  ${(model.price_cents / 100).toFixed(2)}
+                                  ${((model.price_cents || 0) / 100).toFixed(2)}
                                 </p>
                               </div>
                               <div className="flex items-center justify-between">

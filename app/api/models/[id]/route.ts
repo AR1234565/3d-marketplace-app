@@ -4,6 +4,34 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { SIGNED_URL_TTL, STORAGE_PATHS } from "@/lib/file-types";
 
+// Server-only helper for generating signed URLs
+async function signPath(path: string, ttl: number): Promise<string | null> {
+  try {
+    const { data, error } = await supabaseAdmin.storage
+      .from(STORAGE_PATHS.BUCKET)
+      .createSignedUrl(path, ttl);
+    
+    if (error || !data?.signedUrl) {
+      console.debug(`Failed to sign path ${path}:`, error?.message || 'No signed URL returned');
+      return null;
+    }
+    
+    return data.signedUrl;
+  } catch (err) {
+    console.debug(`Error signing path ${path}:`, err);
+    return null;
+  }
+}
+
+// Type for model file rows
+type ModelFileRow = {
+  id: string;
+  file_url: string;
+  file_type: 'original' | 'optimized' | 'thumbnail' | 'texture';
+  format?: string | null;
+  size_mb?: number | null;
+};
+
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -50,28 +78,25 @@ export async function GET(
     }
 
     // Sort files by type: original → optimized → texture
-    const sortedFiles = (modelData.model_files || []).sort((a: any, b: any) => {
+    const sortedFiles = (modelData.model_files || []).sort((a: ModelFileRow, b: ModelFileRow) => {
       const order = { original: 0, optimized: 1, texture: 2, thumbnail: 3 };
-      return (order[a.file_type as keyof typeof order] || 999) - (order[b.file_type as keyof typeof order] || 999);
+      return (order[a.file_type] || 999) - (order[b.file_type] || 999);
     });
 
-    // Generate signed URLs for all files
+    // Generate signed URLs for all files using helper
     const filesWithSignedUrls = await Promise.all(
-      sortedFiles.map(async (file: any) => {
-        const { data: signedUrlData } = supabaseAdmin.storage
-          .from(STORAGE_PATHS.BUCKET)
-          .createSignedUrl(file.file_url, SIGNED_URL_TTL.VIEWER_TTL);
-        
+      sortedFiles.map(async (file: ModelFileRow) => {
+        const signed_url = await signPath(file.file_url, SIGNED_URL_TTL.VIEWER_TTL);
         return {
           ...file,
-          signed_url: signedUrlData?.signedUrl
+          signed_url
         };
       })
     );
 
     // Find thumbnail and original for convenience
-    const thumbnailFile = filesWithSignedUrls.find((f: any) => f.file_type === 'thumbnail');
-    const originalFile = filesWithSignedUrls.find((f: any) => f.file_type === 'original');
+    const thumbnailFile = filesWithSignedUrls.find((f) => f.file_type === 'thumbnail');
+    const originalFile = filesWithSignedUrls.find((f) => f.file_type === 'original');
 
     // Calculate review stats
     const reviews = modelData.model_reviews || [];

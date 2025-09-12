@@ -10,35 +10,7 @@ import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User } from "l
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
-
-// Type for model data from API
-interface Model {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  price_cents: number; // Computed field for UI compatibility
-  currency: string;
-  polygon_count: number | null;
-  status: string;
-  owner_id: string;
-  created_at: string;
-  downloads: number;
-  average_rating: number | null;
-  review_count: number;
-  // Signed URL fields from child tables
-  thumbnail_signed_url: string | null;
-  viewer_signed_url: string | null;
-  files: Array<{
-    id: string;
-    file_type: string;
-    file_url: string;
-    format: string;
-    size_mb: number;
-    signed_url: string;
-  }>;
-  tags: string[];
-}
+import { Model } from "@/lib/types";
 
 interface ModelDetailPageProps {
   params: {
@@ -90,9 +62,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     }
   };
 
-  const isOwner = user && model && user.id === model.owner_id;
-  const canDownload = model && (model.status === 'LIVE' || isOwner);
-  const is3DModel = model && model.file_ext && ['glb', 'gltf'].includes(model.file_ext.toLowerCase());
+  const isOwner = user && model && user.id === model.creator_id;
+  const canDownload = model && (isOwner || model?.files?.length);
+  const is3DModel = Boolean(model?.viewer_signed_url) || Boolean(model?.files?.some(f => ['glb','gltf'].includes((f.format ?? '').toLowerCase()) && ['original','optimized'].includes(f.file_type)));
 
   if (loading) {
     return (
@@ -184,13 +156,13 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Format:</span>
                     <Badge variant="outline">
-                      {model.file_ext?.toUpperCase() || "Unknown"}
+                      {model.files?.find(f => f.file_type === 'original')?.format?.toUpperCase() || "3D"}
                     </Badge>
                   </div>
-                  {model.poly_count && (
+                  {model.polygon_count && (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Polygons:</span>
-                      <span>{model.poly_count.toLocaleString()}</span>
+                      <span>{model.polygon_count.toLocaleString()}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
@@ -199,8 +171,8 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
-                    <Badge variant={model.status === 'LIVE' ? 'default' : 'secondary'}>
-                      {model.status}
+                    <Badge variant="default">
+                      Available
                     </Badge>
                   </div>
                 </CardContent>
@@ -214,9 +186,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                 <h1 className="text-3xl font-bold mb-2">{model.title}</h1>
                 <div className="flex items-center gap-4 mb-4">
                   <p className="text-3xl font-bold text-primary">
-                    ${(model.price_cents / 100).toFixed(2)}
+                    ${((model.price_cents || 0) / 100).toFixed(2)}
                   </p>
-                  {model.price_cents === 0 && (
+                  {(model.price_cents || 0) === 0 && (
                     <Badge variant="secondary" className="text-sm">
                       Free
                     </Badge>
@@ -254,7 +226,7 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                     <div>
                       <p className="font-medium">Creator</p>
                       <p className="text-sm text-muted-foreground">
-                        Uploaded {new Date(model.created_at).toLocaleDateString()}
+                        Uploaded {model.created_at ? new Date(model.created_at).toLocaleDateString() : 'Unknown'}
                       </p>
                     </div>
                   </div>
