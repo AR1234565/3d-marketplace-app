@@ -41,7 +41,7 @@ export function SuperUserDashboard() {
         if (data.error) {
           setError(data.error)
         } else {
-          setModels(data.models || [])
+          setModels(data.data || [])
         }
       } catch (err: any) {
         setError(err.message || "Failed to fetch models")

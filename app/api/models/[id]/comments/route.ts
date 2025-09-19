@@ -1,0 +1,191 @@
+import { NextRequest, NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getUserFromRequest } from "@/lib/authServer";
+
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '20');
+    const offset = (page - 1) * limit;
+
+    const { data: comments, error } = await supabaseAdmin
+      .from('model_comments')
+      .select(`
+        id,
+        content,
+        is_pinned,
+        likes_count,
+        created_at,
+        updated_at,
+        parent_comment_id,
+        profiles:user_id (
+          id,
+          first_name,
+          last_name,
+          display_name,
+          avatar_url
+        )
+      `)
+      .eq('model_id', params.id)
+      .is('parent_comment_id', null) // Only top-level comments
+      .order('is_pinned', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error('Comments fetch error:', error);
+      return NextResponse.json({ error: "Failed to fetch comments" }, { status: 500 });
+    }
+
+    // Get replies for each comment
+    if (comments && comments.length > 0) {
+      const commentIds = comments.map(c => c.id);
+      const { data: replies } = await supabaseAdmin
+        .from('model_comments')
+        .select(`
+          id,
+          content,
+          likes_count,
+          created_at,
+          updated_at,
+          parent_comment_id,
+          profiles:user_id (
+            id,
+            first_name,
+            last_name,
+            display_name,
+            avatar_url
+          )
+        `)
+        .in('parent_comment_id', commentIds)
+        .order('created_at', { ascending: true });
+
+      // Group replies by parent comment
+      const repliesMap = new Map();
+      replies?.forEach(reply => {
+        if (!repliesMap.has(reply.parent_comment_id)) {
+          repliesMap.set(reply.parent_comment_id, []);
+        }
+        repliesMap.get(reply.parent_comment_id).push(reply);
+      });
+
+      // Add replies to comments
+      comments.forEach(comment => {
+        comment.replies = repliesMap.get(comment.id) || [];
+      });
+    }
+
+    // Get total count
+    const { count } = await supabaseAdmin
+      .from('model_comments')
+      .select('*', { count: 'exact', head: true })
+      .eq('model_id', params.id)
+      .is('parent_comment_id', null);
+
+    return NextResponse.json({
+      comments: comments || [],
+      pagination: {
+        page,
+        limit,
+        total: count || 0,
+        totalPages: Math.ceil((count || 0) / limit)
+      }
+    });
+
+  } catch (error) {
+    console.error('Get comments error:', error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { content, parent_comment_id } = body;
+
+    // Validate input
+    if (!content || content.trim().length === 0) {
+      return NextResponse.json({ error: "Comment content is required" }, { status: 400 });
+    }
+
+    if (content.trim().length > 2000) {
+      return NextResponse.json({ error: "Comment too long" }, { status: 400 });
+    }
+
+    // Check if model exists
+    const { data: model, error: modelError } = await supabaseAdmin
+      .from('models')
+      .select('id, status')
+      .eq('id', params.id)
+      .single();
+
+    if (modelError || !model) {
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
+    if (model.status !== 'LIVE') {
+      return NextResponse.json({ error: "Cannot comment on unpublished models" }, { status: 400 });
+    }
+
+    // If replying to a comment, verify parent exists
+    if (parent_comment_id) {
+      const { data: parentComment } = await supabaseAdmin
+        .from('model_comments')
+        .select('id, model_id')
+        .eq('id', parent_comment_id)
+        .eq('model_id', params.id)
+        .single();
+
+      if (!parentComment) {
+        return NextResponse.json({ error: "Parent comment not found" }, { status: 400 });
+      }
+    }
+
+    // Create the comment
+    const { data: comment, error: commentError } = await supabaseAdmin
+      .from('model_comments')
+      .insert({
+        model_id: params.id,
+        user_id: user.id,
+        content: content.trim(),
+        parent_comment_id: parent_comment_id || null
+      })
+      .select(`
+        id,
+        content,
+        is_pinned,
+        likes_count,
+        created_at,
+        updated_at,
+        parent_comment_id,
+        profiles:user_id (
+          id,
+          first_name,
+          last_name,
+          display_name,
+          avatar_url
+        )
+      `)
+      .single();
+
+    if (commentError) {
+      console.error('Comment creation error:', commentError);
+      return NextResponse.json({ error: "Failed to create comment" }, { status: 500 });
+    }
+
+    return NextResponse.json({ 
+      success: true, 
+      comment 
+    });
+
+  } catch (error) {
+    console.error('Create comment error:', error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}

@@ -1,8 +1,54 @@
+// authedFetch.ts
 import { supabaseClient } from "@/lib/supabaseClient";
-export async function authedFetch(input: RequestInfo | URL, init: RequestInit = {}) {
-  const { data } = await supabaseClient.auth.getSession();
-  const token = data.session?.access_token;
+
+/**
+ * Fetch helper that always:
+ *  - includes cookies (so server routes using createRouteHandlerClient can read session)
+ *  - attaches Authorization: Bearer <access_token> if a Supabase session exists
+ *  - sets Content-Type: application/json when body is a plain object (not FormData/Blob)
+ */
+export async function authedFetch(
+  input: RequestInfo | URL,
+  init: RequestInit & { jsonBody?: unknown } = {}
+) {
   const headers = new Headers(init.headers || {});
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  return fetch(input, { ...init, headers });
+
+  // If caller passed a plain object via jsonBody, serialize it and set JSON headers
+  let body = init.body;
+  if (init.jsonBody !== undefined) {
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    body = JSON.stringify(init.jsonBody);
+    console.log('authedFetch - Serializing jsonBody:', init.jsonBody, '→', body);
+  } else if (body && typeof body === "object" && !(body instanceof FormData) && !(body instanceof Blob)) {
+    // Convenience: if a plain object was put directly in `body`, stringify it
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    body = JSON.stringify(body);
+    console.log('authedFetch - Serializing body:', body);
+  }
+
+  // Try to attach a Bearer token (harmless if no session yet)
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    const token = data.session?.access_token;
+    console.log('authedFetch - Session check:', { 
+      hasSession: !!data.session, 
+      hasToken: !!token,
+      tokenLength: token?.length 
+    });
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+  } catch (error) {
+    console.log('authedFetch - Session error:', error);
+  }
+
+  return fetch(input, {
+    ...init,
+    body,
+    headers,
+    // Critical: send sb-* cookies so server routes can read the session
+    credentials: "include",
+    // Avoid caching API responses by default
+    cache: init.cache ?? "no-store",
+  });
 }

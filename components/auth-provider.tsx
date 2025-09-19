@@ -41,11 +41,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Handle session changes
   useEffect(() => {
     supabaseClient.auth.getSession().then(({ data }) => {
+      console.log('Auth Provider - Session check:', { 
+        hasSession: !!data.session, 
+        userId: data.session?.user?.id,
+        expiresAt: data.session?.expires_at 
+      });
       setSession(data.session ?? null)
       setIsLoading(false)
     })
 
-    const { data: sub } = supabaseClient.auth.onAuthStateChange((_evt, s) => {
+    const { data: sub } = supabaseClient.auth.onAuthStateChange((event, s) => {
+      console.log('Auth Provider - Auth state change:', { event, hasSession: !!s });
       setSession(s ?? null)
     })
 

@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User } from "lucide-react";
+import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User, Edit } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { Model } from "@/lib/types";
+import { ModelEditModal } from "@/components/model-edit-modal";
+import { ModelReviews } from "@/components/model-reviews";
+import { ModelComments } from "@/components/model-comments";
 
 interface ModelDetailPageProps {
   params: {
@@ -23,9 +26,10 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const { user } = useAuth();
 
-  // Fetch model details
+  // Fetch model details and track view
   useEffect(() => {
     const fetchModel = async () => {
       try {
@@ -36,7 +40,14 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
         if (data.error) {
           setError(data.error);
         } else {
-          setModel(data.model);
+          setModel(data);
+          
+          // Track view
+          try {
+            await fetch(`/api/models/${params.id}/view`, { method: 'POST' });
+          } catch (viewError) {
+            console.error('Failed to track view:', viewError);
+          }
         }
       } catch (err) {
         setError("Failed to load model");
@@ -62,9 +73,13 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     }
   };
 
-  const isOwner = user && model && user.id === model.creator_id;
+  const isOwner = user && model && user.id === model.owner_id;
   const canDownload = model && (isOwner || model?.files?.length);
   const is3DModel = Boolean(model?.viewer_signed_url) || Boolean(model?.files?.some(f => ['glb','gltf'].includes((f.format ?? '').toLowerCase()) && ['original','optimized'].includes(f.file_type)));
+
+  const handleModelUpdate = (updatedModel: Model) => {
+    setModel(updatedModel);
+  };
 
   if (loading) {
     return (
@@ -183,7 +198,19 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
             <div className="space-y-6">
               {/* Title and Price */}
               <div>
-                <h1 className="text-3xl font-bold mb-2">{model.title}</h1>
+                <div className="flex items-center justify-between mb-2">
+                  <h1 className="text-3xl font-bold">{model.title}</h1>
+                  {isOwner && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowEditModal(true)}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit Details
+                    </Button>
+                  )}
+                </div>
                 <div className="flex items-center gap-4 mb-4">
                   <p className="text-3xl font-bold text-primary">
                     ${((model.price_cents || 0) / 100).toFixed(2)}
@@ -192,6 +219,15 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                     <Badge variant="secondary" className="text-sm">
                       Free
                     </Badge>
+                  )}
+                  {model.average_rating && model.total_ratings && (
+                    <div className="flex items-center gap-1">
+                      <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                      <span className="font-medium">{model.average_rating.toFixed(1)}</span>
+                      <span className="text-sm text-muted-foreground">
+                        ({model.total_ratings} review{model.total_ratings !== 1 ? 's' : ''})
+                      </span>
+                    </div>
                   )}
                 </div>
               </div>
@@ -278,7 +314,7 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                     <div className="text-center">
                       <div className="flex items-center justify-center gap-1 mb-1">
                         <Eye className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-2xl font-bold">0</span>
+                        <span className="text-2xl font-bold">{model.view_count || 0}</span>
                       </div>
                       <p className="text-sm text-muted-foreground">Views</p>
                     </div>
@@ -289,15 +325,45 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                       </div>
                       <p className="text-sm text-muted-foreground">Downloads</p>
                     </div>
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-1 mb-1">
+                        <Star className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-2xl font-bold">{model.total_ratings || 0}</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">Reviews</p>
+                    </div>
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-1 mb-1">
+                        <Heart className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-2xl font-bold">{model.total_comments || 0}</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">Comments</p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             </div>
           </div>
+
+          {/* Reviews and Comments Section */}
+          <div className="mt-12 space-y-8">
+            <ModelReviews modelId={params.id} isOwner={isOwner} />
+            <ModelComments modelId={params.id} />
+          </div>
         </div>
       </main>
 
       <Footer />
+
+      {/* Edit Modal */}
+      {model && (
+        <ModelEditModal
+          model={model}
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          onSave={handleModelUpdate}
+        />
+      )}
     </div>
   );
 }

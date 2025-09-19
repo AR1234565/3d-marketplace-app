@@ -87,6 +87,16 @@ This project is automatically deployed on Vercel. Any changes pushed to the main
 
 This repository is synced with [v0.app](https://v0.app) for rapid prototyping and development.
 
+## Database
+
+Run these in Supabase SQL editor:
+
+1) `db/sql/phase_a_v3_additive.sql`   (safe to run now)
+2) After code deploy & UI OK with storage_path:
+   `db/sql/phase_b_cleanup.sql`       (drops legacy columns)
+3) Optional later:
+   `db/sql/search.sql`
+
 ## Contributing
 
 1. Fork the repository

@@ -47,13 +47,16 @@ export async function POST(req: NextRequest) {
     const sizeMB = getFileSizeMB(bytes.length);
 
     // Upload to Supabase Storage (private bucket)
-    const { error } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
+    console.log('Uploading file to storage:', { storagePath, contentType, size: bytes.length });
+    const { data: uploadData, error } = await supabaseAdmin.storage.from(BUCKET).upload(storagePath, bytes, {
       contentType,
       upsert: false,
     });
     if (error) {
+      console.error('Upload failed:', error);
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+    console.log('Upload successful:', uploadData);
 
     return NextResponse.json({
       ok: true,

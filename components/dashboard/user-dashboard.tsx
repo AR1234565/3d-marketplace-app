@@ -31,7 +31,7 @@ export function UserDashboard() {
           setError(data.error)
         } else {
           // For now, show all live models as available to purchase
-          setPurchasedModels(data.models || [])
+          setPurchasedModels(data.data || [])
           setFavoriteModels([]) // No favorites system yet
         }
       } catch (err: any) {

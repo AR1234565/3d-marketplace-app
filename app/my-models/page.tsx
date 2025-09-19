@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Star, Eye, Download, Edit, Trash2, Plus, Upload, X, Check } from "lucide-react";
+import { Star, Eye, Download, Edit, Trash2, Plus, Upload, X, Check, Globe, EyeOff } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { isValidModelFile, isValidThumbnailFile, FILE_SIZE_LIMITS_MB } from "@/lib/file-types";
+import { ModelEditModal } from "@/components/model-edit-modal";
 
 // Type for model data from API
 import { Model } from "@/lib/types";
@@ -24,6 +25,10 @@ export default function MyModelsPage() {
   const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  
+  // Edit modal states
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingModel, setEditingModel] = useState<Model | null>(null);
   
   // Upload form states
   const [showUploadForm, setShowUploadForm] = useState(false);
@@ -69,7 +74,7 @@ export default function MyModelsPage() {
         if (data.error) {
           setError(data.error);
         } else {
-          setModels(data.models || []);
+          setModels(data.data || []);
         }
       } catch (err) {
         setError("Failed to load your models");
@@ -82,6 +87,34 @@ export default function MyModelsPage() {
       fetchMyModels();
     }
   }, [authLoading]);
+
+  // Handle publish/unpublish model
+  const handleTogglePublish = async (modelId: string, currentStatus: string) => {
+    try {
+      const newStatus = currentStatus === 'LIVE' ? 'DRAFT' : 'LIVE';
+      const endpoint = newStatus === 'LIVE' ? 'publish' : 'unpublish';
+      
+      const response = await authedFetch(`/api/models/${modelId}/${endpoint}`, {
+        method: "POST",
+      });
+      
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      // Update the model status in the local state
+      setModels(models.map(model => 
+        model.id === modelId 
+          ? { ...model, status: newStatus }
+          : model
+      ));
+      
+    } catch (err: any) {
+      console.error('Failed to toggle publish status:', err);
+      setError(err.message || "Failed to update model status");
+    }
+  };
 
   // File selection handlers
   const handleModelFileSelect = () => {
@@ -214,6 +247,12 @@ export default function MyModelsPage() {
       return;
     }
 
+    // Check authentication
+    if (!user) {
+      setUploadError("You must be logged in to upload models");
+      return;
+    }
+
     // Prevent double-submit
     if (uploading) {
       return;
@@ -289,21 +328,15 @@ export default function MyModelsPage() {
 
       const modelPayload = {
         title: title.trim(),
-        description: description.trim() || undefined,
-        price: parseFloat(price) || 0,
-        currency: currency || "USD",
-        polygon_count: polygonCount ? parseInt(polygonCount) : undefined,
-        tags: tags.trim() ? tags.split(",").map(t => t.trim()) : [],
-        model_id: modelId,
-        files: files,
+        description: description.trim() || "",
+        price_cents: parseInt(String(Math.round((parseFloat(price) || 0) * 100))), // Ensure integer
       };
+
+      console.log('Frontend - Sending payload:', modelPayload);
 
       const modelCreateResponse = await authedFetch("/api/models", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(modelPayload),
+        jsonBody: modelPayload,
       });
 
       const modelCreateData = await modelCreateResponse.json();
@@ -311,8 +344,38 @@ export default function MyModelsPage() {
         throw new Error(modelCreateData.error);
       }
 
-      // Success!
-      setUploadSuccess("Model uploaded successfully!");
+      const createdModelId = modelCreateData.id;
+
+      // Step 4: Create model_files records to link uploaded files to the model
+      const modelFilesPayload = {
+        model_id: createdModelId,
+        files: files
+      };
+
+      console.log('Frontend - Creating model_files:', modelFilesPayload);
+
+      const modelFilesResponse = await authedFetch("/api/models/" + createdModelId + "/files", {
+        method: "POST",
+        jsonBody: modelFilesPayload,
+      });
+
+      const modelFilesData = await modelFilesResponse.json();
+      if (modelFilesData.error) {
+        throw new Error(modelFilesData.error);
+      }
+
+      // Step 5: Publish the model to make it visible in marketplace
+      const publishResponse = await authedFetch("/api/models/" + createdModelId + "/publish", {
+        method: "POST",
+      });
+
+      const publishData = await publishResponse.json();
+      if (publishData.error) {
+        console.warn('Failed to publish model:', publishData.error);
+        setUploadSuccess("Model uploaded successfully! (Note: Model is in DRAFT status - you can publish it manually)");
+      } else {
+        setUploadSuccess("Model uploaded and published successfully!");
+      }
       
       // Clear form
       clearUploadForm();
@@ -320,8 +383,8 @@ export default function MyModelsPage() {
       // Refresh models list
       const refreshResponse = await authedFetch("/api/models?scope=mine", { cache: "no-store" });
       const refreshData = await refreshResponse.json();
-      if (refreshData.models) {
-        setModels(refreshData.models);
+      if (refreshData.data) {
+        setModels(refreshData.data);
       }
 
     } catch (err: any) {
@@ -701,10 +764,10 @@ export default function MyModelsPage() {
                         />
                         <div className="absolute top-2 right-2">
                           <Badge 
-                            variant="default"
+                            variant={model.status === 'LIVE' ? "default" : "secondary"}
                             className="bg-background/80 backdrop-blur"
                           >
-                            Available
+                            {model.status === 'LIVE' ? 'Live' : 'Draft'}
                           </Badge>
                         </div>
                       </div>
@@ -740,13 +803,41 @@ export default function MyModelsPage() {
                         </div>
 
                         {/* Actions */}
-                        <div className="flex gap-2 pt-2">
-                          <Button variant="outline" size="sm" className="flex-1">
+                        <div className="space-y-2 pt-2">
+                          <div className="flex gap-2">
+                            <Button 
+                              variant={model.status === 'LIVE' ? "outline" : "default"}
+                              size="sm" 
+                              className="flex-1"
+                              onClick={() => handleTogglePublish(model.id, model.status || 'DRAFT')}
+                            >
+                              {model.status === 'LIVE' ? (
+                                <>
+                                  <EyeOff className="h-4 w-4 mr-1" />
+                                  Unpublish
+                                </>
+                              ) : (
+                                <>
+                                  <Globe className="h-4 w-4 mr-1" />
+                                  Publish
+                                </>
+                              )}
+                            </Button>
+                            <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full"
+                            onClick={() => {
+                              setEditingModel(model);
+                              setShowEditModal(true);
+                            }}
+                          >
                             <Edit className="h-4 w-4 mr-1" />
-                            Edit
-                          </Button>
-                          <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                            <Trash2 className="h-4 w-4" />
+                            Edit Details
                           </Button>
                         </div>
                       </div>
@@ -760,6 +851,23 @@ export default function MyModelsPage() {
       </main>
 
       <Footer />
+
+      {/* Edit Modal */}
+      {editingModel && (
+        <ModelEditModal
+          model={editingModel}
+          isOpen={showEditModal}
+          onClose={() => {
+            setShowEditModal(false);
+            setEditingModel(null);
+          }}
+          onSave={(updatedModel) => {
+            setModels(prev => prev.map(m => m.id === updatedModel.id ? updatedModel : m));
+            setShowEditModal(false);
+            setEditingModel(null);
+          }}
+        />
+      )}
     </div>
   );
 }

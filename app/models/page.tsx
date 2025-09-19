@@ -5,10 +5,12 @@ import { useEffect, useState } from "react";
 type Model = {
   id: string;
   title: string;
-  storage_path: string;
-  preview_url: string | null;
-  file_ext: string | null;
+  description?: string;
+  price_cents?: number;
+  status?: string;
+  owner_id?: string;
   created_at: string;
+  thumbnail_signed_url?: string | null;
 };
 
 export default function ModelsPage() {
@@ -19,7 +21,7 @@ export default function ModelsPage() {
     (async () => {
       const res = await fetch("/api/models", { cache: "no-store" });
       const j = await res.json();
-      setModels(j.models || []);
+      setModels(j.data || []);
       setLoading(false);
     })();
   }, []);
@@ -32,9 +34,17 @@ export default function ModelsPage() {
         <div key={m.id} className="border rounded p-3 space-y-2">
           <div className="text-sm text-gray-500">{new Date(m.created_at).toLocaleString()}</div>
           <div className="text-base font-semibold">{m.title}</div>
-          <div className="text-xs break-all">{m.storage_path}</div>
-          {m.preview_url ? (
-            <img src={m.preview_url} alt={m.title} className="w-full h-32 object-cover rounded" />
+          {m.description && (
+            <div className="text-sm text-gray-600">{m.description}</div>
+          )}
+          {m.price_cents && (
+            <div className="text-lg font-bold text-green-600">${(m.price_cents / 100).toFixed(2)}</div>
+          )}
+          {m.status && (
+            <div className="text-xs text-blue-600">Status: {m.status}</div>
+          )}
+          {m.thumbnail_signed_url ? (
+            <img src={m.thumbnail_signed_url} alt={m.title} className="w-full h-32 object-cover rounded" />
           ) : (
             <div className="text-xs text-gray-500">No preview</div>
           )}

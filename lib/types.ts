@@ -36,4 +36,79 @@ export type Model = {
   average_rating?: number | null;
   review_count?: number;
   price_cents?: number; // Computed field for UI compatibility
+  status?: string; // Model status: 'DRAFT' or 'LIVE'
+  owner_id?: string; // Owner of the model
+  
+  // Enterprise features
+  total_ratings?: number;
+  total_comments?: number;
+  view_count?: number;
+  last_updated?: string;
+};
+
+// Review type for model reviews
+export type ModelReview = {
+  id: string;
+  model_id: string;
+  user_id: string;
+  rating: number;
+  title?: string;
+  comment?: string;
+  is_verified_purchase: boolean;
+  helpful_votes: number;
+  created_at: string;
+  updated_at: string;
+  profiles?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    display_name?: string;
+    avatar_url?: string;
+  };
+};
+
+// Comment type for model comments
+export type ModelComment = {
+  id: string;
+  model_id: string;
+  user_id: string;
+  parent_comment_id?: string;
+  content: string;
+  is_pinned: boolean;
+  is_deleted: boolean;
+  likes_count: number;
+  created_at: string;
+  updated_at: string;
+  replies?: ModelComment[];
+  profiles?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    display_name?: string;
+    avatar_url?: string;
+  };
+};
+
+// Enhanced Profile type
+export type Profile = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  user_type: string;
+  role: string;
+  avatar_url?: string;
+  bio?: string;
+  website?: string;
+  location?: string;
+  display_name?: string;
+  company?: string;
+  social_links?: Record<string, string>;
+  verification_status: string;
+  total_models: number;
+  total_sales: number;
+  total_earnings: number;
+  last_active: string;
+  created_at: string;
+  updated_at: string;
 };

@@ -41,7 +41,7 @@ export default function MarketplacePage() {
         if (data.error) {
           setError(data.error)
         } else {
-          setModels(data.models || [])
+          setModels(data.data || [])
         }
       } catch (err) {
         setError("Failed to load models")

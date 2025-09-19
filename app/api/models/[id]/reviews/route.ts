@@ -1,0 +1,154 @@
+import { NextRequest, NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getUserFromRequest } from "@/lib/authServer";
+
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '10');
+    const offset = (page - 1) * limit;
+
+    const { data: reviews, error } = await supabaseAdmin
+      .from('model_reviews')
+      .select(`
+        id,
+        rating,
+        title,
+        comment,
+        is_verified_purchase,
+        helpful_votes,
+        created_at,
+        updated_at,
+        profiles:user_id (
+          id,
+          first_name,
+          last_name,
+          display_name,
+          avatar_url
+        )
+      `)
+      .eq('model_id', params.id)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error('Reviews fetch error:', error);
+      return NextResponse.json({ error: "Failed to fetch reviews" }, { status: 500 });
+    }
+
+    // Get total count
+    const { count } = await supabaseAdmin
+      .from('model_reviews')
+      .select('*', { count: 'exact', head: true })
+      .eq('model_id', params.id);
+
+    return NextResponse.json({
+      reviews: reviews || [],
+      pagination: {
+        page,
+        limit,
+        total: count || 0,
+        totalPages: Math.ceil((count || 0) / limit)
+      }
+    });
+
+  } catch (error) {
+    console.error('Get reviews error:', error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { rating, title, comment } = body;
+
+    // Validate input
+    if (!rating || rating < 1 || rating > 5) {
+      return NextResponse.json({ error: "Rating must be between 1 and 5" }, { status: 400 });
+    }
+
+    if (title && title.trim().length > 200) {
+      return NextResponse.json({ error: "Title too long" }, { status: 400 });
+    }
+
+    if (comment && comment.trim().length > 1000) {
+      return NextResponse.json({ error: "Comment too long" }, { status: 400 });
+    }
+
+    // Check if model exists
+    const { data: model, error: modelError } = await supabaseAdmin
+      .from('models')
+      .select('id, status')
+      .eq('id', params.id)
+      .single();
+
+    if (modelError || !model) {
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
+    if (model.status !== 'LIVE') {
+      return NextResponse.json({ error: "Cannot review unpublished models" }, { status: 400 });
+    }
+
+    // Check if user already reviewed this model
+    const { data: existingReview } = await supabaseAdmin
+      .from('model_reviews')
+      .select('id')
+      .eq('model_id', params.id)
+      .eq('user_id', user.id)
+      .single();
+
+    if (existingReview) {
+      return NextResponse.json({ error: "You have already reviewed this model" }, { status: 400 });
+    }
+
+    // Create the review
+    const { data: review, error: reviewError } = await supabaseAdmin
+      .from('model_reviews')
+      .insert({
+        model_id: params.id,
+        user_id: user.id,
+        rating,
+        title: title?.trim() || null,
+        comment: comment?.trim() || null,
+        is_verified_purchase: false // TODO: Implement purchase verification
+      })
+      .select(`
+        id,
+        rating,
+        title,
+        comment,
+        is_verified_purchase,
+        created_at,
+        profiles:user_id (
+          id,
+          first_name,
+          last_name,
+          display_name,
+          avatar_url
+        )
+      `)
+      .single();
+
+    if (reviewError) {
+      console.error('Review creation error:', reviewError);
+      return NextResponse.json({ error: "Failed to create review" }, { status: 500 });
+    }
+
+    return NextResponse.json({ 
+      success: true, 
+      review 
+    });
+
+  } catch (error) {
+    console.error('Create review error:', error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
