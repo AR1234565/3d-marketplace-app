@@ -9,6 +9,17 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const limit = parseInt(searchParams.get('limit') || '20');
     const offset = (page - 1) * limit;
 
+    // First check if model exists
+    const { data: modelExists } = await supabaseAdmin
+      .from('models')
+      .select('id')
+      .eq('id', params.id)
+      .single();
+
+    if (!modelExists) {
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
     const { data: comments, error } = await supabaseAdmin
       .from('model_comments')
       .select(`
@@ -19,13 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         created_at,
         updated_at,
         parent_comment_id,
-        profiles:user_id (
-          id,
-          first_name,
-          last_name,
-          display_name,
-          avatar_url
-        )
+        user_id
       `)
       .eq('model_id', params.id)
       .is('parent_comment_id', null) // Only top-level comments
@@ -41,39 +46,42 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // Get replies for each comment
     if (comments && comments.length > 0) {
       const commentIds = comments.map(c => c.id);
-      const { data: replies } = await supabaseAdmin
-        .from('model_comments')
-        .select(`
-          id,
-          content,
-          likes_count,
-          created_at,
-          updated_at,
-          parent_comment_id,
-          profiles:user_id (
+      
+      // Only fetch replies if we have comment IDs
+      if (commentIds.length > 0) {
+        const { data: replies, error: repliesError } = await supabaseAdmin
+          .from('model_comments')
+          .select(`
             id,
-            first_name,
-            last_name,
-            display_name,
-            avatar_url
-          )
-        `)
-        .in('parent_comment_id', commentIds)
-        .order('created_at', { ascending: true });
+            content,
+            likes_count,
+            created_at,
+            updated_at,
+            parent_comment_id,
+            user_id
+          `)
+          .in('parent_comment_id', commentIds)
+          .order('created_at', { ascending: true });
 
-      // Group replies by parent comment
-      const repliesMap = new Map();
-      replies?.forEach(reply => {
-        if (!repliesMap.has(reply.parent_comment_id)) {
-          repliesMap.set(reply.parent_comment_id, []);
+        if (repliesError) {
+          console.error('Replies fetch error:', repliesError);
+          // Continue without replies rather than failing completely
+        } else {
+          // Group replies by parent comment
+          const repliesMap = new Map();
+          replies?.forEach(reply => {
+            if (!repliesMap.has(reply.parent_comment_id)) {
+              repliesMap.set(reply.parent_comment_id, []);
+            }
+            repliesMap.get(reply.parent_comment_id).push(reply);
+          });
+
+          // Add replies to comments
+          comments.forEach((comment: any) => {
+            comment.replies = repliesMap.get(comment.id) || [];
+          });
         }
-        repliesMap.get(reply.parent_comment_id).push(reply);
-      });
-
-      // Add replies to comments
-      comments.forEach(comment => {
-        comment.replies = repliesMap.get(comment.id) || [];
-      });
+      }
     }
 
     // Get total count
@@ -164,13 +172,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         created_at,
         updated_at,
         parent_comment_id,
-        profiles:user_id (
-          id,
-          first_name,
-          last_name,
-          display_name,
-          avatar_url
-        )
+        user_id
       `)
       .single();
 

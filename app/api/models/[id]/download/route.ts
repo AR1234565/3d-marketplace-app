@@ -1,0 +1,265 @@
+import { NextRequest, NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getUserFromRequest } from "@/lib/authServer";
+import { getUserRole } from "@/lib/profiles";
+
+export const dynamic = "force-dynamic";
+
+// Enterprise download tracking with comprehensive analytics
+export async function POST(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const user = await getUserFromRequest(req);
+    const url = new URL(req.url);
+    const fileId = url.searchParams.get("fileId");
+    const downloadType = url.searchParams.get("type") || "full"; // full, preview, thumbnail
+    const fileType = url.searchParams.get("fileType") || "original"; // original, optimized, thumbnail
+    
+    // Extract client information for analytics
+    const userAgent = req.headers.get("user-agent") || "";
+    const referrer = req.headers.get("referer") || "";
+    const ipAddress = req.headers.get("x-forwarded-for") || 
+                     req.headers.get("x-real-ip") || 
+                     "127.0.0.1";
+
+    // Validate download type
+    if (!["full", "preview", "thumbnail"].includes(downloadType)) {
+      return NextResponse.json({ error: "Invalid download type" }, { status: 400 });
+    }
+
+    // Validate file type
+    if (!["original", "optimized", "thumbnail"].includes(fileType)) {
+      return NextResponse.json({ error: "Invalid file type" }, { status: 400 });
+    }
+
+    // Get model with files and owner information
+    const { data: modelData, error: modelError } = await supabaseAdmin
+      .from("models")
+      .select(`
+        *,
+        model_files(
+          id,
+          file_type,
+          storage_path,
+          format,
+          size_mb
+        )
+      `)
+      .eq("id", params.id)
+      .single();
+
+    if (modelError) {
+      console.error('Model fetch error:', modelError);
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
+    if (!modelData) {
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
+    // Enterprise access control
+    const isOwner = user && user.id === modelData.owner_id;
+    const isPublic = modelData.status === 'LIVE';
+    const userRole = user ? await getUserRole(user.id) : null;
+    const isSuperUser = userRole === "SUPER";
+
+    // Determine access permissions
+    let hasAccess = false;
+    let accessReason = "";
+
+    if (isPublic) {
+      hasAccess = true;
+      accessReason = "public_model";
+    } else if (isOwner) {
+      hasAccess = true;
+      accessReason = "owner";
+    } else if (isSuperUser) {
+      hasAccess = true;
+      accessReason = "super_user";
+    } else if (downloadType === "preview" && isPublic) {
+      hasAccess = true;
+      accessReason = "preview_access";
+    }
+
+    if (!hasAccess) {
+      return NextResponse.json({ 
+        error: "Access denied",
+        reason: "Model is not public or you don't have permission to download"
+      }, { status: 403 });
+    }
+
+    // Find target file
+    let targetFile;
+    if (fileId) {
+      targetFile = modelData.model_files?.find((f: any) => f.id === fileId);
+      if (!targetFile) {
+        return NextResponse.json({ error: "File not found" }, { status: 404 });
+      }
+    } else {
+      targetFile = modelData.model_files?.find((f: any) => f.file_type === fileType);
+      if (!targetFile) {
+        return NextResponse.json({ error: `No ${fileType} file found` }, { status: 404 });
+      }
+    }
+
+    // Track download event with comprehensive analytics
+    const downloadRecord = {
+      model_id: params.id,
+      user_id: user?.id || null,
+      download_type: downloadType,
+      file_type: targetFile.file_type,
+      ip_address: ipAddress,
+      user_agent: userAgent,
+      referrer: referrer,
+      access_reason: accessReason,
+      file_size_mb: targetFile.size_mb || null,
+      file_format: targetFile.format || null,
+      downloaded_at: new Date().toISOString()
+    };
+
+    // Insert download record (this will trigger the automatic count update)
+    const { error: downloadError } = await supabaseAdmin
+      .from("model_downloads")
+      .insert(downloadRecord);
+
+    if (downloadError) {
+      console.error("Failed to track download:", downloadError);
+      // Continue with download even if tracking fails
+    }
+
+    // Generate signed URL with appropriate TTL based on download type
+    const ttl = downloadType === "preview" ? 300 : 3600; // 5 min for preview, 1 hour for full
+    const { data: signedUrlData, error: signedUrlError } = await supabaseAdmin.storage
+      .from("models")
+      .createSignedUrl(targetFile.storage_path, ttl);
+
+    if (signedUrlError || !signedUrlData) {
+      return NextResponse.json({ 
+        error: "Failed to generate download link" 
+      }, { status: 500 });
+    }
+
+    // Security: Validate redirect target
+    const redirectUrl = new URL(signedUrlData.signedUrl);
+    const expectedDomain = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
+    
+    if (redirectUrl.hostname !== expectedDomain) {
+      return NextResponse.json({ 
+        error: "Invalid redirect target" 
+      }, { status: 400 });
+    }
+
+    // Return download information
+    return NextResponse.json({
+      success: true,
+      download_url: signedUrlData.signedUrl,
+      expires_at: new Date(Date.now() + ttl * 1000).toISOString(),
+      file_info: {
+        name: `${modelData.title}_${targetFile.file_type}.${targetFile.format}`,
+        size_mb: targetFile.size_mb,
+        format: targetFile.format,
+        type: targetFile.file_type
+      },
+      analytics: {
+        download_id: "tracked",
+        access_reason: accessReason,
+        tracked_at: downloadRecord.downloaded_at
+      }
+    });
+
+  } catch (error: any) {
+    console.error("Download tracking error:", error);
+    return NextResponse.json({ 
+      error: error.message || "Failed to process download" 
+    }, { status: 500 });
+  }
+}
+
+// Legacy GET endpoint for backward compatibility
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const user = await getUserFromRequest(req);
+    const url = new URL(req.url);
+    const fileId = url.searchParams.get("fileId");
+    
+    // Get model with files
+    const { data: modelData, error: modelError } = await supabaseAdmin
+      .from("models")
+      .select(`
+        *,
+        model_files(
+          id,
+          file_type,
+          storage_path,
+          format
+        )
+      `)
+      .eq("id", params.id)
+      .single();
+
+    if (modelError || !modelData) {
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
+    // Check access permissions
+    const isOwner = user && user.id === modelData.owner_id;
+    const isPublic = modelData.status === 'LIVE';
+
+    if (!isPublic && !isOwner) {
+      return NextResponse.json({ error: "Download not available" }, { status: 403 });
+    }
+
+    // Find target file
+    let targetFile;
+    if (fileId) {
+      targetFile = modelData.model_files?.find((f: any) => f.id === fileId);
+      if (!targetFile) {
+        return NextResponse.json({ error: "File not found" }, { status: 404 });
+      }
+    } else {
+      targetFile = modelData.model_files?.find((f: any) => f.file_type === 'original');
+      if (!targetFile) {
+        return NextResponse.json({ error: "No original file found" }, { status: 404 });
+      }
+    }
+
+    // Track download (simplified for legacy endpoint)
+    const downloadRecord = {
+      model_id: params.id,
+      user_id: user?.id || null,
+      download_type: "full",
+      file_type: targetFile.file_type,
+      ip_address: req.headers.get("x-forwarded-for") || "127.0.0.1",
+      user_agent: req.headers.get("user-agent") || "",
+      referrer: req.headers.get("referer") || "",
+      access_reason: isOwner ? "owner" : "public_model"
+    };
+
+    await supabaseAdmin.from("model_downloads").insert(downloadRecord);
+
+    // Generate signed URL
+    const { data: signedUrlData, error: signedUrlError } = await supabaseAdmin.storage
+      .from("models")
+      .createSignedUrl(targetFile.storage_path, 3600);
+
+    if (signedUrlError || !signedUrlData) {
+      return NextResponse.json({ 
+        error: "Failed to generate download link" 
+      }, { status: 500 });
+    }
+
+    // Redirect to signed URL
+    return NextResponse.redirect(signedUrlData.signedUrl);
+
+  } catch (error: any) {
+    console.error("Legacy download error:", error);
+    return NextResponse.json({ 
+      error: error.message || "Failed to process download" 
+    }, { status: 500 });
+  }
+}

@@ -9,26 +9,32 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const limit = parseInt(searchParams.get('limit') || '10');
     const offset = (page - 1) * limit;
 
+    // First check if model exists
+    const { data: modelExists } = await supabaseAdmin
+      .from('models')
+      .select('id')
+      .eq('id', params.id)
+      .single();
+
+    if (!modelExists) {
+      return NextResponse.json({ error: "Model not found" }, { status: 404 });
+    }
+
     const { data: reviews, error } = await supabaseAdmin
-      .from('model_reviews')
+      .from('model_comments')
       .select(`
         id,
         rating,
         title,
-        comment,
+        content,
         is_verified_purchase,
         helpful_votes,
         created_at,
         updated_at,
-        profiles:user_id (
-          id,
-          first_name,
-          last_name,
-          display_name,
-          avatar_url
-        )
+        user_id
       `)
       .eq('model_id', params.id)
+      .not('rating', 'is', null) // Only get reviews (comments with ratings)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 
@@ -39,9 +45,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     // Get total count
     const { count } = await supabaseAdmin
-      .from('model_reviews')
+      .from('model_comments')
       .select('*', { count: 'exact', head: true })
-      .eq('model_id', params.id);
+      .eq('model_id', params.id)
+      .not('rating', 'is', null); // Only count reviews
 
     return NextResponse.json({
       reviews: reviews || [],
@@ -99,10 +106,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     // Check if user already reviewed this model
     const { data: existingReview } = await supabaseAdmin
-      .from('model_reviews')
+      .from('model_comments')
       .select('id')
       .eq('model_id', params.id)
       .eq('user_id', user.id)
+      .not('rating', 'is', null) // Only check for reviews
       .single();
 
     if (existingReview) {
@@ -111,35 +119,57 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     // Create the review
     const { data: review, error: reviewError } = await supabaseAdmin
-      .from('model_reviews')
+      .from('model_comments')
       .insert({
         model_id: params.id,
         user_id: user.id,
         rating,
         title: title?.trim() || null,
-        comment: comment?.trim() || null,
+        content: comment?.trim() || null,
         is_verified_purchase: false // TODO: Implement purchase verification
       })
       .select(`
         id,
         rating,
         title,
-        comment,
+        content,
         is_verified_purchase,
         created_at,
-        profiles:user_id (
-          id,
-          first_name,
-          last_name,
-          display_name,
-          avatar_url
-        )
+        user_id
       `)
       .single();
 
     if (reviewError) {
       console.error('Review creation error:', reviewError);
       return NextResponse.json({ error: "Failed to create review" }, { status: 500 });
+    }
+
+    // Update model aggregate fields
+    try {
+      // Calculate new average rating and review count
+      const { data: reviewStats } = await supabaseAdmin
+        .from('model_comments')
+        .select('rating')
+        .eq('model_id', params.id)
+        .not('rating', 'is', null); // Only count reviews
+
+      if (reviewStats && reviewStats.length > 0) {
+        const totalRating = reviewStats.reduce((sum, r) => sum + r.rating, 0);
+        const averageRating = Math.round((totalRating / reviewStats.length) * 10) / 10; // Round to 1 decimal
+        const reviewCount = reviewStats.length;
+
+        // Update model with new aggregate data
+        await supabaseAdmin
+          .from('models')
+          .update({
+            average_rating: averageRating,
+            review_count: reviewCount
+          })
+          .eq('id', params.id);
+      }
+    } catch (aggregateError) {
+      console.error('Failed to update model aggregates:', aggregateError);
+      // Don't fail the review creation if aggregate update fails
     }
 
     return NextResponse.json({ 

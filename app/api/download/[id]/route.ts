@@ -23,7 +23,7 @@ export async function GET(
         model_files(
           id,
           file_type,
-          file_url,
+          storage_path,
           format
         )
       `)
@@ -71,7 +71,7 @@ export async function GET(
     // Generate signed URL for the file
     const { data: signedUrlData, error: signedUrlError } = await supabaseAdmin.storage
       .from(STORAGE_PATHS.BUCKET)
-      .createSignedUrl(targetFile.file_url, SIGNED_URL_TTL.DOWNLOAD_TTL);
+      .createSignedUrl(targetFile.storage_path, SIGNED_URL_TTL.DOWNLOAD_TTL);
 
     if (signedUrlError || !signedUrlData) {
       return NextResponse.json({ 

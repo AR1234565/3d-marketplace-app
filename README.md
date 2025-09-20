@@ -89,6 +89,7 @@ This repository is synced with [v0.app](https://v0.app) for rapid prototyping an
 
 ## Database
 
+### Initial Setup
 Run these in Supabase SQL editor:
 
 1) `db/sql/phase_a_v3_additive.sql`   (safe to run now)
@@ -96,6 +97,21 @@ Run these in Supabase SQL editor:
    `db/sql/phase_b_cleanup.sql`       (drops legacy columns)
 3) Optional later:
    `db/sql/search.sql`
+
+### Schema Fixes Applied
+**✅ COMPLETED**: Database schema issues have been resolved with the following migration:
+
+- **`db/sql/merge_reviews_into_comments.sql`** - Final schema fix
+- **`docs/DATABASE_SCHEMA_FIX.md`** - Complete documentation
+
+**What was fixed:**
+- Merged reviews into comments table
+- Set models to LIVE by default
+- Fixed foreign key constraints
+- Resolved console errors (500/404)
+- Created proper RLS policies
+
+**Verification**: All 9 models are now LIVE, console errors resolved.
 
 ## Contributing
 

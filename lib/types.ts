@@ -3,7 +3,7 @@
 // Model file row type
 export type ModelFileRow = {
   id: string;
-  file_url: string;
+  storage_path: string;
   file_type: 'original' | 'optimized' | 'thumbnail' | 'texture';
   format?: string | null;
   size_mb?: number | null;
@@ -18,7 +18,6 @@ export type Model = {
   price?: number;
   currency?: string;
   polygon_count?: number;
-  downloads?: number;
   creator_id: string;
   
   // Derived signed URL fields
@@ -44,16 +43,26 @@ export type Model = {
   total_comments?: number;
   view_count?: number;
   last_updated?: string;
+  
+  // Download tracking
+  downloads?: number;
+  full_downloads?: number;
+  preview_downloads?: number;
+  thumbnail_downloads?: number;
+  authenticated_downloads?: number;
+  anonymous_downloads?: number;
+  unique_downloaders?: number;
+  last_download_at?: string;
 };
 
-// Review type for model reviews
+// Review type for model reviews (now stored in model_comments table)
 export type ModelReview = {
   id: string;
   model_id: string;
   user_id: string;
   rating: number;
   title?: string;
-  comment?: string;
+  content?: string; // Changed from 'comment' to 'content' to match database
   is_verified_purchase: boolean;
   helpful_votes: number;
   created_at: string;

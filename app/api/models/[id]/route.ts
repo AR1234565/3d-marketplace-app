@@ -46,6 +46,12 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       thumbnail_signed_url,
       original_signed_url,
       optimized_signed_url,
+      files: files.map((f: any) => ({
+        id: f.id || Math.random().toString(),
+        file_type: f.file_type,
+        storage_path: f.storage_path,
+        format: f.file_type === 'original' ? 'glb' : f.file_type === 'optimized' ? 'gltf' : 'jpg'
+      }))
     }, { status: 200 });
   } catch (e: any) {
     console.error('GET /api/models/[id] exception:', e?.message || e);

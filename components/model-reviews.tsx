@@ -228,8 +228,8 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
                   <h4 className="font-semibold mb-2">{review.title}</h4>
                 )}
 
-                {review.comment && (
-                  <p className="text-muted-foreground">{review.comment}</p>
+                {review.content && (
+                  <p className="text-muted-foreground">{review.content}</p>
                 )}
               </div>
             ))}

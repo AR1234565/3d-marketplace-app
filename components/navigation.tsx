@@ -26,10 +26,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/components/auth-provider"
-import { useState } from "react"
+import { useState, useRef } from "react"
 
 export function Navigation() {
   const [searchQuery, setSearchQuery] = useState("")
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const { user, logout, isLoading } = useAuth()
 
   // Safe display name computation
@@ -70,6 +72,40 @@ export function Navigation() {
     }
     
     return "?"
+  }
+
+  // Avatar upload functionality
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setIsUploadingAvatar(true)
+    try {
+      const formData = new FormData()
+      formData.append('avatar', file)
+
+      const response = await fetch('/api/profile/avatar', {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (response.ok) {
+        // Refresh the page to update the avatar
+        window.location.reload()
+      } else {
+        const error = await response.json()
+        alert(`Failed to upload avatar: ${error.error}`)
+      }
+    } catch (error) {
+      console.error('Avatar upload error:', error)
+      alert('Failed to upload avatar')
+    } finally {
+      setIsUploadingAvatar(false)
+    }
+  }
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click()
   }
 
   return (
@@ -270,6 +306,10 @@ export function Navigation() {
                         <span>Account & Security</span>
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleAvatarClick} disabled={isUploadingAvatar}>
+                      <User className="mr-2 h-4 w-4" />
+                      <span>{isUploadingAvatar ? 'Uploading...' : 'Change Avatar'}</span>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={logout}>
                       <LogOut className="mr-2 h-4 w-4" />
@@ -296,6 +336,15 @@ export function Navigation() {
           </div>
         </div>
       </div>
+      
+      {/* Hidden file input for avatar upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleAvatarUpload}
+        className="hidden"
+      />
     </nav>
   )
 }

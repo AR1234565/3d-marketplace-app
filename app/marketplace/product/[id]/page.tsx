@@ -14,6 +14,7 @@ import { Model } from "@/lib/types";
 import { ModelEditModal } from "@/components/model-edit-modal";
 import { ModelReviews } from "@/components/model-reviews";
 import { ModelComments } from "@/components/model-comments";
+import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
 
 interface ModelDetailPageProps {
   params: {
@@ -42,6 +43,16 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
         } else {
           setModel(data);
           
+          // Debug logging
+          console.log('Model data received:', {
+            id: data.id,
+            title: data.title,
+            status: data.status,
+            files: data.files,
+            filesLength: data.files?.length,
+            owner_id: data.owner_id
+          });
+          
           // Track view
           try {
             await fetch(`/api/models/${params.id}/view`, { method: 'POST' });
@@ -64,8 +75,12 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     
     setIsDownloading(true);
     try {
-      // Use the download endpoint which will increment downloads and return signed URL
-      window.open(`/api/download/${model.id}`, '_blank');
+      // Use the new enterprise download tracking system
+      const { downloadModel } = await import('@/lib/downloadTracker');
+      await downloadModel(model.id, { 
+        downloadType: 'full', 
+        fileType: 'original' 
+      });
     } catch (err) {
       console.error("Download failed:", err);
     } finally {
@@ -74,7 +89,19 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
   };
 
   const isOwner = user && model && user.id === model.owner_id;
-  const canDownload = model && (isOwner || model?.files?.length);
+  const isPublicModel = model && model.status === 'LIVE';
+  const hasFiles = model && model?.files?.length;
+  const canDownload = model && (isOwner || (isPublicModel && hasFiles));
+
+  // Debug logging for download logic
+  console.log('Download logic debug:', {
+    user: user ? { id: user.id, role: user.role } : null,
+    model: model ? { id: model.id, status: model.status, owner_id: model.owner_id, filesLength: model.files?.length } : null,
+    isOwner,
+    isPublicModel,
+    hasFiles,
+    canDownload
+  });
   const is3DModel = Boolean(model?.viewer_signed_url) || Boolean(model?.files?.some(f => ['glb','gltf'].includes((f.format ?? '').toLowerCase()) && ['original','optimized'].includes(f.file_type)));
 
   const handleModelUpdate = (updatedModel: Model) => {
@@ -345,9 +372,16 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
             </div>
           </div>
 
+          {/* Analytics Dashboard - Only for owners */}
+          {isOwner && (
+            <div className="mt-12">
+              <AnalyticsDashboard modelId={params.id} modelTitle={model.title} />
+            </div>
+          )}
+
           {/* Reviews and Comments Section */}
           <div className="mt-12 space-y-8">
-            <ModelReviews modelId={params.id} isOwner={isOwner} />
+            <ModelReviews modelId={params.id} isOwner={!!isOwner} />
             <ModelComments modelId={params.id} />
           </div>
         </div>
