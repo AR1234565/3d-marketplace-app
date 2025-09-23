@@ -1,6 +1,28 @@
 // lib/supabaseClient.ts
 import { createClient } from "@supabase/supabase-js";
 
+// Custom storage that uses cookies instead of localStorage
+const cookieStorage = {
+  getItem: (key: string) => {
+    if (typeof window === 'undefined') return null;
+    const cookies = document.cookie.split(';').reduce((acc, cookie) => {
+      const [k, v] = cookie.trim().split('=');
+      if (k && v) acc[k] = v;
+      return acc;
+    }, {} as Record<string, string>);
+    return cookies[key] || null;
+  },
+  setItem: (key: string, value: string) => {
+    if (typeof window === 'undefined') return;
+    // Set cookie with proper attributes
+    document.cookie = `${key}=${value}; Path=/; SameSite=Lax; Secure=${window.location.protocol === 'https:'}`;
+  },
+  removeItem: (key: string) => {
+    if (typeof window === 'undefined') return;
+    document.cookie = `${key}=; Path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  }
+};
+
 export const supabaseClient = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -9,7 +31,7 @@ export const supabaseClient = createClient(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
-      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+      storage: typeof window !== 'undefined' ? cookieStorage : undefined,
     },
   }
 );
