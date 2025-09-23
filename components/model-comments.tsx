@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MessageSquare, Heart, Reply, Send, MoreHorizontal } from "lucide-react";
 import { ModelComment } from "@/lib/types";
+import { authedFetch } from "@/lib/authedFetch";
 
 interface ModelCommentsProps {
   modelId: string;
@@ -26,7 +27,7 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
 
   const fetchComments = async () => {
     try {
-      const response = await fetch(`/api/models/${modelId}/comments`);
+      const response = await authedFetch(`/api/models/${modelId}/comments`);
       const data = await response.json();
       setComments(data.comments || []);
     } catch (error) {
@@ -42,12 +43,9 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
 
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/models/${modelId}/comments`, {
+      const response = await authedFetch(`/api/models/${modelId}/comments`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ content: newComment.trim() }),
+        jsonBody: { content: newComment.trim() },
       });
 
       if (response.ok) {
@@ -70,15 +68,12 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
 
     setSubmitting(true);
     try {
-      const response = await fetch(`/api/models/${modelId}/comments`, {
+      const response = await authedFetch(`/api/models/${modelId}/comments`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
+        jsonBody: { 
           content: replyText.trim(),
           parent_comment_id: parentId
-        }),
+        },
       });
 
       if (response.ok) {

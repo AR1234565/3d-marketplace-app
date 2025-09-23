@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { User, Settings, LogOut, Upload, Star } from "lucide-react";
 import { useState, useRef } from "react";
+import { authedFetch } from "@/lib/authedFetch";
 
 export default function UserMenu() {
   const { user, logout, isLoading } = useAuth();
@@ -31,7 +32,7 @@ export default function UserMenu() {
       const formData = new FormData();
       formData.append('avatar', file);
 
-      const response = await fetch('/api/profile/avatar', {
+      const response = await authedFetch('/api/profile/avatar', {
         method: 'POST',
         body: formData,
       });

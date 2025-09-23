@@ -14,6 +14,7 @@ import { Eye, EyeOff, Github, Mail, User, Briefcase } from "lucide-react"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { authedFetch } from "@/lib/authedFetch"
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -48,18 +49,15 @@ export default function RegisterPage() {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/auth/signup", {
+      const response = await authedFetch("/api/auth/signup", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        jsonBody: {
           firstName: formData.firstName,
           lastName: formData.lastName,
           email: formData.email,
           password: formData.password,
           userType: formData.userType,
-        }),
+        },
       })
 
       const data = await response.json()

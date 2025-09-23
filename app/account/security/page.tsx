@@ -11,6 +11,7 @@ import { Eye, EyeOff, ArrowLeft, AlertTriangle, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
+import { authedFetch } from "@/lib/authedFetch";
 
 export default function SecurityPage() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -148,16 +149,12 @@ export default function SecurityPage() {
       }
 
       // Call deletion endpoint
-      const response = await fetch("/api/account/delete", {
+      const response = await authedFetch("/api/account/delete", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${(await supabaseClient.auth.getSession()).data.session?.access_token}`,
-        },
-        body: JSON.stringify({
+        jsonBody: {
           confirmed: true,
           reason: "User requested account deletion"
-        }),
+        },
       });
 
       const data = await response.json();

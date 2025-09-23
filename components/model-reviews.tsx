@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Star, ThumbsUp, MessageSquare, Send } from "lucide-react";
 import { ModelReview } from "@/lib/types";
+import { authedFetch } from "@/lib/authedFetch";
 
 interface ModelReviewsProps {
   modelId: string;
@@ -33,7 +34,7 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
 
   const fetchReviews = async () => {
     try {
-      const response = await fetch(`/api/models/${modelId}/reviews`);
+      const response = await authedFetch(`/api/models/${modelId}/reviews`);
       const data = await response.json();
       setReviews(data.reviews || []);
     } catch (error) {
@@ -48,12 +49,9 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
     setSubmitting(true);
 
     try {
-      const response = await fetch(`/api/models/${modelId}/reviews`, {
+      const response = await authedFetch(`/api/models/${modelId}/reviews`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(reviewForm),
+        jsonBody: reviewForm,
       });
 
       if (response.ok) {

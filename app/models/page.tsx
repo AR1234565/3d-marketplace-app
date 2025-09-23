@@ -1,6 +1,7 @@
 // app/models/page.tsx
 "use client";
 import { useEffect, useState } from "react";
+import { authedFetch } from "@/lib/authedFetch";
 
 type Model = {
   id: string;
@@ -19,7 +20,7 @@ export default function ModelsPage() {
 
   useEffect(() => {
     (async () => {
-      const res = await fetch("/api/models", { cache: "no-store" });
+      const res = await authedFetch("/api/models", { cache: "no-store" });
       const j = await res.json();
       setModels(j.data || []);
       setLoading(false);

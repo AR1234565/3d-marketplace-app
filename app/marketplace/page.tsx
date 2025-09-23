@@ -14,6 +14,7 @@ import { Search, Grid3X3, List, Star, Heart, Download, Eye } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Model } from "@/lib/types"
+import { authedFetch } from "@/lib/authedFetch"
 
 const categories = ["All", "Characters", "Vehicles", "Environments", "Props", "UI Elements", "Architecture"]
 const formats = ["FBX", "OBJ", "GLTF", "BLEND", "STL", "3DS"]
@@ -35,7 +36,7 @@ export default function MarketplacePage() {
     const fetchModels = async () => {
       try {
         setLoading(true)
-        const response = await fetch("/api/models?scope=live", { cache: "no-store" })
+        const response = await authedFetch("/api/models?scope=live", { cache: "no-store" })
         const data = await response.json()
         
         if (data.error) {

@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/components/auth-provider"
 import { useState, useRef } from "react"
+import { authedFetch } from "@/lib/authedFetch"
 
 export function Navigation() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -84,7 +85,7 @@ export function Navigation() {
       const formData = new FormData()
       formData.append('avatar', file)
 
-      const response = await fetch('/api/profile/avatar', {
+      const response = await authedFetch('/api/profile/avatar', {
         method: 'POST',
         body: formData,
       })
