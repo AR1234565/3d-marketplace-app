@@ -62,7 +62,7 @@ export default function UserMenu() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="relative h-8 w-8 rounded-full">
             <Avatar className="h-8 w-8">
-              <AvatarImage src={user.user_metadata?.avatar_url} alt={user.email} />
+              <AvatarImage src={user.avatar} alt={user.email} />
               <AvatarFallback>
                 <User className="h-4 w-4" />
               </AvatarFallback>
@@ -74,7 +74,7 @@ export default function UserMenu() {
             <div className="flex flex-col space-y-1">
               <p className="text-sm font-medium leading-none">{user.email}</p>
               <p className="text-xs leading-none text-muted-foreground">
-                {user.user_metadata?.role || 'User'}
+                {user.role || 'User'}
               </p>
             </div>
           </DropdownMenuLabel>
