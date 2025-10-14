@@ -5,18 +5,21 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ConfiguratorPanel } from "@/components/dashboard/configurator-panel"
+import { BasicAnalytics } from "@/components/BasicAnalytics"
 import { Download, Package, Heart, ShoppingCart, Eye, Share2, Palette } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
-import { Model } from "@/lib/types"
+import { Model, ModelCard } from "@/lib/types"
+import { fetchJSON, formatPrice, formatDate } from "@/lib/apiUtils"
 
 export function UserDashboard() {
   const { user } = useAuth()
   const [showConfigurator, setShowConfigurator] = useState(false)
   const [purchasedModels, setPurchasedModels] = useState<Model[]>([])
-  const [favoriteModels, setFavoriteModels] = useState<Model[]>([])
+  const [favoriteModels, setFavoriteModels] = useState<ModelCard[]>([])
   const [loading, setLoading] = useState(true)
+  const [favoritesLoading, setFavoritesLoading] = useState(false)
   const [error, setError] = useState("")
 
   // Fetch user's purchased models (for now, we'll show all live models as "available")
@@ -32,7 +35,6 @@ export function UserDashboard() {
         } else {
           // For now, show all live models as available to purchase
           setPurchasedModels(data.data || [])
-          setFavoriteModels([]) // No favorites system yet
         }
       } catch (err: any) {
         setError(err.message || "Failed to fetch models")
@@ -45,6 +47,24 @@ export function UserDashboard() {
       fetchModels()
     }
   }, [user])
+
+  // Fetch user's favorites
+  const fetchFavorites = async () => {
+    if (!user) return
+    
+    try {
+      setFavoritesLoading(true)
+      const data = await fetchJSON<{ data: ModelCard[] }>("/api/favorites", {
+        cache: "no-store"
+      })
+      setFavoriteModels(data.data || [])
+    } catch (err: any) {
+      console.error("Failed to fetch favorites:", err)
+      setFavoriteModels([])
+    } finally {
+      setFavoritesLoading(false)
+    }
+  }
 
   // Calculate stats from real data
   const totalPurchases = purchasedModels.length
@@ -108,8 +128,10 @@ export function UserDashboard() {
 
       {/* User Content */}
       <Tabs defaultValue="purchases" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="purchases">My Purchases</TabsTrigger>
+          <TabsTrigger value="favorites" onClick={fetchFavorites}>Favorites</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="shared">Shared with Me</TabsTrigger>
           <TabsTrigger value="cart">Cart & Orders</TabsTrigger>
         </TabsList>
@@ -191,6 +213,92 @@ export function UserDashboard() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="favorites" className="space-y-6">
+          <Card className="bg-card border-border">
+            <CardHeader>
+              <CardTitle>My Favorites</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {favoritesLoading ? (
+                <div className="text-center py-8">
+                  <div className="text-muted-foreground">Loading favorites...</div>
+                </div>
+              ) : favoriteModels.length === 0 ? (
+                <div className="text-center py-12">
+                  <Heart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <div className="text-muted-foreground mb-4">No favorites yet</div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Models you favorite will appear here
+                  </p>
+                  <Button 
+                    onClick={() => window.location.href = "/marketplace"}
+                    className="bg-gradient-main text-primary-foreground glow-hover"
+                  >
+                    <Heart className="h-4 w-4 mr-2" />
+                    Browse Marketplace
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {favoriteModels.map((model) => (
+                    <Card key={model.id} className="bg-muted border-border">
+                      <CardContent className="p-0">
+                        <div className="relative aspect-square overflow-hidden rounded-t-lg">
+                          <img
+                            src={model.thumbnail_url || "/placeholder.svg"}
+                            alt={model.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute top-2 right-2">
+                            <Badge variant="default" className="bg-red-500">
+                              <Heart className="h-3 w-3 mr-1 fill-current" />
+                              Favorited
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="p-4 space-y-3">
+                          <div>
+                            <h3 className="font-semibold">{model.title}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              Favorited {formatDate(model.favorited_at || '')}
+                            </p>
+                            <p className="text-lg font-bold text-primary">
+                              {formatPrice(model.price_cents, model.currency)}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="flex-1 bg-gradient-main"
+                              onClick={() => window.location.href = `/api/download/${model.id}`}
+                            >
+                              <Download className="h-4 w-4 mr-1" />
+                              Download
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="bg-transparent"
+                              onClick={() => window.location.href = `/marketplace/product/${model.id}`}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          <BasicAnalytics />
         </TabsContent>
 
         <TabsContent value="shared" className="space-y-6">

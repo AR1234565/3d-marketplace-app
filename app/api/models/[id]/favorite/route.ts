@@ -1,0 +1,139 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const cookieStore = cookies();
+    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    
+    // Check authentication
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const modelId = params.id;
+    if (!modelId) {
+      return NextResponse.json({ error: 'Model ID required' }, { status: 400 });
+    }
+
+    // Check if model exists
+    const { data: model, error: modelError } = await supabaseAdmin
+      .from('models')
+      .select('id, title')
+      .eq('id', modelId)
+      .single();
+
+    if (modelError || !model) {
+      return NextResponse.json({ error: 'Model not found' }, { status: 404 });
+    }
+
+    // Check if user already favorited this model
+    const { data: existingFavorite, error: checkError } = await supabaseAdmin
+      .from('comment_likes')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('model_id', modelId)
+      .eq('reaction_type', 'favorite')
+      .single();
+
+    let favorited: boolean;
+    let count: number;
+
+    if (existingFavorite) {
+      // Remove favorite
+      const { error: deleteError } = await supabaseAdmin
+        .from('comment_likes')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('model_id', modelId)
+        .eq('reaction_type', 'favorite');
+
+      if (deleteError) {
+        console.error('Error removing favorite:', deleteError);
+        return NextResponse.json({ error: 'Failed to remove favorite' }, { status: 500 });
+      }
+
+      favorited = false;
+    } else {
+      // Get or create a dummy comment for this model (for favorites)
+      let { data: dummyComment, error: commentError } = await supabaseAdmin
+        .from('model_comments')
+        .select('id')
+        .eq('model_id', modelId)
+        .eq('content', 'FAVORITE_PLACEHOLDER')
+        .single();
+
+      if (commentError || !dummyComment) {
+        // Create dummy comment if it doesn't exist
+        const { data: newComment, error: createError } = await supabaseAdmin
+          .from('model_comments')
+          .insert({
+            model_id: modelId,
+            user_id: user.id,
+            content: 'FAVORITE_PLACEHOLDER',
+            is_deleted: true // Mark as deleted so it doesn't show in normal comments
+          })
+          .select('id')
+          .single();
+
+        if (createError) {
+          console.error('Error creating dummy comment:', createError);
+          return NextResponse.json({ error: 'Failed to create favorite placeholder' }, { status: 500 });
+        }
+        dummyComment = newComment;
+      }
+
+      // Add favorite
+      const { error: insertError } = await supabaseAdmin
+        .from('comment_likes')
+        .insert({
+          user_id: user.id,
+          comment_id: dummyComment.id,
+          model_id: modelId,
+          reaction_type: 'favorite'
+        });
+
+      if (insertError) {
+        console.error('Error adding favorite:', insertError);
+        return NextResponse.json({ error: 'Failed to add favorite' }, { status: 500 });
+      }
+
+      favorited = true;
+    }
+
+    // Get updated favorite count from models table (fast path)
+    const { data: updatedModel, error: countError } = await supabaseAdmin
+      .from('models')
+      .select('favorite_count')
+      .eq('id', modelId)
+      .single();
+
+    if (countError) {
+      console.error('Error fetching favorite count:', countError);
+      count = 0;
+    } else {
+      count = updatedModel?.favorite_count || 0;
+    }
+
+    return NextResponse.json({ 
+      favorited, 
+      count 
+    }, { status: 200 });
+
+  } catch (error: any) {
+    console.error('Favorite toggle error:', error);
+    return NextResponse.json({ 
+      error: 'Internal server error' 
+    }, { status: 500 });
+  }
+}
+
+export function OPTIONS() {
+  return new Response(null, { status: 204 });
+}

@@ -43,6 +43,7 @@ export type Model = {
   total_comments?: number;
   view_count?: number;
   last_updated?: string;
+  favorite_count?: number;
   
   // Download tracking
   downloads?: number;
@@ -120,4 +121,41 @@ export type Profile = {
   last_active: string;
   created_at: string;
   updated_at: string;
+};
+
+// Phase 1: Favorites and Reactions Types
+
+// ModelCard type for dashboard favorites
+export type ModelCard = {
+  id: string;
+  title: string;
+  description?: string;
+  price_cents?: number;
+  currency?: string;
+  price?: number;
+  thumbnail_url?: string | null;
+  last_updated?: string;
+  favorite_count?: number;
+  favorited_at?: string;
+};
+
+// Reaction types for polymorphic comment_likes table
+export type ReactionType = 'like' | 'helpful' | 'favorite';
+
+// Comment reaction response
+export type CommentReactionResponse = {
+  liked: boolean;
+  count: number;
+  reaction_type: ReactionType;
+};
+
+// Model favorite response
+export type ModelFavoriteResponse = {
+  favorited: boolean;
+  count: number;
+};
+
+// Favorites list response
+export type FavoritesResponse = {
+  data: ModelCard[];
 };

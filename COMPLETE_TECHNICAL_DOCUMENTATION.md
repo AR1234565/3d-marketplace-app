@@ -1,0 +1,1028 @@
+# TVS Cube - 3D Marketplace Platform
+## Complete Technical Documentation
+
+### Table of Contents
+1. [Project Overview](#project-overview)
+2. [Architecture & Tech Stack](#architecture--tech-stack)
+3. [Database Schema](#database-schema)
+4. [API Documentation](#api-documentation)
+5. [Authentication System](#authentication-system)
+6. [File Management](#file-management)
+7. [Phase 1 Features](#phase-1-features)
+8. [UI Components](#ui-components)
+9. [Development Setup](#development-setup)
+10. [Deployment](#deployment)
+11. [Security](#security)
+12. [Performance](#performance)
+
+---
+
+## Project Overview
+
+**TVS Cube** is a modern 3D marketplace platform built with Next.js 14, TypeScript, and Supabase. The platform enables users to browse, purchase, customize, and share 3D models with advanced features including real-time configurators, community interactions, and comprehensive analytics.
+
+### Key Features
+- 🏪 **Marketplace**: Browse and purchase 3D models
+- 👥 **Community**: Connect with creators and users
+- 📅 **Events**: Join 3D modeling events and competitions
+- 💬 **Messages**: Direct communication between users
+- 📊 **Dashboard**: Role-specific user interfaces
+- 🎨 **Modern UI**: Built with Radix UI and Tailwind CSS
+- ❤️ **Favorites**: Save and manage favorite models
+- 👍 **Reactions**: Like and helpful reactions on comments/reviews
+- 📈 **Analytics**: Comprehensive usage and performance metrics
+
+---
+
+## Architecture & Tech Stack
+
+### Frontend
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **UI Components**: Radix UI
+- **Icons**: Lucide React
+- **Charts**: Recharts
+- **State Management**: React Hooks + Context API
+- **Forms**: React Hook Form + Zod validation
+
+### Backend
+- **Runtime**: Node.js 20+
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Supabase Auth
+- **File Storage**: Supabase Storage
+- **API**: Next.js API Routes
+- **Real-time**: Supabase Realtime (when needed)
+
+### Development Tools
+- **Package Manager**: npm
+- **Linting**: ESLint + TypeScript ESLint
+- **Type Checking**: TypeScript
+- **Build Tool**: Next.js
+- **Deployment**: Vercel
+
+### Dependencies
+```json
+{
+  "dependencies": {
+    "@hookform/resolvers": "^3.10.0",
+    "@radix-ui/react-*": "latest",
+    "@supabase/auth-helpers-nextjs": "^0.10.0",
+    "@supabase/supabase-js": "^2.57.4",
+    "@vercel/analytics": "latest",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "1.0.4",
+    "date-fns": "4.1.0",
+    "embla-carousel-react": "8.5.1",
+    "geist": "latest",
+    "input-otp": "1.4.1",
+    "lucide-react": "^0.454.0",
+    "next": "^14.2.32",
+    "next-themes": "latest",
+    "react": "^18",
+    "react-day-picker": "9.8.0",
+    "react-dom": "^18",
+    "react-hook-form": "^7.60.0",
+    "react-resizable-panels": "^2.1.7",
+    "recharts": "2.15.4",
+    "sonner": "^1.7.4",
+    "tailwind-merge": "^2.5.5",
+    "tailwindcss-animate": "^1.0.7",
+    "vaul": "^0.9.9",
+    "zod": "3.25.67"
+  }
+}
+```
+
+---
+
+## Database Schema
+
+### Core Tables
+
+#### `profiles`
+User account information and metadata.
+```sql
+CREATE TABLE profiles (
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  user_type TEXT NOT NULL CHECK (user_type IN ('user', 'creator', 'super_user')),
+  role TEXT CHECK (role IN ('BUYER', 'CREATOR', 'SUPER')) DEFAULT 'BUYER',
+  avatar_url TEXT,
+  bio TEXT,
+  website TEXT,
+  location TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+```
+
+#### `models`
+3D model listings with pricing, status, and metadata.
+```sql
+CREATE TABLE models (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  description TEXT,
+  price_cents INTEGER DEFAULT 0,
+  currency TEXT DEFAULT 'USD',
+  polygon_count INTEGER DEFAULT 0,
+  status TEXT DEFAULT 'LIVE' CHECK (status IN ('DRAFT', 'LIVE')),
+  owner_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  downloads INTEGER DEFAULT 0,
+  favorite_count INTEGER DEFAULT 0,
+  average_rating NUMERIC DEFAULT 0,
+  total_ratings INTEGER DEFAULT 0,
+  total_comments INTEGER DEFAULT 0,
+  view_count INTEGER DEFAULT 0,
+  last_updated TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+```
+
+#### `model_files`
+File storage paths and metadata for each model.
+```sql
+CREATE TABLE model_files (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  model_id UUID REFERENCES models(id) ON DELETE CASCADE,
+  storage_path TEXT NOT NULL,
+  file_type model_file_type DEFAULT 'original',
+  format TEXT,
+  size_mb NUMERIC,
+  sha256 TEXT,
+  mime TEXT,
+  size_bytes BIGINT,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+```
+
+#### `model_comments`
+Unified table for both comments and reviews.
+```sql
+CREATE TABLE model_comments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  model_id UUID REFERENCES models(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  parent_comment_id UUID REFERENCES model_comments(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  rating INTEGER CHECK (rating BETWEEN 1 AND 5), -- NULL for comments, 1-5 for reviews
+  title TEXT, -- For reviews only
+  is_verified_purchase BOOLEAN, -- For reviews only
+  helpful_votes INTEGER DEFAULT 0, -- For reviews only
+  is_pinned BOOLEAN DEFAULT FALSE,
+  is_deleted BOOLEAN DEFAULT FALSE,
+  likes_count INTEGER DEFAULT 0,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+```
+
+#### `comment_likes` (Polymorphic Reactions)
+Handles likes, helpful votes, and model favorites.
+```sql
+CREATE TABLE comment_likes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  comment_id UUID REFERENCES model_comments(id) ON DELETE CASCADE,
+  model_id UUID REFERENCES models(id) ON DELETE CASCADE,
+  reaction_type TEXT NOT NULL DEFAULT 'like' CHECK (reaction_type IN ('like', 'helpful', 'favorite')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+```
+
+#### `model_tags`
+Categorization system for models.
+```sql
+CREATE TABLE model_tags (
+  model_id UUID REFERENCES models(id) ON DELETE CASCADE,
+  tag TEXT NOT NULL,
+  PRIMARY KEY (model_id, tag)
+);
+```
+
+### Database Functions & Triggers
+
+#### Favorite Count Sync
+```sql
+CREATE OR REPLACE FUNCTION tg_sync_favorite_count() RETURNS TRIGGER AS $$
+BEGIN
+  IF (TG_OP = 'INSERT') THEN
+    IF NEW.reaction_type = 'favorite' AND NEW.model_id IS NOT NULL THEN
+      UPDATE models SET favorite_count = favorite_count + 1 WHERE id = NEW.model_id;
+    END IF;
+    RETURN NEW;
+  ELSIF (TG_OP = 'DELETE') THEN
+    IF OLD.reaction_type = 'favorite' AND OLD.model_id IS NOT NULL THEN
+      UPDATE models SET favorite_count = GREATEST(favorite_count - 1, 0) WHERE id = OLD.model_id;
+    END IF;
+    RETURN OLD;
+  END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER tr_like_fav_counter
+  AFTER INSERT OR DELETE ON comment_likes
+  FOR EACH ROW EXECUTE FUNCTION tg_sync_favorite_count();
+```
+
+#### Profile Creation
+```sql
+CREATE OR REPLACE FUNCTION handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO profiles (id, first_name, last_name, email, user_type, role)
+  VALUES (
+    NEW.id,
+    NEW.raw_user_meta_data->>'first_name',
+    NEW.raw_user_meta_data->>'last_name',
+    NEW.email,
+    NEW.raw_user_meta_data->>'user_type',
+    CASE 
+      WHEN NEW.raw_user_meta_data->>'user_type' = 'creator' THEN 'CREATOR'
+      WHEN NEW.raw_user_meta_data->>'user_type' = 'super_user' THEN 'SUPER'
+      ELSE 'BUYER'
+    END
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+```
+
+### Row Level Security (RLS)
+
+#### Profiles
+```sql
+CREATE POLICY "Users can view all profiles" ON profiles FOR SELECT USING (true);
+CREATE POLICY "Users can update their own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can insert their own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+```
+
+#### Models
+```sql
+CREATE POLICY "Public can read live models" ON models FOR SELECT USING (status = 'LIVE');
+CREATE POLICY "Owners can manage their models" ON models FOR ALL USING (auth.uid() = owner_id);
+```
+
+#### Model Comments
+```sql
+CREATE POLICY "Public can read live model comments" ON model_comments FOR SELECT
+USING (EXISTS (SELECT 1 FROM models WHERE models.id = model_comments.model_id AND models.status = 'LIVE'));
+
+CREATE POLICY "Authenticated users can insert comments" ON model_comments FOR INSERT
+WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own comments" ON model_comments FOR UPDATE
+USING (auth.uid() = user_id);
+```
+
+#### Comment Likes (Reactions)
+```sql
+CREATE POLICY "likes owner manage" ON comment_likes FOR ALL TO authenticated
+USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Public can read reactions for live models" ON comment_likes FOR SELECT
+TO anon, authenticated USING (
+  (comment_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM model_comments mc
+    JOIN models m ON m.id = mc.model_id
+    WHERE mc.id = comment_likes.comment_id AND m.status = 'LIVE'
+  ))
+  OR
+  (model_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM models m
+    WHERE m.id = comment_likes.model_id AND m.status = 'LIVE'
+  ))
+);
+```
+
+---
+
+## API Documentation
+
+### Authentication Routes
+
+#### `POST /api/auth/signin`
+User login endpoint.
+```typescript
+// Request
+{
+  email: string;
+  password: string;
+}
+
+// Response
+{
+  user: User;
+  session: Session;
+}
+```
+
+#### `POST /api/auth/signup`
+User registration endpoint.
+```typescript
+// Request
+{
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  userType: 'user' | 'creator';
+}
+
+// Response
+{
+  user: User;
+  session: Session;
+}
+```
+
+#### `POST /api/auth/signout`
+User logout endpoint.
+```typescript
+// Response
+{ success: boolean }
+```
+
+### Model Management
+
+#### `GET /api/models`
+List models with optional filtering.
+```typescript
+// Query Parameters
+{
+  scope?: 'live' | 'mine'; // Default: 'live'
+  limit?: number; // Default: 50
+}
+
+// Response
+{
+  data: Model[];
+}
+```
+
+#### `POST /api/models`
+Create a new model (DRAFT status).
+```typescript
+// Request
+{
+  title: string;
+  description?: string;
+  price_cents: number;
+}
+
+// Response
+{
+  id: string;
+}
+```
+
+#### `GET /api/models/[id]`
+Get specific model details.
+```typescript
+// Response
+{
+  data: Model;
+}
+```
+
+#### `PUT /api/models/[id]`
+Update model details.
+```typescript
+// Request
+{
+  title?: string;
+  description?: string;
+  price_cents?: number;
+  status?: 'DRAFT' | 'LIVE';
+}
+
+// Response
+{
+  data: Model;
+}
+```
+
+#### `DELETE /api/models/[id]`
+Delete a model.
+```typescript
+// Response
+{
+  success: boolean;
+}
+```
+
+### Favorites System (Phase 1)
+
+#### `POST /api/models/[id]/favorite`
+Toggle model favorite status.
+```typescript
+// Response
+{
+  favorited: boolean;
+  count: number;
+}
+```
+
+#### `GET /api/favorites`
+Get user's favorited models.
+```typescript
+// Response
+{
+  data: ModelCard[];
+}
+```
+
+### Comment Reactions (Phase 1)
+
+#### `POST /api/comments/[id]/like`
+Toggle comment like/helpful status.
+```typescript
+// Request
+{
+  reaction_type?: 'like' | 'helpful'; // Default: 'like'
+}
+
+// Response
+{
+  liked: boolean;
+  count: number;
+  reaction_type: string;
+}
+```
+
+### File Management
+
+#### `POST /api/upload`
+Upload model files.
+```typescript
+// Headers
+{
+  'x-filename': string;
+  'x-model-id': string;
+  'content-type': string;
+}
+
+// Response
+{
+  ok: boolean;
+  model_id: string;
+  file_url: string;
+  format: string;
+  size_mb: number;
+}
+```
+
+#### `POST /api/upload/thumbnail`
+Upload model thumbnail.
+```typescript
+// Headers
+{
+  'x-model-id': string;
+  'content-type': string;
+}
+
+// Response
+{
+  ok: boolean;
+  thumbnail_url: string;
+}
+```
+
+### Download System
+
+#### `GET /api/download/[id]`
+Download model files.
+```typescript
+// Query Parameters
+{
+  fileId?: string;
+  type?: 'full' | 'preview' | 'thumbnail';
+}
+
+// Response: File download
+```
+
+#### `POST /api/models/[id]/download`
+Tracked download with analytics.
+```typescript
+// Response
+{
+  success: boolean;
+  download_url: string;
+  expires_at: string;
+  file_info: {
+    name: string;
+    size_mb: number;
+    format: string;
+    type: string;
+  };
+  analytics: {
+    download_id: string;
+    access_reason: string;
+    tracked_at: string;
+  };
+}
+```
+
+### Comments & Reviews
+
+#### `GET /api/models/[id]/comments`
+Get model comments.
+```typescript
+// Response
+{
+  data: ModelComment[];
+}
+```
+
+#### `POST /api/models/[id]/comments`
+Create a comment.
+```typescript
+// Request
+{
+  content: string;
+  parent_comment_id?: string;
+}
+
+// Response
+{
+  data: ModelComment;
+}
+```
+
+#### `GET /api/models/[id]/reviews`
+Get model reviews (comments with ratings).
+```typescript
+// Response
+{
+  data: ModelReview[];
+}
+```
+
+#### `POST /api/models/[id]/reviews`
+Create a review.
+```typescript
+// Request
+{
+  content: string;
+  rating: number; // 1-5
+  title?: string;
+  is_verified_purchase?: boolean;
+}
+
+// Response
+{
+  data: ModelReview;
+}
+```
+
+---
+
+## Authentication System
+
+### Architecture
+The authentication system uses Supabase Auth with a hybrid approach:
+- **Cookie-based authentication** for server-side routes
+- **Token-based authentication** for client-side operations
+- **Automatic profile creation** via database triggers
+
+### Implementation
+
+#### Server-Side Authentication
+```typescript
+// lib/authServer.ts
+export async function getUserFromCookies() {
+  const cookieStore = cookies();
+  const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+  const { data: { user }, error } = await supabase.auth.getUser();
+  return user;
+}
+```
+
+#### Client-Side Authentication
+```typescript
+// components/auth-provider.tsx
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  
+  // Handle session changes and fetch user profile
+}
+```
+
+#### Authentication Middleware
+```typescript
+// middleware.ts
+export async function middleware(req: NextRequest) {
+  const res = NextResponse.next();
+  const supabase = createMiddlewareClient({ req, res });
+  await supabase.auth.getSession();
+  return res;
+}
+```
+
+### User Roles
+- **BUYER**: Can browse, purchase, and download models
+- **CREATOR**: Can upload, manage, and sell models
+- **SUPER**: Full administrative access
+
+---
+
+## File Management
+
+### Supported File Types
+- **3D Models**: GLB, GLTF, OBJ, FBX, ZIP
+- **Images**: PNG, JPEG, WEBP (thumbnails)
+- **Size Limits**: 50MB for models, 5MB for thumbnails
+
+### Storage Structure
+```
+models/
+├── {creator_id}/
+│   └── {model_id}/
+│       ├── original/     # Source files
+│       ├── optimized/    # Processed versions
+│       ├── textures/     # Texture files
+│       └── thumbnail.*   # Preview images
+```
+
+### File Validation
+```typescript
+// lib/file-types.ts
+export function isValidModelFile(file: File): { valid: boolean; error?: string } {
+  // Size and format validation
+  // MIME type checking
+  // Extension validation
+}
+```
+
+### Signed URLs
+```typescript
+// lib/signedUrl.ts
+export async function signPath(storagePath: string, ttlSeconds = 600): Promise<string | null> {
+  const { data, error } = await supabaseAdmin.storage
+    .from('models')
+    .createSignedUrl(storagePath, ttlSeconds);
+  return data?.signedUrl || null;
+}
+```
+
+---
+
+## Phase 1 Features
+
+### Favorites System
+- **Heart Toggle**: Click to favorite/unfavorite models
+- **Dashboard Integration**: View favorited models in dashboard
+- **Privacy**: Creators see counts, not individual user identities
+- **Optimistic Updates**: Immediate UI feedback with server reconciliation
+
+### Comment Reactions
+- **Like System**: Heart icon for general appreciation
+- **Helpful System**: Thumbs-up for review helpfulness
+- **Polymorphic Design**: Single table handles both comment and model reactions
+- **Real-time Updates**: Counts update immediately
+
+### Analytics Dashboard
+- **Summary Cards**: Total views, downloads, favorites, comments
+- **Daily Charts**: Bar and line charts for activity trends
+- **Mock Data**: Currently uses placeholder data, ready for real API integration
+- **Responsive Design**: Works on all screen sizes
+
+### Implementation Details
+
+#### Favorites API Logic
+```typescript
+// Special handling for model favorites
+// Creates dummy comment records to satisfy foreign key constraints
+// Uses 'FAVORITE_PLACEHOLDER' content with is_deleted: true
+```
+
+#### Reaction Types
+```typescript
+type ReactionType = 'like' | 'helpful' | 'favorite';
+```
+
+#### Database Triggers
+- **Automatic favorite count updates** via `tg_sync_favorite_count()`
+- **Profile creation** on user signup via `handle_new_user()`
+
+---
+
+## UI Components
+
+### Core Components
+
+#### `FavoriteButton`
+```typescript
+interface FavoriteButtonProps {
+  modelId: string;
+  initialFavorited: boolean;
+  initialCount: number;
+  size?: "sm" | "default" | "lg";
+  variant?: "default" | "outline" | "ghost" | "secondary";
+  showCount?: boolean;
+}
+```
+
+#### `LikeButton`
+```typescript
+interface LikeButtonProps {
+  commentId: string;
+  initialLiked: boolean;
+  initialCount: number;
+  reactionType?: 'like' | 'helpful';
+  size?: "sm" | "default" | "lg";
+  variant?: "default" | "outline" | "ghost";
+  showCount?: boolean;
+}
+```
+
+#### `BasicAnalytics`
+- Summary cards with metrics
+- Daily activity charts
+- Responsive design
+- Mock data integration
+
+### Dashboard Components
+
+#### `UserDashboard`
+- Role-specific interfaces
+- Favorites tab integration
+- Analytics tab
+- Model management
+
+#### `CreatorDashboard`
+- Upload management
+- Sales analytics
+- Model performance metrics
+
+#### `SuperUserDashboard`
+- Administrative controls
+- System analytics
+- User management
+
+### Navigation & Layout
+
+#### `Navigation`
+- User menu with avatar
+- Role-based menu items
+- Search functionality
+- Authentication state
+
+#### `Footer`
+- Company information
+- Legal links
+- Social media
+
+---
+
+## Development Setup
+
+### Prerequisites
+- **Node.js**: >= 20.0.0
+- **npm**: Latest version
+- **Supabase Account**: For database and authentication
+
+### Environment Variables
+```bash
+# .env.local
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+SUPABASE_SERVICE_ROLE=your_service_role_key
+```
+
+### Installation
+```bash
+# Clone repository
+git clone <repository-url>
+cd 3d-marketplace-app
+
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env.local
+# Edit .env.local with your Supabase credentials
+
+# Run development server
+npm run dev
+```
+
+### Database Setup
+1. **Create Supabase project**
+2. **Run initial schema**: `db/sql/phase_a_v3_additive.sql`
+3. **Apply RLS policies**: `db/sql/phase1_rls_policies.sql`
+4. **Verify setup**: Check all tables and policies exist
+
+### Available Scripts
+```bash
+npm run dev          # Start development server
+npm run build        # Build for production
+npm run start        # Start production server
+npm run lint         # Run ESLint
+```
+
+---
+
+## Deployment
+
+### Vercel Deployment
+1. **Connect repository** to Vercel
+2. **Set environment variables** in Vercel dashboard
+3. **Deploy automatically** on push to main branch
+
+### Environment Configuration
+- **Production**: Set `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE`
+- **Staging**: Use separate Supabase project for testing
+- **Development**: Local Supabase instance or development project
+
+### Build Configuration
+```javascript
+// next.config.mjs
+const nextConfig = {
+  eslint: { ignoreDuringBuilds: false },
+  typescript: { ignoreBuildErrors: false },
+  images: { unoptimized: false },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+```
+
+---
+
+## Security
+
+### Authentication Security
+- **JWT tokens** with proper expiration
+- **Cookie-based sessions** for server-side operations
+- **Row Level Security** on all sensitive tables
+- **Input validation** with Zod schemas
+
+### API Security
+- **Rate limiting** (implemented via middleware)
+- **CORS configuration** for cross-origin requests
+- **Input sanitization** on all user inputs
+- **SQL injection prevention** via parameterized queries
+
+### File Security
+- **Signed URLs** for secure file access
+- **File type validation** before upload
+- **Size limits** to prevent abuse
+- **Private storage** with access controls
+
+### Data Privacy
+- **User data isolation** via RLS policies
+- **Aggregate counts only** for creator analytics
+- **GDPR compliance** ready
+- **Secure file deletion** when models are removed
+
+---
+
+## Performance
+
+### Frontend Optimization
+- **Next.js Image Optimization** for thumbnails
+- **Code splitting** for reduced bundle size
+- **Lazy loading** for non-critical components
+- **Optimistic updates** for better UX
+
+### Backend Optimization
+- **Database indexing** on frequently queried columns
+- **Connection pooling** via Supabase
+- **Caching strategies** for static content
+- **Efficient queries** with proper joins
+
+### Database Performance
+- **Indexed columns**: `user_id`, `model_id`, `comment_id`, `reaction_type`
+- **Partial indexes** for polymorphic queries
+- **Trigger optimization** for real-time updates
+- **Query optimization** with proper WHERE clauses
+
+### Monitoring
+- **Vercel Analytics** for performance metrics
+- **Error tracking** via console logging
+- **Database monitoring** via Supabase dashboard
+- **User experience** tracking
+
+---
+
+## Testing
+
+### Manual Testing
+- **Authentication flows** (signup, login, logout)
+- **Model management** (upload, edit, delete)
+- **Favorites system** (toggle, persistence, dashboard)
+- **Comment reactions** (like, helpful, persistence)
+- **File uploads** (validation, storage, access)
+- **Responsive design** (mobile, tablet, desktop)
+
+### Automated Testing
+- **API endpoint testing** (status codes, responses)
+- **Database constraint testing** (foreign keys, unique constraints)
+- **Authentication testing** (RLS policies, user isolation)
+- **File upload testing** (validation, storage)
+
+### Test Data
+- **Sample models** with various file types
+- **Test users** with different roles
+- **Sample comments** and reviews
+- **Mock analytics data** for development
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+#### Authentication Problems
+- **Check environment variables** are set correctly
+- **Verify Supabase project** configuration
+- **Check RLS policies** are applied
+- **Validate JWT tokens** are not expired
+
+#### Database Issues
+- **Check foreign key constraints** are satisfied
+- **Verify RLS policies** allow required operations
+- **Check trigger functions** are working correctly
+- **Validate data types** match schema
+
+#### File Upload Issues
+- **Check file size limits** (50MB for models, 5MB for thumbnails)
+- **Verify file types** are supported
+- **Check storage permissions** in Supabase
+- **Validate signed URL** generation
+
+#### Performance Issues
+- **Check database indexes** are created
+- **Verify query optimization** with EXPLAIN ANALYZE
+- **Check for N+1 queries** in API routes
+- **Monitor memory usage** and connection pools
+
+### Debug Tools
+- **Browser DevTools** for client-side debugging
+- **Next.js server logs** for API debugging
+- **Supabase SQL Editor** for database queries
+- **Network tab** for API request/response inspection
+
+---
+
+## Future Enhancements
+
+### Planned Features
+- **Real-time notifications** via Supabase Realtime
+- **Advanced search** with full-text search
+- **Payment integration** with Stripe
+- **3D model viewer** with Three.js
+- **Mobile app** with React Native
+- **AI-powered recommendations**
+- **Advanced analytics** with custom dashboards
+
+### Technical Improvements
+- **GraphQL API** for more efficient data fetching
+- **Microservices architecture** for scalability
+- **CDN integration** for global file delivery
+- **Advanced caching** with Redis
+- **WebSocket integration** for real-time features
+- **Progressive Web App** capabilities
+
+---
+
+## Support & Maintenance
+
+### Documentation Updates
+- **API changes** require documentation updates
+- **Database schema changes** need migration scripts
+- **New features** require user documentation
+- **Security updates** need changelog entries
+
+### Monitoring & Alerts
+- **Error rate monitoring** via Vercel
+- **Database performance** via Supabase
+- **User activity** via analytics
+- **Security incidents** via logs
+
+### Backup & Recovery
+- **Database backups** via Supabase
+- **File storage backups** via Supabase
+- **Code backups** via Git
+- **Environment backups** via Vercel
+
+---
+
+## Conclusion
+
+This documentation provides a comprehensive overview of the TVS Cube 3D marketplace platform. The system is built with modern technologies and follows best practices for security, performance, and maintainability. The Phase 1 features provide a solid foundation for future enhancements and scaling.
+
+For questions or support, refer to the troubleshooting section or contact the development team.
+
+---
+
+**Last Updated**: January 2025
+**Version**: 1.0.0
+**Maintainer**: Development Team

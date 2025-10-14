@@ -10,16 +10,20 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Slider } from "@/components/ui/slider"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { FavoriteButton } from "@/components/FavoriteButton"
 import { Search, Grid3X3, List, Star, Heart, Download, Eye } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Model } from "@/lib/types"
 import { authedFetch } from "@/lib/authedFetch"
+import { fetchJSON, isSignedIn } from "@/lib/apiUtils"
+import { useAuth } from "@/components/auth-provider"
 
 const categories = ["All", "Characters", "Vehicles", "Environments", "Props", "UI Elements", "Architecture"]
 const formats = ["FBX", "OBJ", "GLTF", "BLEND", "STL", "3DS"]
 
 export default function MarketplacePage() {
+  const { user } = useAuth()
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [selectedFormats, setSelectedFormats] = useState<string[]>([])
@@ -28,6 +32,7 @@ export default function MarketplacePage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const [sortBy, setSortBy] = useState("popular")
   const [models, setModels] = useState<Model[]>([])
+  const [userFavorites, setUserFavorites] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
@@ -53,6 +58,26 @@ export default function MarketplacePage() {
 
     fetchModels()
   }, [])
+
+  // Fetch user's favorites
+  useEffect(() => {
+    const fetchUserFavorites = async () => {
+      if (!user || !isSignedIn()) return
+      
+      try {
+        const data = await fetchJSON<{ data: Array<{ id: string }> }>("/api/favorites", {
+          cache: "no-store"
+        })
+        const favoriteIds = new Set(data.data?.map(item => item.id) || [])
+        setUserFavorites(favoriteIds)
+      } catch (err) {
+        console.error("Failed to fetch user favorites:", err)
+        // Don't set error state for favorites - it's not critical
+      }
+    }
+
+    fetchUserFavorites()
+  }, [user])
 
   const handleCategoryChange = (category: string, checked: boolean) => {
     if (checked) {
@@ -265,13 +290,14 @@ export default function MarketplacePage() {
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
                               <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <Button
+                                <FavoriteButton
+                                  modelId={model.id}
+                                  initialFavorited={userFavorites.has(model.id)}
+                                  initialCount={model.favorite_count || 0}
                                   size="sm"
                                   variant="secondary"
-                                  className="h-8 w-8 p-0 bg-background/80 backdrop-blur hover:bg-primary hover:text-primary-foreground interactive-scale"
-                                >
-                                  <Heart className="h-4 w-4" />
-                                </Button>
+                                  showCount={false}
+                                />
                               </div>
                               <div className="absolute bottom-2 left-2 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
                                 <Badge variant="secondary" className="bg-background/80 backdrop-blur">
