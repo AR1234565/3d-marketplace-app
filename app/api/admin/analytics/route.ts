@@ -173,7 +173,9 @@ export async function GET(req: NextRequest) {
         new_models: modelStats?.length || 0,
         live_models: modelStats?.filter(m => m.status === "LIVE").length || 0,
         draft_models: modelStats?.filter(m => m.status === "DRAFT").length || 0,
-        average_rating: modelStats?.reduce((sum, m) => sum + (m.average_rating || 0), 0) / (modelStats?.length || 1) || 0,
+        average_rating: modelStats && modelStats.length > 0 
+          ? modelStats.reduce((sum, m) => sum + (m.average_rating || 0), 0) / modelStats.length 
+          : 0,
         total_views: modelStats?.reduce((sum, m) => sum + (m.view_count || 0), 0) || 0
       }
     };

@@ -1,4 +1,4 @@
-import { Phase1DebugPanel } from "@/components/Phase1DebugPanel";
+import { Phase1DebugPanel } from "@/components/dev/Phase1DebugPanel";
 
 export default function Phase1TestPage() {
   return (

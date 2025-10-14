@@ -1,126 +1,240 @@
-# 3D Marketplace App
+# 🎨 TVS Cube - 3D Marketplace Platform
 
-A modern 3D marketplace application built with Next.js 14, TypeScript, and Tailwind CSS.
+A modern, full-stack 3D marketplace built with Next.js 14, TypeScript, and Supabase. Discover, share, and monetize 3D models with a beautiful, responsive interface.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/anwar4pak-3253s-projects/v0-3-d-marketplace-app)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/projects/m4LBeXSMH96)
+## ✨ Features
 
-## Features
+### 🛍️ **Marketplace**
+- Browse and discover 3D models
+- Advanced filtering and search
+- Model previews and detailed views
+- Secure payment processing
+- Download tracking and analytics
 
-- 🏪 **Marketplace** - Browse and purchase 3D models
-- 👥 **Community** - Connect with other creators and users
-- 📅 **Events** - Join 3D modeling events and competitions
-- 💬 **Messages** - Direct communication between users
-- 📊 **Dashboard** - Manage your account and earnings
-- 🎨 **Modern UI** - Built with Radix UI and Tailwind CSS
+### 👥 **Community**
+- User profiles and avatars
+- Model reviews and ratings
+- Community discussions
+- Creator showcases
 
-## Prerequisites
+### 🎯 **Creator Tools**
+- Upload and manage 3D models
+- Analytics dashboard
+- Revenue tracking
+- Model publishing workflow
 
-- **Node.js** >= 20.0.0
-- **npm** (package manager)
+### 🔐 **Authentication & Security**
+- Secure user authentication
+- Role-based access control
+- Protected routes and API endpoints
+- Row-level security (RLS)
 
-## Getting Started
+### ❤️ **Social Features**
+- Favorite models
+- Like/helpful reactions on comments
+- User interactions and engagement
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Node.js 18+ 
+- npm or pnpm
+- Supabase account
+
+### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone <your-repo-url>
+   git clone <repository-url>
    cd 3d-marketplace-app
    ```
 
 2. **Install dependencies**
    ```bash
    npm install
+   # or
+   pnpm install
    ```
 
-3. **Set up environment variables**
+3. **Environment Setup**
    ```bash
    cp .env.example .env.local
-   # Edit .env.local with your actual values
+   ```
+   
+   Fill in your Supabase credentials:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
    ```
 
-4. **Start the development server**
+4. **Database Setup**
+   ```bash
+   # Apply the current database schema
+   # Run the SQL files in db/sql/ in order:
+   # 1. phase_a_v3_additive.sql
+   # 2. merge_reviews_into_comments.sql
+   # 3. phase1_rls_policies.sql
+   ```
+
+5. **Start Development Server**
    ```bash
    npm run dev
+   # or
+   pnpm dev
    ```
 
-5. **Open your browser**
+6. **Open your browser**
    Navigate to [http://localhost:3000](http://localhost:3000)
 
-## Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-
-## Tech Stack
-
-- **Framework**: Next.js 14
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **UI Components**: Radix UI
-- **Icons**: Lucide React
-- **Package Manager**: npm
-
-## Project Structure
+## 📁 Project Structure
 
 ```
-├── app/                    # Next.js app directory
+3d-marketplace-app/
+├── app/                    # Next.js App Router pages
+│   ├── api/               # API routes
 │   ├── auth/              # Authentication pages
+│   ├── dashboard/         # User dashboard
 │   ├── marketplace/       # Marketplace pages
-│   ├── community/         # Community features
-│   └── dashboard/         # User dashboard
-├── components/            # Reusable components
-│   ├── ui/               # UI components
-│   └── navigation.tsx    # Main navigation
-├── lib/                  # Utility functions
+│   └── ...
+├── components/            # React components
+│   ├── ui/               # Reusable UI components
+│   ├── dashboard/         # Dashboard-specific components
+│   └── dev/              # Development/debug components
+├── lib/                   # Utility libraries
+├── db/                    # Database files
+│   ├── sql/              # Current schema files
+│   └── archive/          # Archived migration files
+├── docs/                  # Documentation
 └── public/               # Static assets
 ```
 
-## Deployment
+## 🧪 Development & Testing
 
-This project is automatically deployed on Vercel. Any changes pushed to the main branch will trigger a new deployment.
+### Test Pages (Development Only)
+The following test pages are available for development and debugging:
 
-**Live URL**: [https://vercel.com/anwar4pak-3253s-projects/v0-3-d-marketplace-app](https://vercel.com/anwar4pak-3253s-projects/v0-3-d-marketplace-app)
+- `/test-authedfetch` - Test authenticated API calls
+- `/test-cookies` - Test cookie handling
+- `/test-phase1` - Test Phase 1 features (favorites, likes)
+- `/test-phase3` - Test Phase 3 features
 
-## Development
+**Note**: These test pages should be removed before production deployment.
 
-This repository is synced with [v0.app](https://v0.app) for rapid prototyping and development.
+### Debug Components
+Development components are located in `components/dev/`:
+- `Phase1DebugPanel.tsx` - Debug panel for Phase 1 features
 
-## Database
+### API Testing
+Use the test pages to verify:
+- Authentication flows
+- API endpoint functionality
+- Database operations
+- File uploads and downloads
 
-### Initial Setup
-Run these in Supabase SQL editor:
+## 🗄️ Database Schema
 
-1) `db/sql/phase_a_v3_additive.sql`   (safe to run now)
-2) After code deploy & UI OK with storage_path:
-   `db/sql/phase_b_cleanup.sql`       (drops legacy columns)
-3) Optional later:
-   `db/sql/search.sql`
+### Core Tables
+- `profiles` - User profiles and settings
+- `models` - 3D model metadata
+- `model_files` - Model file storage references
+- `model_comments` - Comments and reviews
+- `comment_likes` - Polymorphic reactions (likes, helpful, favorites)
+- `model_downloads` - Download tracking
+- `model_views` - View analytics
 
-### Schema Fixes Applied
-**✅ COMPLETED**: Database schema issues have been resolved with the following migration:
+### Key Features
+- **Polymorphic Reactions**: Single table handles likes, helpful votes, and favorites
+- **Row Level Security**: Users can only access their own data
+- **Automatic Counters**: Triggers maintain favorite counts and other metrics
+- **File Management**: Secure file storage with signed URLs
 
-- **`db/sql/merge_reviews_into_comments.sql`** - Final schema fix
-- **`docs/DATABASE_SCHEMA_FIX.md`** - Complete documentation
+## 🔧 Available Scripts
 
-**What was fixed:**
-- Merged reviews into comments table
-- Set models to LIVE by default
-- Fixed foreign key constraints
-- Resolved console errors (500/404)
-- Created proper RLS policies
+```bash
+# Development
+npm run dev          # Start development server
+npm run build        # Build for production
+npm run start        # Start production server
 
-**Verification**: All 9 models are now LIVE, console errors resolved.
+# Code Quality
+npm run lint         # Run ESLint
+npm run type-check   # Run TypeScript checks
+```
 
-## Contributing
+## 📚 Documentation
+
+- **[Complete Technical Documentation](./COMPLETE_TECHNICAL_DOCUMENTATION.md)** - Comprehensive technical reference
+- **[Database Schema](./docs/DATABASE_SCHEMA_FIX.md)** - Database design and fixes
+- **[Download Tracking](./docs/DOWNLOAD_TRACKING.md)** - Download analytics implementation
+
+## 🛠️ Tech Stack
+
+### Frontend
+- **Next.js 14** - React framework with App Router
+- **TypeScript** - Type-safe JavaScript
+- **Tailwind CSS** - Utility-first CSS framework
+- **Radix UI** - Accessible component primitives
+- **Recharts** - Data visualization
+
+### Backend
+- **Supabase** - Backend-as-a-Service
+- **PostgreSQL** - Database
+- **Row Level Security** - Database security
+- **Supabase Storage** - File storage
+
+### Development
+- **ESLint** - Code linting
+- **Prettier** - Code formatting
+- **TypeScript** - Static type checking
+
+## 🔒 Security Features
+
+- **Authentication**: Supabase Auth with JWT tokens
+- **Authorization**: Role-based access control
+- **Data Protection**: Row Level Security (RLS) policies
+- **File Security**: Signed URLs for secure file access
+- **Input Validation**: Zod schema validation
+
+## 🚀 Deployment
+
+### Environment Variables
+Ensure all required environment variables are set:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+### Database Migration
+Before deploying, ensure all database migrations are applied:
+1. Run SQL files in `db/sql/` in order
+2. Verify RLS policies are active
+3. Test all API endpoints
+
+### Production Build
+```bash
+npm run build
+npm run start
+```
+
+## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Run tests and linting
+4. Test thoroughly
 5. Submit a pull request
 
-## License
+## 📄 License
 
-This project is private and proprietary.
+This project is licensed under the MIT License.
+
+## 🆘 Support
+
+For support and questions:
+- Check the [Complete Technical Documentation](./COMPLETE_TECHNICAL_DOCUMENTATION.md)
+- Review the [Database Schema](./docs/DATABASE_SCHEMA_FIX.md)
+- Open an issue for bugs or feature requests
+
+---
+
+**Note**: This is a development version. Test pages and debug components should be removed before production deployment.
