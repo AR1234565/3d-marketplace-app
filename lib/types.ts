@@ -48,6 +48,13 @@ export type Model = {
   // Download tracking
   downloads?: number;
   full_downloads?: number;
+  
+  // Creator information
+  creator?: {
+    id: string;
+    full_name?: string;
+    avatar_url?: string;
+  } | null;
   preview_downloads?: number;
   thumbnail_downloads?: number;
   authenticated_downloads?: number;

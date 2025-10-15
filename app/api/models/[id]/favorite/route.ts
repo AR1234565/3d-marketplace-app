@@ -3,6 +3,62 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const cookieStore = cookies();
+    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    
+    // Check authentication
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const modelId = params.id;
+
+    // Check if model exists
+    const { data: model, error: modelError } = await supabaseAdmin
+      .from('models')
+      .select('id')
+      .eq('id', modelId)
+      .single();
+
+    if (modelError || !model) {
+      return NextResponse.json({ error: 'Model not found' }, { status: 404 });
+    }
+
+    // Check if user has favorited this model
+    const { data: existingFavorite, error: favoriteError } = await supabaseAdmin
+      .from('comment_likes')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('model_id', modelId)
+      .eq('reaction_type', 'favorite')
+      .single();
+
+    const favorited = !favoriteError && existingFavorite;
+
+    // Get current favorite count
+    const { count: favoriteCount } = await supabaseAdmin
+      .from('comment_likes')
+      .select('*', { count: 'exact', head: true })
+      .eq('model_id', modelId)
+      .eq('reaction_type', 'favorite');
+
+    return NextResponse.json({ 
+      favorited: !!favorited,
+      count: favoriteCount || 0
+    }, { status: 200 });
+
+  } catch (error: any) {
+    console.error('Favorite check error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -107,18 +163,18 @@ export async function POST(
       favorited = true;
     }
 
-    // Get updated favorite count from models table (fast path)
-    const { data: updatedModel, error: countError } = await supabaseAdmin
-      .from('models')
-      .select('favorite_count')
-      .eq('id', modelId)
-      .single();
+    // Get updated favorite count from comment_likes table
+    const { count: favoriteCount, error: countError } = await supabaseAdmin
+      .from('comment_likes')
+      .select('*', { count: 'exact', head: true })
+      .eq('model_id', modelId)
+      .eq('reaction_type', 'favorite');
 
     if (countError) {
       console.error('Error fetching favorite count:', countError);
       count = 0;
     } else {
-      count = updatedModel?.favorite_count || 0;
+      count = favoriteCount || 0;
     }
 
     return NextResponse.json({ 

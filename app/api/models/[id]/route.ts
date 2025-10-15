@@ -35,6 +35,32 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       signPath(optimizedPath, 600),
     ]);
 
+    // Get creator information separately
+    let creator = null;
+    if (data.owner_id) {
+      const { data: creatorData } = await supabaseAdmin
+        .from('profiles')
+        .select('id, full_name, avatar_url')
+        .eq('id', data.owner_id)
+        .single();
+      creator = creatorData;
+    }
+
+    // Get statistics data
+    const [
+      { count: viewCount },
+      { count: downloadCount },
+      { count: reviewCount },
+      { count: commentCount },
+      { count: favoriteCount }
+    ] = await Promise.all([
+      supabaseAdmin.from('model_views').select('*', { count: 'exact', head: true }).eq('model_id', id),
+      supabaseAdmin.from('model_downloads').select('*', { count: 'exact', head: true }).eq('model_id', id),
+      supabaseAdmin.from('model_comments').select('*', { count: 'exact', head: true }).eq('model_id', id).not('rating', 'is', null),
+      supabaseAdmin.from('model_comments').select('*', { count: 'exact', head: true }).eq('model_id', id).is('rating', null),
+      supabaseAdmin.from('comment_likes').select('*', { count: 'exact', head: true }).eq('model_id', id).eq('reaction_type', 'favorite')
+    ]);
+
     return NextResponse.json({
       id: data.id,
       title: data.title,
@@ -43,9 +69,19 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       status: data.status,
       owner_id: data.owner_id,
       created_at: data.created_at,
+      favorite_count: favoriteCount || 0,
+      view_count: viewCount || 0,
+      downloads: downloadCount || 0,
+      total_ratings: reviewCount || 0,
+      total_comments: commentCount || 0,
       thumbnail_signed_url,
       original_signed_url,
       optimized_signed_url,
+      creator: creator ? {
+        id: creator.id,
+        full_name: creator.full_name,
+        avatar_url: creator.avatar_url
+      } : null,
       files: files.map((f: any) => ({
         id: f.id || Math.random().toString(),
         file_type: f.file_type,

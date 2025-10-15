@@ -28,6 +28,7 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
     comment: ""
   });
 
+
   useEffect(() => {
     fetchReviews();
   }, [modelId]);

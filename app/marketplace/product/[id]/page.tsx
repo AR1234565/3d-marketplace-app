@@ -15,6 +15,8 @@ import { ModelEditModal } from "@/components/model-edit-modal";
 import { ModelReviews } from "@/components/model-reviews";
 import { ModelComments } from "@/components/model-comments";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { ShareModal } from "@/components/ShareModal";
 
 interface ModelDetailPageProps {
   params: {
@@ -28,7 +30,33 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
   const [error, setError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [userFavorited, setUserFavorited] = useState(false);
+  const [favoriteCount, setFavoriteCount] = useState(0);
   const { user } = useAuth();
+
+  // Fetch user's favorite state for this model
+  const fetchUserFavoriteState = async (modelId: string) => {
+    if (!user) {
+      setUserFavorited(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/models/${modelId}/favorite`, {
+        method: 'GET',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setUserFavorited(data.favorited || false);
+      }
+    } catch (error) {
+      console.error('Failed to fetch favorite state:', error);
+      setUserFavorited(false);
+    }
+  };
 
   // Fetch model details and track view
   useEffect(() => {
@@ -42,6 +70,7 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
           setError(data.error);
         } else {
           setModel(data);
+          setFavoriteCount(data.favorite_count || 0);
           
           // Debug logging
           console.log('Model data received:', {
@@ -50,8 +79,12 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
             status: data.status,
             files: data.files,
             filesLength: data.files?.length,
-            owner_id: data.owner_id
+            owner_id: data.owner_id,
+            favorite_count: data.favorite_count
           });
+          
+          // Fetch user's favorite state
+          await fetchUserFavoriteState(params.id);
           
           // Track view
           try {
@@ -281,13 +314,20 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                 <CardContent>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src="/placeholder-user.jpg" />
+                      <AvatarImage 
+                        src={model.creator?.avatar_url || undefined} 
+                        alt={model.creator?.full_name || 'Creator'}
+                      />
                       <AvatarFallback>
-                        <User className="h-4 w-4" />
+                        {model.creator?.full_name ? (
+                          model.creator.full_name.split(' ').map(n => n[0]).join('').toUpperCase()
+                        ) : (
+                          <User className="h-4 w-4" />
+                        )}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="font-medium">Creator</p>
+                      <p className="font-medium">{model.creator?.full_name || 'Creator'}</p>
                       <p className="text-sm text-muted-foreground">
                         Uploaded {model.created_at ? new Date(model.created_at).toLocaleDateString() : 'Unknown'}
                       </p>
@@ -318,11 +358,19 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                     )}
 
                     <div className="flex gap-2">
-                      <Button variant="outline" className="flex-1 interactive-scale">
-                        <Heart className="h-4 w-4 mr-2" />
-                        Favorite
-                      </Button>
-                      <Button variant="outline" className="flex-1 interactive-scale">
+                      <FavoriteButton
+                        modelId={params.id}
+                        initialFavorited={userFavorited}
+                        initialCount={favoriteCount}
+                        size="default"
+                        variant="outline"
+                        showCount={true}
+                      />
+                      <Button 
+                        variant="outline" 
+                        className="flex-1 interactive-scale"
+                        onClick={() => setShowShareModal(true)}
+                      >
                         <Share2 className="h-4 w-4 mr-2" />
                         Share
                       </Button>
@@ -362,9 +410,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                     <div className="text-center">
                       <div className="flex items-center justify-center gap-1 mb-1">
                         <Heart className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-2xl font-bold">{model.total_comments || 0}</span>
+                        <span className="text-2xl font-bold">{model.favorite_count || 0}</span>
                       </div>
-                      <p className="text-sm text-muted-foreground">Comments</p>
+                      <p className="text-sm text-muted-foreground">Favorites</p>
                     </div>
                   </div>
                 </CardContent>
@@ -396,6 +444,18 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
           isOpen={showEditModal}
           onClose={() => setShowEditModal(false)}
           onSave={handleModelUpdate}
+        />
+      )}
+
+      {/* Share Modal */}
+      {model && (
+        <ShareModal
+          modelTitle={model.title}
+          modelDescription={model.description}
+          modelUrl={`${window.location.origin}/marketplace/product/${model.id}`}
+          modelImage={model.thumbnail_signed_url || undefined}
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
         />
       )}
     </div>
