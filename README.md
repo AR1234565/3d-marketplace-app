@@ -30,9 +30,11 @@ A modern, full-stack 3D marketplace built with Next.js 14, TypeScript, and Supab
 - Row-level security (RLS)
 
 ### ❤️ **Social Features**
-- Favorite models
+- Favorite models with heart toggle
 - Like/helpful reactions on comments
 - User interactions and engagement
+- **Display Name System**: Unique usernames for comments and reviews
+- **Review System**: One review per user per model with ratings
 
 ## 🚀 Quick Start
 
@@ -75,6 +77,7 @@ A modern, full-stack 3D marketplace built with Next.js 14, TypeScript, and Supab
    # 1. phase_a_v3_additive.sql
    # 2. merge_reviews_into_comments.sql
    # 3. phase1_rls_policies.sql
+   # 4. Display name system constraints (see Database Schema section)
    ```
 
 5. **Start Development Server**
@@ -135,7 +138,7 @@ Use the test pages to verify:
 ## 🗄️ Database Schema
 
 ### Core Tables
-- `profiles` - User profiles and settings
+- `profiles` - User profiles and settings (includes display_name system)
 - `models` - 3D model metadata
 - `model_files` - Model file storage references
 - `model_comments` - Comments and reviews
@@ -148,6 +151,9 @@ Use the test pages to verify:
 - **Row Level Security**: Users can only access their own data
 - **Automatic Counters**: Triggers maintain favorite counts and other metrics
 - **File Management**: Secure file storage with signed URLs
+- **Display Name System**: Unique usernames with one-time change policy
+- **Review System**: One review per user per model with database constraints
+- **Dummy Comment Filtering**: Hidden placeholder comments for favorites
 
 ## 🔧 Available Scripts
 
@@ -161,6 +167,34 @@ npm run start        # Start production server
 npm run lint         # Run ESLint
 npm run type-check   # Run TypeScript checks
 ```
+
+## 🎉 Recent Achievements & Fixes
+
+### ✅ **Phase 1 Features (Completed)**
+- **Favorites System**: Heart toggle on model cards, dashboard integration
+- **Comment Reactions**: Like/helpful buttons on comments and reviews
+- **Basic Analytics**: Dashboard charts with mock data
+- **Review System**: One review per user per model with ratings
+
+### ✅ **Display Name System (Completed)**
+- **Unique Usernames**: Optional display names during signup
+- **One-Time Change**: Users can set display name once if skipped during signup
+- **User Dropdown Integration**: Manage display name directly from user menu
+- **Database Constraints**: Unique constraint with proper validation
+- **Fallback System**: Graceful handling of missing display names
+
+### ✅ **Critical Fixes (Completed)**
+- **Build Errors**: Fixed missing UI components and import issues
+- **Authentication Stability**: Enhanced session handling with defensive programming
+- **Image Loading**: Added fallback handling for missing avatars and thumbnails
+- **Database Constraints**: Fixed foreign key violations in favorites system
+- **API Robustness**: Enhanced error handling and validation
+
+### ✅ **UI/UX Improvements (Completed)**
+- **User Experience**: Display name management in contextual location
+- **Error Handling**: Real-time validation and user-friendly error messages
+- **Responsive Design**: Mobile-friendly dropdown menus and forms
+- **Performance**: Optimized image loading and API calls
 
 ## 📚 Documentation
 

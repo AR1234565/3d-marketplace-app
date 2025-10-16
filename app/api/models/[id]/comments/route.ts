@@ -30,10 +30,16 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         created_at,
         updated_at,
         parent_comment_id,
-        user_id
+        user_id,
+        profiles:user_id (
+          id,
+          display_name,
+          avatar_url
+        )
       `)
       .eq('model_id', params.id)
       .is('parent_comment_id', null) // Only top-level comments
+      .neq('content', 'FAVORITE_PLACEHOLDER') // Exclude dummy comments
       .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
@@ -58,9 +64,15 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
             created_at,
             updated_at,
             parent_comment_id,
-            user_id
+            user_id,
+            profiles:user_id (
+              id,
+              display_name,
+              avatar_url
+            )
           `)
           .in('parent_comment_id', commentIds)
+          .neq('content', 'FAVORITE_PLACEHOLDER') // Exclude dummy comments
           .order('created_at', { ascending: true });
 
         if (repliesError) {
@@ -89,7 +101,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .from('model_comments')
       .select('*', { count: 'exact', head: true })
       .eq('model_id', params.id)
-      .is('parent_comment_id', null);
+      .is('parent_comment_id', null)
+      .neq('content', 'FAVORITE_PLACEHOLDER'); // Exclude dummy comments from count
 
     return NextResponse.json({
       comments: comments || [],

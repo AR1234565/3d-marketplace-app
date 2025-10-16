@@ -110,7 +110,8 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
         <Avatar className="h-8 w-8">
           <AvatarImage src={comment.profiles?.avatar_url} />
           <AvatarFallback>
-            {comment.profiles?.first_name?.[0]}{comment.profiles?.last_name?.[0]}
+            {comment.profiles?.display_name?.[0]?.toUpperCase() || 
+             comment.profiles?.first_name?.[0]}{comment.profiles?.last_name?.[0]}
           </AvatarFallback>
         </Avatar>
         
@@ -118,7 +119,8 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
           <div className="flex items-center gap-2 mb-1">
             <span className="font-medium text-sm">
               {comment.profiles?.display_name || 
-               `${comment.profiles?.first_name} ${comment.profiles?.last_name}`}
+               `${comment.profiles?.first_name || ''} ${comment.profiles?.last_name || ''}`.trim() || 
+               'Anonymous User'}
             </span>
             <span className="text-xs text-muted-foreground">
               {formatTimeAgo(comment.created_at)}

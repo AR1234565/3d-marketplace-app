@@ -24,6 +24,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
     userType: "user" as "user" | "creator",
+    displayName: "",
   })
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -57,6 +58,7 @@ export default function RegisterPage() {
           email: formData.email,
           password: formData.password,
           userType: formData.userType,
+          displayName: formData.displayName.trim() || undefined, // Only send if not empty
         },
       })
 
@@ -218,6 +220,24 @@ export default function RegisterPage() {
                     required
                     className="bg-input border-border focus:ring-primary"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="displayName">
+                    Display Name <span className="text-muted-foreground text-xs">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="displayName"
+                    type="text"
+                    placeholder="How others will see you"
+                    value={formData.displayName}
+                    onChange={(e) => handleInputChange("displayName", e.target.value)}
+                    className="bg-input border-border focus:ring-primary"
+                    maxLength={50}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Choose a unique name that will appear on your comments and reviews. You can set this later if you skip it.
+                  </p>
                 </div>
 
                 <div className="space-y-2">

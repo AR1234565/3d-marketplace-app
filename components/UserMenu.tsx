@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,14 +12,92 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, Settings, LogOut, Upload, Star } from "lucide-react";
-import { useState, useRef } from "react";
+import { User, Settings, LogOut, Upload, Star, Edit, Check, X, UserCheck } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 import { authedFetch } from "@/lib/authedFetch";
 
 export default function UserMenu() {
   const { user, logout, isLoading } = useAuth();
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Display name state
+  const [displayName, setDisplayName] = useState("");
+  const [canChangeDisplayName, setCanChangeDisplayName] = useState(false);
+  const [isEditingDisplayName, setIsEditingDisplayName] = useState(false);
+  const [newDisplayName, setNewDisplayName] = useState("");
+  const [isSavingDisplayName, setIsSavingDisplayName] = useState(false);
+  const [displayNameError, setDisplayNameError] = useState("");
+
+  // Fetch display name info on component mount
+  useEffect(() => {
+    if (user) {
+      fetchDisplayNameInfo();
+    }
+  }, [user]);
+
+  const fetchDisplayNameInfo = async () => {
+    try {
+      const response = await authedFetch("/api/profile/display-name");
+      if (response.ok) {
+        const data = await response.json();
+        setDisplayName(data.displayName || "");
+        setCanChangeDisplayName(data.canChange);
+      }
+    } catch (error) {
+      console.error("Failed to fetch display name info:", error);
+    }
+  };
+
+  const handleEditDisplayName = () => {
+    setNewDisplayName(displayName);
+    setIsEditingDisplayName(true);
+    setDisplayNameError("");
+  };
+
+  const handleCancelDisplayName = () => {
+    setIsEditingDisplayName(false);
+    setNewDisplayName("");
+    setDisplayNameError("");
+  };
+
+  const handleSaveDisplayName = async () => {
+    if (!newDisplayName.trim()) {
+      setDisplayNameError("Display name cannot be empty");
+      return;
+    }
+
+    if (newDisplayName.trim() === displayName) {
+      setIsEditingDisplayName(false);
+      return;
+    }
+
+    setIsSavingDisplayName(true);
+    setDisplayNameError("");
+
+    try {
+      const response = await authedFetch("/api/profile/display-name", {
+        method: "PUT",
+        jsonBody: { displayName: newDisplayName.trim() },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setDisplayName(data.displayName);
+        setCanChangeDisplayName(false);
+        setIsEditingDisplayName(false);
+        // Refresh the page to update user info
+        window.location.reload();
+      } else {
+        const errorData = await response.json();
+        setDisplayNameError(errorData.error || "Failed to update display name");
+      }
+    } catch (error) {
+      setDisplayNameError("Failed to update display name");
+    } finally {
+      setIsSavingDisplayName(false);
+    }
+  };
 
   if (isLoading) return null;
   if (!user) return <Link className="text-sm underline" href="/auth">Sign in</Link>;
@@ -69,7 +148,7 @@ export default function UserMenu() {
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56" align="end" forceMount>
+        <DropdownMenuContent className="w-64" align="end" forceMount>
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
               <p className="text-sm font-medium leading-none">{user.email}</p>
@@ -78,6 +157,73 @@ export default function UserMenu() {
               </p>
             </div>
           </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          
+          {/* Display Name Section */}
+          <div className="px-2 py-1">
+            <div className="text-xs font-medium text-muted-foreground mb-2">Display Name</div>
+            {isEditingDisplayName ? (
+              <div className="space-y-2">
+                <Input
+                  value={newDisplayName}
+                  onChange={(e) => setNewDisplayName(e.target.value)}
+                  placeholder="Enter display name"
+                  maxLength={50}
+                  className="h-8 text-xs"
+                />
+                {displayNameError && (
+                  <p className="text-xs text-red-500">{displayNameError}</p>
+                )}
+                <div className="flex gap-1">
+                  <Button
+                    onClick={handleSaveDisplayName}
+                    disabled={isSavingDisplayName}
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                  >
+                    {isSavingDisplayName ? "Saving..." : "Save"}
+                  </Button>
+                  <Button
+                    onClick={handleCancelDisplayName}
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    disabled={isSavingDisplayName}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">
+                    {displayName || "Not set"}
+                  </span>
+                  {canChangeDisplayName && (
+                    <Button
+                      onClick={handleEditDisplayName}
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 w-6 p-0"
+                    >
+                      <Edit className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
+                {!canChangeDisplayName && displayName && (
+                  <p className="text-xs text-muted-foreground">
+                    Set during signup
+                  </p>
+                )}
+                {canChangeDisplayName && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                    You can set this once
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link href="/dashboard" className="flex items-center">

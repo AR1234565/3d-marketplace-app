@@ -31,7 +31,12 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         helpful_votes,
         created_at,
         updated_at,
-        user_id
+        user_id,
+        profiles:user_id (
+          id,
+          display_name,
+          avatar_url
+        )
       `)
       .eq('model_id', params.id)
       .not('rating', 'is', null) // Only get reviews (comments with ratings)

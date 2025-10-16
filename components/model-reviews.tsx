@@ -22,6 +22,8 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [userHasReviewed, setUserHasReviewed] = useState(false);
+  const [userReview, setUserReview] = useState<ModelReview | null>(null);
   const [reviewForm, setReviewForm] = useState({
     rating: 5,
     title: "",
@@ -37,11 +39,40 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
     try {
       const response = await authedFetch(`/api/models/${modelId}/reviews`);
       const data = await response.json();
-      setReviews(data.reviews || []);
+      const reviewsData = data.reviews || [];
+      setReviews(reviewsData);
+      
+      // Check if current user has reviewed
+      await checkUserReviewStatus(reviewsData);
     } catch (error) {
       console.error('Failed to fetch reviews:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkUserReviewStatus = async (reviews: ModelReview[]) => {
+    try {
+      // Get current user info
+      const userResponse = await authedFetch('/api/me');
+      if (userResponse.ok) {
+        const userData = await userResponse.json();
+        const currentUserId = userData.user?.id;
+        
+        if (currentUserId) {
+          // Check if user has already reviewed
+          const existingReview = reviews.find(review => review.user_id === currentUserId);
+          if (existingReview) {
+            setUserHasReviewed(true);
+            setUserReview(existingReview);
+          } else {
+            setUserHasReviewed(false);
+            setUserReview(null);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Failed to check user review status:', error);
     }
   };
 
@@ -115,19 +146,20 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
           <span>Reviews ({reviews.length})</span>
           {!isOwner && (
             <Button
-              variant="outline"
+              variant={userHasReviewed ? "secondary" : "outline"}
               size="sm"
               onClick={() => setShowReviewForm(!showReviewForm)}
+              disabled={userHasReviewed}
             >
               <MessageSquare className="h-4 w-4 mr-2" />
-              Write Review
+              {userHasReviewed ? "Already Reviewed" : "Write Review"}
             </Button>
           )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Review Form */}
-        {showReviewForm && (
+        {showReviewForm && !userHasReviewed && (
           <form onSubmit={handleSubmitReview} className="space-y-4 p-4 border rounded-lg bg-muted/50">
             <div className="space-y-2">
               <Label>Rating *</Label>
@@ -181,6 +213,21 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
           </form>
         )}
 
+        {/* User's Existing Review Message */}
+        {userHasReviewed && userReview && (
+          <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+            <div className="flex items-center gap-2 mb-2">
+              <MessageSquare className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                You have already reviewed this model
+              </span>
+            </div>
+            <div className="text-sm text-blue-700 dark:text-blue-300">
+              Your review: {renderStars(userReview.rating)} - {userReview.title}
+            </div>
+          </div>
+        )}
+
         {/* Reviews List */}
         {reviews.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
@@ -196,13 +243,15 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={review.profiles?.avatar_url} />
                       <AvatarFallback>
-                        {review.profiles?.first_name?.[0]}{review.profiles?.last_name?.[0]}
+                        {review.profiles?.display_name?.[0]?.toUpperCase() || 
+                         review.profiles?.first_name?.[0]}{review.profiles?.last_name?.[0]}
                       </AvatarFallback>
                     </Avatar>
                     <div>
                       <p className="font-medium">
                         {review.profiles?.display_name || 
-                         `${review.profiles?.first_name} ${review.profiles?.last_name}`}
+                         `${review.profiles?.first_name || ''} ${review.profiles?.last_name || ''}`.trim() || 
+                         'Anonymous User'}
                       </p>
                       <div className="flex items-center gap-2">
                         {renderStars(review.rating)}
