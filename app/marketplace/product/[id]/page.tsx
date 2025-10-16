@@ -216,6 +216,12 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                         src={model.thumbnail_signed_url || "/placeholder.svg"}
                         alt={model.title}
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          // Fallback to placeholder if image fails to load
+                          if (e.currentTarget.src !== "/placeholder.svg") {
+                            e.currentTarget.src = "/placeholder.svg";
+                          }
+                        }}
                       />
                     )}
                   </div>
@@ -317,6 +323,10 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                       <AvatarImage 
                         src={model.creator?.avatar_url || undefined} 
                         alt={model.creator?.full_name || 'Creator'}
+                        onError={(e) => {
+                          // Hide the broken image and show fallback
+                          e.currentTarget.style.display = 'none';
+                        }}
                       />
                       <AvatarFallback>
                         {model.creator?.full_name ? (

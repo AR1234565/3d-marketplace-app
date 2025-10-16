@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "TVS Cube - 3D Marketplace & Configurator",
   description: "Discover, customize, and share 3D models in our futuristic marketplace",
   generator: "v0.app",
+  icons: {
+    icon: "/favicon.ico",
+  },
 }
 
 export default function RootLayout({

@@ -81,7 +81,7 @@ export async function POST(
     // Check if model exists
     const { data: model, error: modelError } = await supabaseAdmin
       .from('models')
-      .select('id, title')
+      .select('id, title, owner_id')
       .eq('id', modelId)
       .single();
 
@@ -118,6 +118,7 @@ export async function POST(
       favorited = false;
     } else {
       // Get or create a dummy comment for this model (for favorites)
+      // Use a system user ID or the model owner for the dummy comment
       let { data: dummyComment, error: commentError } = await supabaseAdmin
         .from('model_comments')
         .select('id')
@@ -127,11 +128,12 @@ export async function POST(
 
       if (commentError || !dummyComment) {
         // Create dummy comment if it doesn't exist
+        // Use the model owner as the dummy comment creator
         const { data: newComment, error: createError } = await supabaseAdmin
           .from('model_comments')
           .insert({
             model_id: modelId,
-            user_id: user.id,
+            user_id: model.owner_id, // Use model owner instead of current user
             content: 'FAVORITE_PLACEHOLDER',
             is_deleted: true // Mark as deleted so it doesn't show in normal comments
           })

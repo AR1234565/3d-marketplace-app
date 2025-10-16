@@ -127,6 +127,7 @@ export default function HomePage() {
                       alt={model.title}
                       fill
                       className="object-cover group-hover:scale-110 transition-transform duration-500"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     <div className="absolute top-4 right-4">
@@ -245,7 +246,13 @@ export default function HomePage() {
                 <Card className="bg-gradient-to-br from-card to-muted border-border glow-primary card-hover">
                   <CardContent className="p-8">
                     <div className="aspect-square bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
-                      <Image src="/turntable-view-.jpg" alt="3D Configurator Preview" fill className="object-cover" />
+                      <Image 
+                        src="/turntable-view-.jpg" 
+                        alt="3D Configurator Preview" 
+                        fill 
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                       <div className="absolute bottom-4 left-4 right-4">
                         <div className="bg-black/50 backdrop-blur-sm rounded-lg p-4">

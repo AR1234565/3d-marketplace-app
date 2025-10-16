@@ -40,19 +40,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Handle session changes
   useEffect(() => {
-    supabaseClient.auth.getSession().then(({ data }) => {
-      console.log('Auth Provider - Session check:', { 
-        hasSession: !!data.session, 
-        userId: data.session?.user?.id,
-        expiresAt: data.session?.expires_at 
-      });
-      setSession(data.session ?? null)
-      setIsLoading(false)
+    supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Auth Provider - Session error:', error);
+        setSession(null);
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
+
+      // Defensive programming: ensure session is valid
+      if (data.session && typeof data.session === 'object' && data.session.user) {
+        console.log('Auth Provider - Session check:', { 
+          hasSession: !!data.session, 
+          userId: data.session?.user?.id,
+          expiresAt: data.session?.expires_at 
+        });
+        setSession(data.session);
+      } else {
+        console.log('Auth Provider - Invalid session, clearing');
+        setSession(null);
+        setUser(null);
+      }
+      setIsLoading(false);
     })
 
     const { data: sub } = supabaseClient.auth.onAuthStateChange((event, s) => {
       console.log('Auth Provider - Auth state change:', { event, hasSession: !!s });
-      setSession(s ?? null)
+      
+      // Defensive programming: validate session before setting
+      if (s && typeof s === 'object' && s.user) {
+        setSession(s);
+      } else {
+        console.log('Auth Provider - Invalid session in state change, clearing');
+        setSession(null);
+        setUser(null);
+      }
     })
 
     return () => sub.subscription.unsubscribe()

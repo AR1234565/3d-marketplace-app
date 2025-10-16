@@ -288,6 +288,12 @@ export default function MarketplacePage() {
                                 src={model.thumbnail_signed_url || "/placeholder.svg"}
                                 alt={model.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                onError={(e) => {
+                                  // Fallback to placeholder if image fails to load
+                                  if (e.currentTarget.src !== "/placeholder.svg") {
+                                    e.currentTarget.src = "/placeholder.svg";
+                                  }
+                                }}
                               />
                               <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                 <FavoriteButton
