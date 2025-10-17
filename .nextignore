@@ -1,6 +1,10 @@
-# Exclude cache files from Next.js build output
+# Exclude ALL cache files from Next.js build output
 cache/
 .next/cache/
 node_modules/.cache/
 **/cache/**
 *.pack
+webpack/
+**/webpack/**
+client-production/
+server-production/

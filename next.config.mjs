@@ -9,6 +9,20 @@ const nextConfig = {
   typescript: { 
     ignoreBuildErrors: false 
   },
+  // Completely disable webpack caching
+  webpack: (config, { dev, isServer }) => {
+    config.cache = false;
+    // Remove cache-related plugins
+    config.plugins = config.plugins.filter(plugin => {
+      return !plugin.constructor.name.includes('Cache');
+    });
+    return config;
+  },
+  // Disable all caching mechanisms
+  experimental: {
+    // Disable build caching
+    buildCaches: false,
+  },
   async headers() {
     return [{ 
       source: "/:path*", 
