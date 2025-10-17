@@ -6,7 +6,9 @@
 # next.js
 /.next/
 /.next/cache/
+/cache/
 /out/
+*.pack
 
 # production
 /build

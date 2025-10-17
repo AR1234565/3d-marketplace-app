@@ -19,15 +19,13 @@ const nextConfig = {
     // If you need remotes later, add:
     // remotePatterns: [{ protocol: 'https', hostname: '...'}]
   },
-  // Fix Cloudflare Pages file size limit by excluding webpack cache
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      // Exclude webpack cache from server build to reduce file size
-      config.cache = false;
-    }
+  // Fix Cloudflare Pages file size limit by disabling all caching
+  webpack: (config) => {
+    // Disable all webpack caching to prevent large cache files
+    config.cache = false;
     return config;
   },
-  // Exclude cache directories from build output
+  // Exclude cache directories and large files from build output
   experimental: {
     outputFileTracingExcludes: {
       '*': [
@@ -36,8 +34,15 @@ const nextConfig = {
         'node_modules/@esbuild/linux-x64',
         '.next/cache/**/*',
         'node_modules/.cache/**/*',
+        'cache/**/*',
+        '**/cache/**/*',
       ],
     },
+  },
+  // Disable build caching entirely
+  onDemandEntries: {
+    maxInactiveAge: 25 * 1000,
+    pagesBufferLength: 2,
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]

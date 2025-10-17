@@ -1,0 +1,6 @@
+# Exclude cache files from Next.js build output
+cache/
+.next/cache/
+node_modules/.cache/
+**/cache/**
+*.pack
