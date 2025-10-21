@@ -241,7 +241,7 @@ export function ModelReviews({ modelId, isOwner }: ModelReviewsProps) {
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={review.profiles?.avatar_url} />
+                      <AvatarImage src={review.profiles?.avatar_signed_url || review.profiles?.avatar_url} />
                       <AvatarFallback>
                         {review.profiles?.display_name?.[0]?.toUpperCase() || 
                          review.profiles?.first_name?.[0]}{review.profiles?.last_name?.[0]}

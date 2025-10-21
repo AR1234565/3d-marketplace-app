@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { signAvatarPaths } from "@/lib/avatarSignedUrl";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -55,8 +56,20 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .eq('model_id', params.id)
       .not('rating', 'is', null); // Only count reviews
 
+    // Generate signed avatar URLs for all reviews
+    const allReviews = reviews || [];
+    const avatarPaths = allReviews.map((review: any) => review.profiles?.avatar_url || null);
+    const signedAvatarUrls = await signAvatarPaths(avatarPaths);
+    
+    // Apply signed URLs to reviews
+    allReviews.forEach((review: any, index: number) => {
+      if (review.profiles) {
+        review.profiles.avatar_signed_url = signedAvatarUrls[index];
+      }
+    });
+
     return NextResponse.json({
-      reviews: reviews || [],
+      reviews: allReviews,
       pagination: {
         page,
         limit,

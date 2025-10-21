@@ -23,12 +23,21 @@ function Avatar({
 
 function AvatarImage({
   className,
+  onError,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const handleError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    // Hide broken image
+    e.currentTarget.style.display = 'none';
+    // Call original onError if provided
+    onError?.(e);
+  };
+
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn("aspect-square size-full", className)}
+      onError={handleError}
       {...props}
     />
   )

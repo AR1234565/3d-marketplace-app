@@ -28,6 +28,7 @@ A modern, full-stack 3D marketplace built with Next.js 14, TypeScript, and Supab
 - Role-based access control
 - Protected routes and API endpoints
 - Row-level security (RLS)
+- **Private Avatar Storage**: Signed URLs for secure avatar access
 
 ### ❤️ **Social Features**
 - Favorite models with heart toggle
@@ -199,6 +200,7 @@ npm run type-check   # Run TypeScript checks
 ## 📚 Documentation
 
 - **[Complete Technical Documentation](./COMPLETE_TECHNICAL_DOCUMENTATION.md)** - Comprehensive technical reference
+- **[Version Log](./VERSION_LOG.md)** - Detailed changelog of all features and fixes
 - **[Database Schema](./docs/DATABASE_SCHEMA_FIX.md)** - Database design and fixes
 - **[Download Tracking](./docs/DOWNLOAD_TRACKING.md)** - Download analytics implementation
 
@@ -228,6 +230,7 @@ npm run type-check   # Run TypeScript checks
 - **Authorization**: Role-based access control
 - **Data Protection**: Row Level Security (RLS) policies
 - **File Security**: Signed URLs for secure file access
+- **Avatar Security**: Private bucket with signed URLs for user avatars
 - **Input Validation**: Zod schema validation
 
 ## 🚀 Deployment

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { signAvatarPaths } from "@/lib/avatarSignedUrl";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -104,8 +105,48 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .is('parent_comment_id', null)
       .neq('content', 'FAVORITE_PLACEHOLDER'); // Exclude dummy comments from count
 
+    // Generate signed avatar URLs for all comments and replies
+    const allComments = comments || [];
+    const allAvatarPaths: (string | null)[] = [];
+    
+    // Collect all avatar paths
+    allComments.forEach((comment: any) => {
+      if (comment.profiles?.avatar_url) {
+        allAvatarPaths.push(comment.profiles.avatar_url);
+      }
+      // Add reply avatar paths
+      if (comment.replies) {
+        comment.replies.forEach((reply: any) => {
+          if (reply.profiles?.avatar_url) {
+            allAvatarPaths.push(reply.profiles.avatar_url);
+          }
+        });
+      }
+    });
+    
+    // Generate signed URLs for all avatars
+    const signedAvatarUrls = await signAvatarPaths(allAvatarPaths);
+    let avatarIndex = 0;
+    
+    // Apply signed URLs to comments and replies
+    allComments.forEach((comment: any) => {
+      if (comment.profiles?.avatar_url) {
+        comment.profiles.avatar_signed_url = signedAvatarUrls[avatarIndex];
+        avatarIndex++;
+      }
+      // Apply to replies
+      if (comment.replies) {
+        comment.replies.forEach((reply: any) => {
+          if (reply.profiles?.avatar_url) {
+            reply.profiles.avatar_signed_url = signedAvatarUrls[avatarIndex];
+            avatarIndex++;
+          }
+        });
+      }
+    });
+
     return NextResponse.json({
-      comments: comments || [],
+      comments: allComments,
       pagination: {
         page,
         limit,

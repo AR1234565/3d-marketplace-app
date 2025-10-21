@@ -90,27 +90,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        // Get user profile from database
-        const { data: profile, error } = await supabaseClient
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .single()
+        // Use the /api/me endpoint to get signed avatar URLs
+        const response = await fetch('/api/me')
+        const data = await response.json()
 
-        if (error) {
-          console.error("Error fetching profile:", error)
-          setUser(null)
-        } else if (profile) {
+        if (response.ok && data.user) {
           const authUser: User = {
-            id: profile.id,
-            email: profile.email,
-            firstName: profile.first_name,
-            lastName: profile.last_name,
-            role: profile.role || "BUYER",
-            avatar: profile.avatar_url,
+            id: data.user.id,
+            email: data.user.email,
+            firstName: data.user.first_name || '',
+            lastName: data.user.last_name || '',
+            role: data.role || "BUYER",
+            avatar: data.user.avatar, // This is now a signed URL
             verified: true,
           }
           setUser(authUser)
+        } else {
+          console.error("Error fetching user profile:", data.error)
+          setUser(null)
         }
       } catch (error) {
         console.error("Error in fetchUserProfile:", error)

@@ -108,7 +108,7 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
     <div key={comment.id} className={`${isReply ? 'ml-8 border-l-2 border-muted pl-4' : ''}`}>
       <div className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
         <Avatar className="h-8 w-8">
-          <AvatarImage src={comment.profiles?.avatar_url} />
+          <AvatarImage src={comment.profiles?.avatar_signed_url || comment.profiles?.avatar_url} />
           <AvatarFallback>
             {comment.profiles?.display_name?.[0]?.toUpperCase() || 
              comment.profiles?.first_name?.[0]}{comment.profiles?.last_name?.[0]}

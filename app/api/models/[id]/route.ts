@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { signPath } from '@/lib/signedUrl';
+import { signAvatarPath } from '@/lib/avatarSignedUrl';
 import { toStoragePathFromRow } from '@/lib/path';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -43,7 +44,16 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
         .select('id, full_name, avatar_url')
         .eq('id', data.owner_id)
         .single();
-      creator = creatorData;
+      
+      if (creatorData) {
+        // Generate signed avatar URL for creator
+        const creator_avatar_signed_url = await signAvatarPath(creatorData.avatar_url);
+        creator = {
+          id: creatorData.id,
+          full_name: creatorData.full_name,
+          avatar_url: creator_avatar_signed_url
+        };
+      }
     }
 
     // Get statistics data
@@ -77,11 +87,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       thumbnail_signed_url,
       original_signed_url,
       optimized_signed_url,
-      creator: creator ? {
-        id: creator.id,
-        full_name: creator.full_name,
-        avatar_url: creator.avatar_url
-      } : null,
+      creator,
       files: files.map((f: any) => ({
         id: f.id || Math.random().toString(),
         file_type: f.file_type,

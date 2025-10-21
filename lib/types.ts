@@ -81,6 +81,7 @@ export type ModelReview = {
     last_name: string;
     display_name?: string;
     avatar_url?: string;
+    avatar_signed_url?: string;
   };
 };
 
@@ -103,6 +104,7 @@ export type ModelComment = {
     last_name: string;
     display_name?: string;
     avatar_url?: string;
+    avatar_signed_url?: string;
   };
 };
 
