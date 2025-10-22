@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   // Get user profile with avatar
   const { data: profile } = await supabaseAdmin
     .from('profiles')
-    .select('id, first_name, last_name, email, avatar_url, display_name')
+    .select('id, email, avatar_url, display_name')
     .eq('id', user.id)
     .single();
   
@@ -26,8 +26,8 @@ export async function GET(req: Request) {
     user: { 
       id: user.id, 
       email: user.email,
-      first_name: profile?.first_name,
-      last_name: profile?.last_name,
+      first_name: profile?.display_name?.split(' ')[0] || '',
+      last_name: profile?.display_name?.split(' ').slice(1).join(' ') || '',
       display_name: profile?.display_name,
       avatar: avatar_signed_url
     }, 

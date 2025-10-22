@@ -1,6 +1,6 @@
 // app/api/auth/signin/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseClient } from "@/lib/supabaseClient";
+import { createSupabaseServerClient } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const supabase = createSupabaseServerClient();
+
     // Sign in with Supabase Auth
-    const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -29,7 +31,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get user profile
-    const { data: profileData, error: profileError } = await supabaseClient
+    const { data: profileData, error: profileError } = await supabase
       .from("profiles")
       .select("*")
       .eq("id", authData.user.id)

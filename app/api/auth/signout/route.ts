@@ -1,12 +1,13 @@
 // app/api/auth/signout/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseClient } from "@/lib/supabaseClient";
+import { createSupabaseServerClient } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const { error } = await supabaseClient.auth.signOut();
+    const supabase = createSupabaseServerClient();
+    const { error } = await supabase.auth.signOut();
 
     if (error) {
       return NextResponse.json(

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createSupabaseServerClient } from '@/lib/supabaseServer';
 import { getUserFromRequest } from '@/lib/authServer';
 import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';

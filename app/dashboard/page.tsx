@@ -7,14 +7,18 @@ import { useAuth } from "@/components/auth-provider"
 import { SuperUserDashboard } from "@/components/dashboard/super-user-dashboard"
 import { CreatorDashboard } from "@/components/dashboard/creator-dashboard"
 import { UserDashboard } from "@/components/dashboard/user-dashboard"
-import { RoleSwitcher } from "@/components/dashboard/role-switcher"
+import { RoleSwitcher } from "@/components/dashboard/enhanced-role-switcher"
+import { EnhancedAdminDashboard } from "@/components/admin/EnhancedAdminDashboard"
 export default function DashboardPage() {
   const { user, switchRole } = useAuth()
 
   const renderDashboard = () => {
     switch (user?.role) {
+      case "FOUNDER":
+      case "SUPER_ADMIN":
+      case "ADMIN":
       case "SUPER":
-        return <SuperUserDashboard />
+        return <EnhancedAdminDashboard />
       case "CREATOR":
         return <CreatorDashboard />
       default:
@@ -22,9 +26,13 @@ export default function DashboardPage() {
     }
   }
 
-  const handleRoleChange = (role: "user" | "creator" | "super_user") => {
+  const handleRoleChange = (role: "user" | "creator" | "super_user" | "founder" | "super_admin" | "admin" | "moderator") => {
     const newRole = role === "super_user" ? "SUPER" : 
                    role === "creator" ? "CREATOR" : 
+                   role === "founder" ? "FOUNDER" :
+                   role === "super_admin" ? "SUPER_ADMIN" :
+                   role === "admin" ? "ADMIN" :
+                   role === "moderator" ? "MODERATOR" :
                    "BUYER"
     switchRole(newRole)
   }
@@ -48,6 +56,10 @@ export default function DashboardPage() {
                 currentRole={
                   user?.role === "SUPER" ? "super_user" : 
                   user?.role === "CREATOR" ? "creator" : 
+                  user?.role === "FOUNDER" ? "founder" :
+                  user?.role === "SUPER_ADMIN" ? "super_admin" :
+                  user?.role === "ADMIN" ? "admin" :
+                  user?.role === "MODERATOR" ? "moderator" :
                   "user"
                 } 
                 onRoleChange={handleRoleChange} 

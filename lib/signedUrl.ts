@@ -6,7 +6,10 @@ export async function signPath(storagePath?: string|null, ttlSeconds = 600): Pro
   try {
     const { data, error } = await supabaseAdmin.storage.from('models').createSignedUrl(storagePath, ttlSeconds);
     if (error || !data?.signedUrl) {
-      console.warn('[signPath] failed', storagePath, error?.message);
+      // Don't log warnings for missing files - this is expected for thumbnails that haven't been generated yet
+      if (error?.message && !error.message.includes('Object not found')) {
+        console.warn('[signPath] failed', storagePath, error?.message);
+      }
       return null;
     }
     return data.signedUrl;

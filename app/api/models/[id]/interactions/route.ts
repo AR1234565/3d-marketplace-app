@@ -39,8 +39,6 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         parent_comment_id,
         profiles:user_id (
           id,
-          first_name,
-          last_name,
           display_name,
           avatar_url
         )
@@ -250,8 +248,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         parent_comment_id,
         profiles:user_id (
           id,
-          first_name,
-          last_name,
           display_name,
           avatar_url
         )

@@ -1,15 +1,7 @@
-const nextConfig = {
-  output: 'standalone', // ✅ Enables proper server build for CF
-  images: { unoptimized: true },
+﻿const nextConfig = {
+  // Re-enable default Next.js behavior (no Cloudflare/standalone overrides)
   eslint: { ignoreDuringBuilds: false },
   typescript: { ignoreBuildErrors: false },
-  webpack: (config) => {
-    config.cache = false;
-    config.plugins = config.plugins.filter(
-      (p) => !p.constructor?.name?.includes('Cache')
-    );
-    return config;
-  },
   async headers() {
     return [{
       source: '/:path*',

@@ -9,7 +9,7 @@ interface User {
   email: string
   firstName: string
   lastName: string
-  role: "BUYER" | "CREATOR" | "SUPER"
+  role: "BUYER" | "CREATOR" | "SUPER" | "FOUNDER" | "SUPER_ADMIN" | "ADMIN" | "MODERATOR"
   avatar?: string
   verified: boolean
 }
@@ -20,7 +20,7 @@ interface AuthContextType {
   logout: () => void
   register: (userData: RegisterData) => Promise<void>
   isLoading: boolean
-  switchRole: (role: "BUYER" | "CREATOR" | "SUPER") => void
+  switchRole: (role: "BUYER" | "CREATOR" | "SUPER" | "FOUNDER" | "SUPER_ADMIN" | "ADMIN" | "MODERATOR") => void
 }
 
 interface RegisterData {
@@ -175,8 +175,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const switchRole = async (role: "BUYER" | "CREATOR" | "SUPER") => {
+  const switchRole = async (role: "BUYER" | "CREATOR" | "SUPER" | "FOUNDER" | "SUPER_ADMIN" | "ADMIN" | "MODERATOR") => {
     if (!user) return
+
+    // SECURITY: Only allow BUYER ↔ CREATOR switching for self-role changes
+    // All admin roles must go through the proper invitation/voting system
+    const allowedRoles = ["BUYER", "CREATOR"]
+    const adminRoles = ["FOUNDER", "SUPER_ADMIN", "ADMIN", "MODERATOR"]
+    
+    if (adminRoles.includes(role)) {
+      console.error("Security violation: Users cannot self-promote to admin roles")
+      console.error("Admin roles must be assigned through the invitation/voting system")
+      return
+    }
+
+    if (!allowedRoles.includes(role)) {
+      console.error("Invalid role for self-switching:", role)
+      return
+    }
+
+    // Additional security: Check if user is trying to switch to a role they already have
+    if (user.role === role) {
+      console.log("User already has this role:", role)
+      return
+    }
 
     try {
       // Update role in database
@@ -192,6 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Update local user state
       setUser(prev => prev ? { ...prev, role } : null)
+      console.log(`Role switched from ${user.role} to ${role}`)
     } catch (error) {
       console.error("Error in switchRole:", error)
     }

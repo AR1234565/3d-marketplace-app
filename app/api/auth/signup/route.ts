@@ -57,11 +57,9 @@ export async function POST(req: NextRequest) {
       .from("profiles")
       .insert({
         id: authData.user.id,
-        first_name: firstName,
-        last_name: lastName,
+        display_name: displayName || `${firstName} ${lastName}`.trim(),
         email,
         user_type: userType,
-        display_name: displayName || null,
         display_name_set_during_signup: !!displayName, // true if displayName provided, false otherwise
         avatar_url: null,
         created_at: new Date().toISOString(),

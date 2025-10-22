@@ -8,7 +8,7 @@ import { useEffect } from "react"
 
 interface ProtectedRouteProps {
   children: React.ReactNode
-  requiredRole?: "BUYER" | "CREATOR" | "SUPER"
+  requiredRole?: "BUYER" | "CREATOR" | "FOUNDER" | "SUPER_ADMIN" | "ADMIN" | "MODERATOR" | "SUPER"
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {

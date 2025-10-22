@@ -1,0 +1,144 @@
+import { NextRequest, NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getUserFromRequest } from "@/lib/authServer";
+import { getUserRole } from "@/lib/profiles";
+
+export const runtime = "nodejs";
+
+interface DemoteRequest {
+  userId: string;
+  newRole: 'BUYER' | 'CREATOR';
+  reason: string;
+}
+
+interface DemoteResponse {
+  success: boolean;
+  message: string;
+  user: {
+    id: string;
+    email: string;
+    role: string;
+  };
+}
+
+/**
+ * POST: Demote user to lower role
+ * Body: { userId: string, newRole: 'BUYER' | 'CREATOR', reason: string }
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    }
+
+    // Check if caller has permission to demote users
+    const callerRole = await getUserRole(user.id);
+    const canDemote = ['FOUNDER', 'SUPER_ADMIN'].includes(callerRole);
+    
+    if (!canDemote) {
+      return NextResponse.json({ error: "Insufficient permissions to demote users" }, { status: 403 });
+    }
+
+    const { userId, newRole, reason }: DemoteRequest = await req.json();
+    
+    // Validate input
+    if (!userId || !newRole || !reason) {
+      return NextResponse.json({ error: "User ID, new role, and reason are required" }, { status: 400 });
+    }
+
+    if (!['BUYER', 'CREATOR'].includes(newRole)) {
+      return NextResponse.json({ error: "Invalid role for demotion" }, { status: 400 });
+    }
+
+    // Get target user details
+    const { data: targetUser, error: userError } = await supabaseAdmin
+      .from("profiles")
+      .select("id, email, role, display_name")
+      .eq("id", userId)
+      .single();
+
+    if (userError || !targetUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Check if user already has this role or lower
+    const roleHierarchy = {
+      'BUYER': 0,
+      'CREATOR': 1,
+      'MODERATOR': 2,
+      'ADMIN': 3,
+      'SUPER_ADMIN': 4,
+      'FOUNDER': 5
+    };
+
+    const currentLevel = roleHierarchy[targetUser.role as keyof typeof roleHierarchy] || 0;
+    const newLevel = roleHierarchy[newRole as keyof typeof roleHierarchy] || 0;
+
+    if (currentLevel <= newLevel) {
+      return NextResponse.json({ 
+        error: "User already has this role or lower",
+        currentRole: targetUser.role
+      }, { status: 409 });
+    }
+
+    // Check if caller can demote this user
+    const callerLevel = roleHierarchy[callerRole as keyof typeof roleHierarchy] || 0;
+    if (callerLevel <= currentLevel) {
+      return NextResponse.json({ 
+        error: "You cannot demote users at your own level or higher"
+      }, { status: 403 });
+    }
+
+    // Prevent demoting FOUNDER
+    if (targetUser.role === 'FOUNDER') {
+      return NextResponse.json({ 
+        error: "Cannot demote FOUNDER role"
+      }, { status: 403 });
+    }
+
+    // Update user role
+    const { error: updateError } = await supabaseAdmin
+      .from("profiles")
+      .update({
+        role: newRole,
+        role_granted_by: user.id,
+        role_granted_at: new Date().toISOString()
+      })
+      .eq("id", userId);
+
+    if (updateError) {
+      return NextResponse.json({ error: updateError.message }, { status: 500 });
+    }
+
+    // Log the demotion action
+    await supabaseAdmin
+      .from("admin_logs")
+      .insert({
+        action: "user_demoted",
+        performed_by: user.id,
+        target_type: "user",
+        target_id: userId,
+        details: {
+          previous_role: targetUser.role,
+          new_role: newRole,
+          reason
+        }
+      });
+
+    const response: DemoteResponse = {
+      success: true,
+      message: `User ${targetUser.email} demoted from ${targetUser.role} to ${newRole}`,
+      user: {
+        id: targetUser.id,
+        email: targetUser.email,
+        role: newRole
+      }
+    };
+
+    return NextResponse.json(response);
+  } catch (e: any) {
+    console.error("User demotion error:", e);
+    return NextResponse.json({ error: e.message || "Failed to demote user" }, { status: 500 });
+  }
+}
