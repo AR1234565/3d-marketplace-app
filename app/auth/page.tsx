@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabaseClient } from "@/lib/supabaseClient";
 import { useAuth } from "@/components/auth-provider";
 import { useRouter } from "next/navigation";
@@ -21,8 +21,28 @@ export default function AuthPage() {
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { user } = useAuth();
+  const [isHydrated, setIsHydrated] = useState(false);
+  const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
+
+  // Handle hydration
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  // Prevent hydration mismatches by not rendering user-specific content until hydrated
+  if (!isHydrated || authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-6 text-center space-y-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+            <p className="text-muted-foreground">Loading...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (user) {
     return (

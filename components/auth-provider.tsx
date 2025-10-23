@@ -37,9 +37,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [session, setSession] = useState<Session | null>(null)
+  const [isHydrated, setIsHydrated] = useState(false)
 
-  // Handle session changes
+  // Handle hydration and session changes
   useEffect(() => {
+    // Mark as hydrated to prevent hydration mismatches
+    setIsHydrated(true);
+    
     supabaseClient.auth.getSession().then(({ data, error }) => {
       if (error) {
         console.error('Auth Provider - Session error:', error);
@@ -222,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ user, login, logout, register, isLoading, switchRole }}>
-      {children}
+      {isHydrated ? children : null}
     </AuthContext.Provider>
   )
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { signPath } from "@/lib/signedUrl";
 
 export const runtime = "nodejs";
 
@@ -98,17 +99,31 @@ export async function GET(req: NextRequest) {
 
     console.log("✅ [DEBUG] Total count:", count);
 
-    // Format response
-    const formattedUsers = users.map(user => ({
-      id: user.id,
-      email: user.email,
-      firstName: user.display_name?.split(' ')[0] || '',
-      lastName: user.display_name?.split(' ').slice(1).join(' ') || '',
-      role: user.role,
-      avatar: user.avatar_url,
-      createdAt: user.created_at,
-      isActive: user.is_active,
-      lastActiveAt: user.last_active_at
+    // Format response with signed avatar URLs
+    const formattedUsers = await Promise.all(users.map(async user => {
+      let signedAvatarUrl = null;
+      
+      // Generate signed URL for avatar if it exists
+      if (user.avatar_url) {
+        try {
+          signedAvatarUrl = await signPath(user.avatar_url);
+        } catch (error) {
+          console.log(`⚠️ [DEBUG] Failed to sign avatar URL for user ${user.id}:`, error);
+          // Continue without avatar - not critical
+        }
+      }
+      
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: user.display_name?.split(' ')[0] || '',
+        lastName: user.display_name?.split(' ').slice(1).join(' ') || '',
+        role: user.role,
+        avatar: signedAvatarUrl,
+        createdAt: user.created_at,
+        isActive: user.is_active,
+        lastActiveAt: user.last_active_at
+      };
     }));
 
     const response = {
