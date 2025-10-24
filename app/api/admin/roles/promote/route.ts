@@ -32,14 +32,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    // Check if caller has permission to promote users
-    const callerRole = await getUserRole(user.id);
-    const canPromote = ['FOUNDER', 'SUPER_ADMIN'].includes(callerRole);
-    
-    if (!canPromote) {
-      return NextResponse.json({ error: "Insufficient permissions to promote users" }, { status: 403 });
-    }
-
     const { userId, newRole, reason }: PromoteRequest = await req.json();
     
     // Validate input
@@ -51,7 +43,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid role for promotion" }, { status: 400 });
     }
 
-    // Get target user details
+    // Check if caller has permission to promote users
+    const callerRole = await getUserRole(user.id);
+    
+    // Role hierarchy for permission checking
+    const roleHierarchy = {
+      'BUYER': 0,
+      'CREATOR': 1,
+      'MODERATOR': 2,
+      'ADMIN': 3,
+      'SUPER_ADMIN': 4,
+      'FOUNDER': 5
+    };
+
+    // Get target user details first to check hierarchy
     const { data: targetUser, error: userError } = await supabaseAdmin
       .from("profiles")
       .select("id, email, role, display_name")
@@ -62,32 +67,48 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check if user already has this role or higher
-    const roleHierarchy = {
-      'BUYER': 0,
-      'CREATOR': 1,
-      'MODERATOR': 2,
-      'ADMIN': 3,
-      'SUPER_ADMIN': 4,
-      'FOUNDER': 5
-    };
-
-    const currentLevel = roleHierarchy[targetUser.role as keyof typeof roleHierarchy] || 0;
+    const callerLevel = roleHierarchy[callerRole as keyof typeof roleHierarchy] || 0;
+    const targetLevel = roleHierarchy[targetUser.role as keyof typeof roleHierarchy] || 0;
     const newLevel = roleHierarchy[newRole as keyof typeof roleHierarchy] || 0;
 
-    if (currentLevel >= newLevel) {
+    // Check if caller can promote to this specific role
+    // FOUNDER: Can promote anyone to any role
+    // SUPER_ADMIN: Can promote to ADMIN and MODERATOR only
+    // ADMIN: Can promote to MODERATOR only
+    // Others: Cannot promote anyone
+    if (callerRole === 'FOUNDER') {
+      // FOUNDER can promote anyone
+    } else if (callerRole === 'SUPER_ADMIN') {
+      if (!['ADMIN', 'MODERATOR'].includes(newRole)) {
+        return NextResponse.json({ 
+          error: "SUPER_ADMIN can only promote users to ADMIN or MODERATOR roles"
+        }, { status: 403 });
+      }
+    } else if (callerRole === 'ADMIN') {
+      if (newRole !== 'MODERATOR') {
+        return NextResponse.json({ 
+          error: "ADMIN can only promote users to MODERATOR role"
+        }, { status: 403 });
+      }
+    } else {
       return NextResponse.json({ 
-        error: "User already has this role or higher",
-        currentRole: targetUser.role
-      }, { status: 409 });
+        error: "Insufficient permissions to promote users. Only FOUNDER, SUPER_ADMIN, and ADMIN can promote users."
+      }, { status: 403 });
     }
 
-    // Check if caller can promote to this specific role
-    const callerLevel = roleHierarchy[callerRole as keyof typeof roleHierarchy] || 0;
+    // Caller must be higher level than the target role
     if (callerLevel <= newLevel) {
       return NextResponse.json({ 
         error: "You cannot promote users to your own level or higher"
       }, { status: 403 });
+    }
+
+    // Check if user already has this role or higher
+    if (targetLevel >= newLevel) {
+      return NextResponse.json({ 
+        error: "User already has this role or higher",
+        currentRole: targetUser.role
+      }, { status: 409 });
     }
 
     // Update user role

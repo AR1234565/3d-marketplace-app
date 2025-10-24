@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MessageSquare, Heart, Reply, Send, MoreHorizontal } from "lucide-react";
-import { ModelComment } from "@/lib/types";
+import { MessageSquare, Heart, Reply, Send, MoreHorizontal, Flag } from "lucide-react";
+import { FlagContent } from "@/components/ui/FlagContent";
 import { authedFetch } from "@/lib/authedFetch";
+import { ModelComment } from "@/lib/types";
 
 interface ModelCommentsProps {
   modelId: string;
@@ -151,6 +152,19 @@ export function ModelComments({ modelId }: ModelCommentsProps) {
                 Reply
               </Button>
             )}
+            
+            {/* Flag Comment Button */}
+            <FlagContent
+              contentType="comment"
+              contentId={comment.id}
+              contentTitle={`Comment by ${comment.profiles?.display_name || 'Anonymous'}`}
+              trigger={
+                <Button variant="ghost" size="sm" className="h-6 px-2 text-red-600 hover:text-red-700 hover:bg-red-50">
+                  <Flag className="h-3 w-3 mr-1" />
+                  Flag
+                </Button>
+              }
+            />
             
             <Button variant="ghost" size="sm" className="h-6 px-2">
               <MoreHorizontal className="h-3 w-3" />

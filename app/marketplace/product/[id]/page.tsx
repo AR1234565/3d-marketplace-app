@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User, Edit } from "lucide-react";
+import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User, Edit, Flag } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
@@ -16,6 +16,7 @@ import { ModelReviews } from "@/components/model-reviews";
 import { ModelComments } from "@/components/model-comments";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { FlagContent } from "@/components/ui/FlagContent";
 import { ShareModal } from "@/components/ShareModal";
 
 interface ModelDetailPageProps {
@@ -385,6 +386,23 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                         Share
                       </Button>
                     </div>
+                    
+                    {/* Flag Content Button - Only show for non-owners */}
+                    {!isOwner && (
+                      <div className="pt-2 border-t">
+                        <FlagContent
+                          contentType="model"
+                          contentId={params.id}
+                          contentTitle={model?.title}
+                          trigger={
+                            <Button variant="outline" size="sm" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50">
+                              <Flag className="h-4 w-4 mr-2" />
+                              Report Content
+                            </Button>
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

@@ -32,14 +32,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    // Check if caller has permission to demote users
-    const callerRole = await getUserRole(user.id);
-    const canDemote = ['FOUNDER', 'SUPER_ADMIN'].includes(callerRole);
-    
-    if (!canDemote) {
-      return NextResponse.json({ error: "Insufficient permissions to demote users" }, { status: 403 });
-    }
-
     const { userId, newRole, reason }: DemoteRequest = await req.json();
     
     // Validate input
@@ -51,7 +43,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid role for demotion" }, { status: 400 });
     }
 
-    // Get target user details
+    // Check if caller has permission to demote users
+    const callerRole = await getUserRole(user.id);
+    
+    // Role hierarchy for permission checking
+    const roleHierarchy = {
+      'BUYER': 0,
+      'CREATOR': 1,
+      'MODERATOR': 2,
+      'ADMIN': 3,
+      'SUPER_ADMIN': 4,
+      'FOUNDER': 5
+    };
+
+    // Get target user details first to check hierarchy
     const { data: targetUser, error: userError } = await supabaseAdmin
       .from("profiles")
       .select("id, email, role, display_name")
@@ -62,32 +67,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check if user already has this role or lower
-    const roleHierarchy = {
-      'BUYER': 0,
-      'CREATOR': 1,
-      'MODERATOR': 2,
-      'ADMIN': 3,
-      'SUPER_ADMIN': 4,
-      'FOUNDER': 5
-    };
-
-    const currentLevel = roleHierarchy[targetUser.role as keyof typeof roleHierarchy] || 0;
+    const callerLevel = roleHierarchy[callerRole as keyof typeof roleHierarchy] || 0;
+    const targetLevel = roleHierarchy[targetUser.role as keyof typeof roleHierarchy] || 0;
     const newLevel = roleHierarchy[newRole as keyof typeof roleHierarchy] || 0;
 
-    if (currentLevel <= newLevel) {
+    // Only FOUNDER can directly demote anyone
+    // Others must use invitation system for demotions
+    if (callerRole !== 'FOUNDER') {
+      return NextResponse.json({ 
+        error: "Only FOUNDER can directly demote users. Other roles must use the invitation system for demotions.",
+        suggestion: "Use the invitation system to initiate a demotion vote"
+      }, { status: 403 });
+    }
+
+    // FOUNDER can only demote users below their level
+    if (callerLevel <= targetLevel) {
+      return NextResponse.json({ 
+        error: "You cannot demote users at your own level or higher"
+      }, { status: 403 });
+    }
+
+    // Check if user already has this role or lower
+    if (targetLevel <= newLevel) {
       return NextResponse.json({ 
         error: "User already has this role or lower",
         currentRole: targetUser.role
       }, { status: 409 });
-    }
-
-    // Check if caller can demote this user
-    const callerLevel = roleHierarchy[callerRole as keyof typeof roleHierarchy] || 0;
-    if (callerLevel <= currentLevel) {
-      return NextResponse.json({ 
-        error: "You cannot demote users at your own level or higher"
-      }, { status: 403 });
     }
 
     // Prevent demoting FOUNDER

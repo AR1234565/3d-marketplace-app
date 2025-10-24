@@ -47,13 +47,17 @@ export async function authedFetch(
     console.log('authedFetch - Session check:', { 
       hasSession: !!data.session, 
       hasToken: !!token,
-      tokenLength: token?.length 
+      tokenLength: token?.length,
+      url: input
     });
     if (token && !headers.has("Authorization")) {
       headers.set("Authorization", `Bearer ${token}`);
+      console.log('authedFetch - Added Bearer token for:', input);
+    } else {
+      console.log('authedFetch - No token available for:', input);
     }
   } catch (error) {
-    console.log('authedFetch - Session error:', error);
+    console.log('authedFetch - Session error:', error, 'for URL:', input);
   }
 
   return fetch(input, {

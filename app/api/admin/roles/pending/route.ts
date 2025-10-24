@@ -15,9 +15,26 @@ interface PendingInvitation {
   };
   status: string;
   votes: {
+    voterId: string;
     voter: string;
+    voterEmail: string;
+    voterRole: string;
     vote: string;
     reason?: string;
+    votedAt: string;
+  }[];
+  voteCounts: {
+    approve: number;
+    reject: number;
+    totalCast: number;
+    totalEligible: number;
+    remaining: number;
+  };
+  eligibleVoters: {
+    id: string;
+    display_name: string;
+    email: string;
+    role: string;
   }[];
   createdAt: string;
   expiresAt: string;
@@ -134,7 +151,7 @@ export async function GET(req: NextRequest) {
 
     console.log("✅ [DEBUG] Total count:", count);
 
-    // Get votes for each invitation
+    // Get votes for each invitation with detailed voter info
     const invitationIds = invitationsData.map(inv => inv.id);
     const { data: votes, error: votesError } = await supabaseAdmin
       .from("role_votes")
@@ -143,9 +160,12 @@ export async function GET(req: NextRequest) {
         vote,
         reason,
         voter_id,
+        created_at,
         profiles!voter_id (
+          id,
           display_name,
-          email
+          email,
+          role
         )
       `)
       .in("invitation_id", invitationIds);
@@ -157,34 +177,67 @@ export async function GET(req: NextRequest) {
 
     console.log("✅ [DEBUG] Found votes:", votes?.length || 0);
 
-    // Group votes by invitation
+    // Get all eligible voters for vote count calculation
+    const { data: eligibleVoters, error: votersError } = await supabaseAdmin
+      .from("profiles")
+      .select("id, display_name, email, role")
+      .in("role", ['FOUNDER', 'SUPER_ADMIN', 'ADMIN']);
+
+    if (votersError) {
+      console.log("❌ [DEBUG] Eligible voters query error:", votersError.message);
+      return NextResponse.json({ error: votersError.message }, { status: 500 });
+    }
+
+    console.log("✅ [DEBUG] Found eligible voters:", eligibleVoters?.length || 0);
+
+    // Group votes by invitation with enhanced details
     const votesByInvitation = votes.reduce((acc, vote: any) => {
       if (!acc[vote.invitation_id]) {
         acc[vote.invitation_id] = [];
       }
       acc[vote.invitation_id].push({
+        voterId: vote.voter_id,
         voter: vote.profiles?.display_name || 'Unknown User',
+        voterEmail: vote.profiles?.email,
+        voterRole: vote.profiles?.role,
         vote: vote.vote,
-        reason: vote.reason
+        reason: vote.reason,
+        votedAt: vote.created_at
       });
       return acc;
     }, {} as Record<string, any[]>);
 
-    // Format response
-    const formattedInvitations: PendingInvitation[] = invitationsData.map((inv: any) => ({
-      id: inv.id,
-      email: inv.email,
-      targetRole: inv.target_role,
-      invitedBy: {
-        id: inv.invited_by,
-        name: inv.profiles?.display_name || 'Unknown User',
-        email: inv.profiles?.email
-      },
-      status: inv.status,
-      votes: votesByInvitation[inv.id] || [],
-      createdAt: inv.created_at,
-      expiresAt: inv.expires_at
-    }));
+    // Format response with enhanced vote information
+    const formattedInvitations: PendingInvitation[] = invitationsData.map((inv: any) => {
+      const invitationVotes = votesByInvitation[inv.id] || [];
+      const approveVotes = invitationVotes.filter(v => v.vote === 'approve').length;
+      const rejectVotes = invitationVotes.filter(v => v.vote === 'reject').length;
+      const totalEligibleVoters = eligibleVoters?.length || 0;
+      const totalVotesCast = approveVotes + rejectVotes;
+      
+      return {
+        id: inv.id,
+        email: inv.email,
+        targetRole: inv.target_role,
+        invitedBy: {
+          id: inv.invited_by,
+          name: inv.profiles?.display_name || 'Unknown User',
+          email: inv.profiles?.email
+        },
+        status: inv.status,
+        votes: invitationVotes,
+        voteCounts: {
+          approve: approveVotes,
+          reject: rejectVotes,
+          totalCast: totalVotesCast,
+          totalEligible: totalEligibleVoters,
+          remaining: totalEligibleVoters - totalVotesCast
+        },
+        eligibleVoters: eligibleVoters || [],
+        createdAt: inv.created_at,
+        expiresAt: inv.expires_at
+      };
+    });
 
     const response: PendingInvitationsResponse = {
       invitations: formattedInvitations,

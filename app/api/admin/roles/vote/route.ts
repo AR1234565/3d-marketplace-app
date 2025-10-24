@@ -127,17 +127,47 @@ export async function POST(req: NextRequest) {
     const approveVotes = votes.filter(v => v.vote === 'approve').length;
     const rejectVotes = votes.filter(v => v.vote === 'reject').length;
 
+    // Correct voting hierarchy logic - UNANIMOUS DECISION REQUIRED
     let newStatus = 'pending';
     let statusMessage = '';
-
-    // Simple majority rule - need at least 2 votes and majority approval
-    if (approveVotes + rejectVotes >= 2) {
-      if (approveVotes > rejectVotes) {
+    
+    // FOUNDER has ultimate authority - single vote decides everything
+    if (callerRole === 'FOUNDER') {
+      if (vote === 'approve') {
         newStatus = 'approved';
-        statusMessage = 'Invitation approved by majority vote';
+        statusMessage = 'Invitation approved by FOUNDER (ultimate authority)';
       } else {
         newStatus = 'rejected';
-        statusMessage = 'Invitation rejected by majority vote';
+        statusMessage = 'Invitation rejected by FOUNDER (ultimate authority)';
+      }
+    }
+    // For SUPER_ADMIN/ADMIN votes, require UNANIMOUS approval
+    else {
+      // Get all eligible voters (FOUNDER + all SUPER_ADMINs + all ADMINs)
+      const { data: eligibleVoters, error: votersError } = await supabaseAdmin
+        .from("profiles")
+        .select("id, role")
+        .in("role", ['FOUNDER', 'SUPER_ADMIN', 'ADMIN']);
+      
+      if (!votersError && eligibleVoters) {
+        const totalEligibleVoters = eligibleVoters.length;
+        const totalVotesCast = approveVotes + rejectVotes;
+        
+        console.log(`🗳️ [DEBUG] Voting status: ${totalVotesCast}/${totalEligibleVoters} votes cast`);
+        
+        // Check if all eligible voters have voted
+        if (totalVotesCast >= totalEligibleVoters) {
+          // UNANIMOUS DECISION: ALL votes must be APPROVE
+          if (rejectVotes === 0 && approveVotes === totalEligibleVoters) {
+            newStatus = 'approved';
+            statusMessage = `Invitation unanimously approved (${approveVotes}/${totalEligibleVoters} votes)`;
+          } else {
+            newStatus = 'rejected';
+            statusMessage = `Invitation rejected - unanimous approval required but ${rejectVotes} vote(s) were against the proposal`;
+          }
+        } else {
+          statusMessage = `Awaiting ${totalEligibleVoters - totalVotesCast} more votes (${totalVotesCast}/${totalEligibleVoters} cast)`;
+        }
       }
     }
 
@@ -153,14 +183,20 @@ export async function POST(req: NextRequest) {
 
       // If approved, update user role
       if (newStatus === 'approved') {
+        console.log("🎯 [DEBUG] Attempting to update user role for:", invitation.email, "to", invitation.target_role);
+        
         const { data: targetUser, error: userError } = await supabaseAdmin
           .from("profiles")
-          .select("id")
+          .select("id, role")
           .eq("email", invitation.email)
           .single();
 
-        if (!userError && targetUser) {
-          await supabaseAdmin
+        if (userError) {
+          console.error("❌ [DEBUG] Error finding target user:", userError.message);
+        } else if (targetUser) {
+          console.log("✅ [DEBUG] Found target user:", targetUser.id, "current role:", targetUser.role);
+          
+          const { error: updateError } = await supabaseAdmin
             .from("profiles")
             .update({
               role: invitation.target_role,
@@ -168,7 +204,37 @@ export async function POST(req: NextRequest) {
               role_granted_at: new Date().toISOString()
             })
             .eq("id", targetUser.id);
+
+          if (updateError) {
+            console.error("❌ [DEBUG] Error updating user role:", updateError.message);
+          } else {
+            console.log("✅ [DEBUG] Successfully updated user role to:", invitation.target_role);
+          }
         }
+      }
+      // If rejected, log the rejection with professional message
+      else if (newStatus === 'rejected') {
+        console.log("❌ [DEBUG] Role change rejected for:", invitation.email);
+        
+        // Log rejection reason for audit trail
+        await supabaseAdmin
+          .from("admin_logs")
+          .insert({
+            action: "role_change_rejected",
+            performed_by: user.id,
+            target_type: "role_invitation",
+            target_id: invitationId,
+            details: {
+              email: invitation.email,
+              target_role: invitation.target_role,
+              reason: "Unanimous approval required but not achieved",
+              vote_summary: {
+                approve: approveVotes,
+                reject: rejectVotes,
+                total_eligible: eligibleVoters?.length || 0
+              }
+            }
+          });
       }
     }
 

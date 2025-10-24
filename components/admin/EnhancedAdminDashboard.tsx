@@ -30,6 +30,7 @@ import { Model } from "@/lib/types"
 import { RoleManagementPanel } from "@/components/admin/RoleManagementPanel"
 import { InvitationModal } from "@/components/admin/InvitationModal"
 import { VotingInterface } from "@/components/admin/VotingInterface"
+import { ModerationDashboard } from "@/components/admin/ModerationDashboard"
 
 interface PendingInvitation {
   id: string
@@ -90,7 +91,8 @@ export function EnhancedAdminDashboard() {
         // Load pending invitations
         const invitationsResponse = await authedFetch("/api/admin/roles/pending")
         const invitationsData = await invitationsResponse.json()
-        if (invitationsData.success) {
+        console.log("🔍 [DEBUG] Invitations response:", invitationsData)
+        if (invitationsData.invitations) {
           setPendingInvitations(invitationsData.invitations)
         }
       } catch (err: any) {
@@ -134,7 +136,7 @@ export function EnhancedAdminDashboard() {
       // Refresh invitations
       const invitationsResponse = await authedFetch("/api/admin/roles/pending")
       const invitationsData = await invitationsResponse.json()
-      if (invitationsData.success) {
+      if (invitationsData.invitations) {
         setPendingInvitations(invitationsData.invitations)
       }
     } catch (error: any) {
@@ -158,7 +160,7 @@ export function EnhancedAdminDashboard() {
       // Refresh invitations
       const invitationsResponse = await authedFetch("/api/admin/roles/pending")
       const invitationsData = await invitationsResponse.json()
-      if (invitationsData.success) {
+      if (invitationsData.invitations) {
         setPendingInvitations(invitationsData.invitations)
       }
     } catch (error: any) {
@@ -215,8 +217,9 @@ export function EnhancedAdminDashboard() {
 
         {/* Main Content */}
         <Tabs defaultValue="role-management" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="role-management">Role Management</TabsTrigger>
+            <TabsTrigger value="moderation">Moderation</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="models">Models</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -237,6 +240,10 @@ export function EnhancedAdminDashboard() {
               onInviteUser={handleInviteUser}
               onVoteOnInvitation={handleVoteOnInvitation}
             />
+          </TabsContent>
+
+          <TabsContent value="moderation" className="space-y-6">
+            <ModerationDashboard />
           </TabsContent>
 
           <TabsContent value="users" className="space-y-6">
