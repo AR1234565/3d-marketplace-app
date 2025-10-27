@@ -52,8 +52,11 @@ export async function GET(req: NextRequest) {
 
     console.log("🔍 [DEBUG] Query params:", { status, limit, offset, assignedTo });
 
-    // Build query for moderation queue
-    let query = supabaseAdmin
+    // Enterprise-grade approach: Simple queries + application composition
+    console.log("🔍 [DEBUG] Using enterprise-grade query approach");
+
+    // Step 1: Get moderation items with basic data (fast, indexed query)
+    let moderationQuery = supabaseAdmin
       .from("content_moderation")
       .select(`
         id,
@@ -66,8 +69,47 @@ export async function GET(req: NextRequest) {
         reviewed_at,
         decision,
         decision_reason,
-        notes,
-        models:content_id (
+        notes
+      `)
+      .eq("status", status)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    // Filter by assigned moderator if specified
+    if (assignedTo) {
+      moderationQuery = moderationQuery.eq("assigned_to", assignedTo);
+    }
+
+    const { data: moderationItems, error: moderationError } = await moderationQuery;
+
+    if (moderationError) {
+      console.log("❌ [DEBUG] Moderation query error:", moderationError.message);
+      return NextResponse.json({ error: moderationError.message }, { status: 500 });
+    }
+
+    console.log("✅ [DEBUG] Found moderation items:", moderationItems?.length || 0);
+
+    // Step 2: Get related data separately (enterprise pattern)
+    const assignedToIds = [...new Set(moderationItems?.map(m => m.assigned_to).filter(Boolean) || [])];
+    const modelIds = moderationItems?.filter(m => m.content_type === 'model').map(m => m.content_id) || [];
+
+    console.log("🔍 [DEBUG] Fetching related data:", { 
+      assignedToIds: assignedToIds.length, 
+      modelIds: modelIds.length 
+    });
+
+    // Step 3: Parallel data fetching (enterprise pattern)
+    const [assignedProfilesData, modelsData] = await Promise.all([
+      // Get assigned profiles
+      assignedToIds.length > 0 ? supabaseAdmin
+        .from("profiles")
+        .select("id, display_name, email")
+        .in("id", assignedToIds) : Promise.resolve({ data: [] }),
+      
+      // Get models data
+      modelIds.length > 0 ? supabaseAdmin
+        .from("models")
+        .select(`
           id,
           title,
           description,
@@ -80,32 +122,55 @@ export async function GET(req: NextRequest) {
             display_name,
             email
           )
-        ),
-        profiles:assigned_to (
-          id,
-          display_name,
-          email
-        )
-      `)
-      .eq("status", status)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+        `)
+        .in("id", modelIds) : Promise.resolve({ data: [] })
+    ]);
 
-    // Filter by assigned moderator if specified
-    if (assignedTo) {
-      query = query.eq("assigned_to", assignedTo);
-    }
+    console.log("✅ [DEBUG] Related data fetched:", {
+      assignedProfiles: assignedProfilesData.data?.length || 0,
+      models: modelsData.data?.length || 0
+    });
 
-    const { data: moderationItems, error: moderationError } = await query;
+    // Step 4: Compose response (application layer)
+    const assignedProfilesMap = new Map(assignedProfilesData.data?.map(p => [p.id, p]) || []);
+    const modelsMap = new Map(modelsData.data?.map(m => [m.id, m]) || []);
 
-    if (moderationError) {
-      console.log("❌ [DEBUG] Moderation query error:", moderationError.message);
-      return NextResponse.json({ error: moderationError.message }, { status: 500 });
-    }
+    const formattedItems = moderationItems?.map(item => {
+      const model = modelsMap.get(item.content_id);
+      const assignedProfile = assignedProfilesMap.get(item.assigned_to);
 
-    console.log("✅ [DEBUG] Found moderation items:", moderationItems?.length || 0);
+      return {
+        id: item.id,
+        modelId: item.content_id,
+        status: item.status,
+        priority: item.priority,
+        assignedTo: assignedProfile ? {
+          id: assignedProfile.id,
+          name: assignedProfile.display_name,
+          email: assignedProfile.email
+        } : null,
+        createdAt: item.created_at,
+        reviewedAt: item.reviewed_at,
+        decision: item.decision,
+        decisionReason: item.decision_reason,
+        notes: item.notes,
+        model: model ? {
+          id: model.id,
+          title: model.title,
+          description: model.description,
+          priceCents: model.price_cents,
+          status: model.status,
+          createdAt: model.created_at,
+          owner: model.profiles && Array.isArray(model.profiles) && model.profiles.length > 0 ? {
+            id: model.profiles[0].id,
+            name: model.profiles[0].display_name,
+            email: model.profiles[0].email
+          } : null
+        } : null
+      };
+    }) || [];
 
-    // Get total count
+    // Get total count (simple query)
     let countQuery = supabaseAdmin
       .from("content_moderation")
       .select("*", { count: 'exact', head: true })
@@ -123,37 +188,6 @@ export async function GET(req: NextRequest) {
     }
 
     console.log("✅ [DEBUG] Total count:", count);
-
-    // Format response
-    const formattedItems = moderationItems?.map((item: any) => ({
-      id: item.id,
-      modelId: item.model_id,
-      status: item.status,
-      priority: item.priority,
-      assignedTo: item.assigned_to ? {
-        id: item.profiles?.id,
-        name: item.profiles?.display_name,
-        email: item.profiles?.email
-      } : null,
-      createdAt: item.created_at,
-      reviewedAt: item.reviewed_at,
-      decision: item.decision,
-      decisionReason: item.decision_reason,
-      notes: item.notes,
-      model: {
-        id: item.models?.id,
-        title: item.models?.title,
-        description: item.models?.description,
-        priceCents: item.models?.price_cents,
-        status: item.models?.status,
-        createdAt: item.models?.created_at,
-        owner: {
-          id: item.models?.profiles?.id,
-          name: item.models?.profiles?.display_name,
-          email: item.models?.profiles?.email
-        }
-      }
-    })) || [];
 
     const response = {
       success: true,

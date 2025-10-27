@@ -223,6 +223,74 @@ CREATE TABLE model_tags (
 );
 ```
 
+#### `content_flags` ✅ **IMPLEMENTED** (January 15, 2025 - 21:30 UTC)
+Reactive moderation system for user-reported content issues.
+```sql
+CREATE TABLE public.content_flags (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    content_id UUID NOT NULL, -- Generic content ID (model, comment, profile, tag)
+    content_type TEXT NOT NULL CHECK (content_type IN ('model', 'comment', 'profile', 'tag')),
+    flag_type TEXT NOT NULL CHECK (flag_type IN ('inappropriate_content', 'copyright_violation', 'spam', 'misleading_description', 'low_quality', 'harassment', 'inappropriate_language', 'fake_review', 'inappropriate_avatar', 'fake_profile', 'inappropriate_tag', 'spam_tag', 'irrelevant_tag', 'other')),
+    severity TEXT NOT NULL DEFAULT 'medium' CHECK (severity IN ('low', 'medium', 'high')),
+    description TEXT,
+    flagged_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    resolved_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    resolution_notes TEXT,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_review', 'resolved', 'dismissed'))
+);
+
+-- Performance Indexes
+CREATE INDEX idx_content_flags_content_id ON public.content_flags(content_id);
+CREATE INDEX idx_content_flags_content_type ON public.content_flags(content_type);
+CREATE INDEX idx_content_flags_status ON public.content_flags(status);
+CREATE INDEX idx_content_flags_severity ON public.content_flags(severity);
+CREATE INDEX idx_content_flags_flagged_by ON public.content_flags(flagged_by);
+CREATE INDEX idx_content_flags_created_at ON public.content_flags(created_at);
+
+-- RLS Policies
+ALTER TABLE public.content_flags ENABLE ROW LEVEL SECURITY;
+
+-- Policy: Users can create flags
+CREATE POLICY "Users can create content flags" ON public.content_flags
+    FOR INSERT WITH CHECK (auth.uid() = flagged_by);
+
+-- Policy: Users can view their own flags
+CREATE POLICY "Users can view their own flags" ON public.content_flags
+    FOR SELECT USING (auth.uid() = flagged_by);
+
+-- Policy: Moderators can view all flags
+CREATE POLICY "Moderators can view all flags" ON public.content_flags
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.profiles 
+            WHERE id = auth.uid() 
+            AND role IN ('FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR')
+        )
+    );
+
+-- Policy: Moderators can update flags
+CREATE POLICY "Moderators can update flags" ON public.content_flags
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.profiles 
+            WHERE id = auth.uid() 
+            AND role IN ('FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR')
+        )
+    );
+
+-- Policy: Moderators can delete flags
+CREATE POLICY "Moderators can delete flags" ON public.content_flags
+    FOR DELETE USING (
+        EXISTS (
+            SELECT 1 FROM public.profiles 
+            WHERE id = auth.uid() 
+            AND role IN ('FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR')
+        )
+    );
+```
+
 ### Database Functions & Triggers
 
 #### Favorite Count Sync
@@ -1202,6 +1270,16 @@ For questions or support, refer to the troubleshooting section or contact the de
 ---
 
 ## Recent Achievements
+
+### ✅ **Professional Flagging System - COMPLETED January 15, 2025 - 22:00 UTC**
+- **Toast Notifications**: Sonner toast provider for professional user feedback
+- **Enhanced FlagContent Component**: Professional dialog with validation and duplicate prevention
+- **Duplicate Prevention**: API checks for existing flags before allowing new submissions
+- **Visual Feedback**: Flag status indicators on model cards showing "Flagged" badge
+- **Enhanced Validation**: Form validation with character limits and error messages
+- **Real-time Updates**: Flag counts and status indicators refresh automatically
+- **Admin Integration**: Real-time flag count updates in admin dashboard
+- **Professional UX**: Loading states, error handling, and success confirmations
 
 ### ✅ **User Experience Enhancements - COMPLETED January 15, 2025 - 20:30 UTC**
 - **Vote Status Display**: Users now see a friendly "Vote Cast!" message after voting

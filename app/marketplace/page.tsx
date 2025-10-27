@@ -11,7 +11,8 @@ import { Slider } from "@/components/ui/slider"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { FavoriteButton } from "@/components/FavoriteButton"
-import { Search, Grid3X3, List, Star, Heart, Download, Eye } from "lucide-react"
+import { FlagContent } from "@/components/ui/FlagContent"
+import { Search, Grid3X3, List, Star, Heart, Download, Eye, Flag } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Model } from "@/lib/types"
@@ -33,6 +34,7 @@ export default function MarketplacePage() {
   const [sortBy, setSortBy] = useState("popular")
   const [models, setModels] = useState<Model[]>([])
   const [userFavorites, setUserFavorites] = useState<Set<string>>(new Set())
+  const [modelFlags, setModelFlags] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
@@ -59,24 +61,33 @@ export default function MarketplacePage() {
     fetchModels()
   }, [])
 
-  // Fetch user's favorites
+  // Fetch user's favorites and flagged models
   useEffect(() => {
-    const fetchUserFavorites = async () => {
+    const fetchUserData = async () => {
       if (!user || !isSignedIn()) return
       
       try {
-        const data = await fetchJSON<{ data: Array<{ id: string }> }>("/api/favorites", {
+        // Fetch favorites
+        const favoritesData = await fetchJSON<{ data: Array<{ id: string }> }>("/api/favorites", {
           cache: "no-store"
         })
-        const favoriteIds = new Set(data.data?.map(item => item.id) || [])
+        const favoriteIds = new Set(favoritesData.data?.map(item => item.id) || [])
         setUserFavorites(favoriteIds)
+
+        // Fetch flagged models by this user
+        const flagsResponse = await authedFetch(`/api/admin/moderation/flags?userId=${user.id}&contentType=model`)
+        const flagsData = await flagsResponse.json()
+        if (flagsData.success) {
+          const flaggedModelIds = new Set(flagsData.flags?.map((flag: any) => flag.modelId) || [])
+          setModelFlags(flaggedModelIds)
+        }
       } catch (err) {
-        console.error("Failed to fetch user favorites:", err)
-        // Don't set error state for favorites - it's not critical
+        console.error("Failed to fetch user data:", err)
+        // Don't set error state for user data - it's not critical
       }
     }
 
-    fetchUserFavorites()
+    fetchUserData()
   }, [user])
 
   const handleCategoryChange = (category: string, checked: boolean) => {
@@ -304,6 +315,11 @@ export default function MarketplacePage() {
                                   variant="secondary"
                                   showCount={false}
                                 />
+                                {user && modelFlags.has(model.id) && (
+                                  <div className="bg-yellow-500 text-white px-2 py-1 rounded-md text-xs font-medium">
+                                    Flagged
+                                  </div>
+                                )}
                               </div>
                               <div className="absolute bottom-2 left-2 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
                                 <Badge variant="secondary" className="bg-background/80 backdrop-blur">
@@ -358,6 +374,48 @@ export default function MarketplacePage() {
                                   3D
                                 </Badge>
                               </div>
+
+                              {/* Action Buttons */}
+                              <div className="flex gap-2 pt-2">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  className="flex-1 bg-transparent"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    window.location.href = `/marketplace/product/${model.id}`;
+                                  }}
+                                >
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  View
+                                </Button>
+                                {user && user.id !== model.owner_id && (
+                                  <FlagContent
+                                    contentType="model"
+                                    contentId={model.id}
+                                    contentTitle={model.title}
+                                    userId={user.id}
+                                    onFlagged={() => {
+                                      // Refresh flag status after flagging
+                                      setModelFlags(prev => new Set([...prev, model.id]))
+                                    }}
+                                    trigger={
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                        }}
+                                      >
+                                        <Flag className="h-4 w-4" />
+                                      </Button>
+                                    }
+                                  />
+                                )}
+                              </div>
                             </div>
                           </div>
                         ) : (
@@ -401,14 +459,44 @@ export default function MarketplacePage() {
                                     3D
                                   </Badge>
                                 </div>
-                                <div className="flex gap-1">
-                                  {true && (
-                                    <Badge
-                                      variant="outline"
-                                      className="text-xs hover:bg-primary hover:text-primary-foreground transition-colors duration-300"
-                                    >
-                                      3D
-                                    </Badge>
+                                <div className="flex gap-2">
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    className="bg-transparent"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      window.location.href = `/marketplace/product/${model.id}`;
+                                    }}
+                                  >
+                                    <Eye className="h-4 w-4 mr-1" />
+                                    View
+                                  </Button>
+                                  {user && user.id !== model.owner_id && (
+                                    <FlagContent
+                                      contentType="model"
+                                      contentId={model.id}
+                                      contentTitle={model.title}
+                                      userId={user.id}
+                                      onFlagged={() => {
+                                        // Refresh flag status after flagging
+                                        setModelFlags(prev => new Set([...prev, model.id]))
+                                      }}
+                                      trigger={
+                                        <Button 
+                                          variant="outline" 
+                                          size="sm" 
+                                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                          onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                          }}
+                                        >
+                                          <Flag className="h-4 w-4" />
+                                        </Button>
+                                      }
+                                    />
                                   )}
                                 </div>
                               </div>

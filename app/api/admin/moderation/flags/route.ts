@@ -160,11 +160,17 @@ export async function GET(req: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '50');
     const offset = parseInt(searchParams.get('offset') || '0');
     const severity = searchParams.get('severity');
+    const contentId = searchParams.get('contentId');
+    const contentType = searchParams.get('contentType');
+    const userId = searchParams.get('userId');
 
-    console.log("🔍 [DEBUG] Query params:", { status, limit, offset, severity });
+    console.log("🔍 [DEBUG] Query params:", { status, limit, offset, severity, contentId, contentType, userId });
 
-    // Build query for content flags
-    let query = supabaseAdmin
+    // Enterprise-grade approach: Simple queries + application composition
+    console.log("🔍 [DEBUG] Using enterprise-grade query approach");
+
+    // Step 1: Get flags with basic data (fast, indexed query)
+    let flagsQuery = supabaseAdmin
       .from("content_flags")
       .select(`
         id,
@@ -178,8 +184,61 @@ export async function GET(req: NextRequest) {
         resolved_at,
         resolved_by,
         resolution_notes,
-        status,
-        models:content_id (
+        status
+      `)
+      .eq("status", status)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    // Apply filters
+    if (severity) {
+      flagsQuery = flagsQuery.eq("severity", severity);
+    }
+    if (contentId && contentType) {
+      flagsQuery = flagsQuery.eq("content_id", contentId).eq("content_type", contentType);
+    }
+    if (userId) {
+      flagsQuery = flagsQuery.eq("flagged_by", userId);
+    }
+
+    const { data: flags, error: flagsError } = await flagsQuery;
+
+    if (flagsError) {
+      console.log("❌ [DEBUG] Flags query error:", flagsError.message);
+      return NextResponse.json({ error: flagsError.message }, { status: 500 });
+    }
+
+    console.log("✅ [DEBUG] Found flags:", flags?.length || 0);
+
+    // Step 2: Get related data separately (enterprise pattern)
+    const flaggedByIds = [...new Set(flags?.map(f => f.flagged_by) || [])];
+    const resolvedByIds = [...new Set(flags?.map(f => f.resolved_by).filter(Boolean) || [])];
+    const modelIds = flags?.filter(f => f.content_type === 'model').map(f => f.content_id) || [];
+
+    console.log("🔍 [DEBUG] Fetching related data:", { 
+      flaggedByIds: flaggedByIds.length, 
+      resolvedByIds: resolvedByIds.length, 
+      modelIds: modelIds.length 
+    });
+
+    // Step 3: Parallel data fetching (enterprise pattern)
+    const [profilesData, resolvedProfilesData, modelsData] = await Promise.all([
+      // Get flagged by profiles
+      flaggedByIds.length > 0 ? supabaseAdmin
+        .from("profiles")
+        .select("id, display_name, email")
+        .in("id", flaggedByIds) : Promise.resolve({ data: [] }),
+      
+      // Get resolved by profiles
+      resolvedByIds.length > 0 ? supabaseAdmin
+        .from("profiles")
+        .select("id, display_name, email")
+        .in("id", resolvedByIds) : Promise.resolve({ data: [] }),
+      
+      // Get models data
+      modelIds.length > 0 ? supabaseAdmin
+        .from("models")
+        .select(`
           id,
           title,
           description,
@@ -190,37 +249,61 @@ export async function GET(req: NextRequest) {
             display_name,
             email
           )
-        ),
-        profiles:flagged_by (
-          id,
-          display_name,
-          email
-        ),
-        profiles:resolved_by (
-          id,
-          display_name,
-          email
-        )
-      `)
-      .eq("status", status)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+        `)
+        .in("id", modelIds) : Promise.resolve({ data: [] })
+    ]);
 
-    // Filter by severity if specified
-    if (severity) {
-      query = query.eq("severity", severity);
-    }
+    console.log("✅ [DEBUG] Related data fetched:", {
+      profiles: profilesData.data?.length || 0,
+      resolvedProfiles: resolvedProfilesData.data?.length || 0,
+      models: modelsData.data?.length || 0
+    });
 
-    const { data: flags, error: flagsError } = await query;
+    // Step 4: Compose response (application layer)
+    const profilesMap = new Map(profilesData.data?.map(p => [p.id, p]) || []);
+    const resolvedProfilesMap = new Map(resolvedProfilesData.data?.map(p => [p.id, p]) || []);
+    const modelsMap = new Map(modelsData.data?.map(m => [m.id, m]) || []);
 
-    if (flagsError) {
-      console.log("❌ [DEBUG] Flags query error:", flagsError.message);
-      return NextResponse.json({ error: flagsError.message }, { status: 500 });
-    }
+    const formattedFlags = flags?.map(flag => {
+      const model = modelsMap.get(flag.content_id);
+      const flaggedByProfile = profilesMap.get(flag.flagged_by);
+      const resolvedByProfile = resolvedProfilesMap.get(flag.resolved_by);
 
-    console.log("✅ [DEBUG] Found flags:", flags?.length || 0);
+      return {
+        id: flag.id,
+        modelId: flag.content_id,
+        flagType: flag.flag_type,
+        severity: flag.severity,
+        description: flag.description,
+        status: flag.status,
+        createdAt: flag.created_at,
+        resolvedAt: flag.resolved_at,
+        resolutionNotes: flag.resolution_notes,
+        flaggedBy: flaggedByProfile ? {
+          id: flaggedByProfile.id,
+          name: flaggedByProfile.display_name,
+          email: flaggedByProfile.email
+        } : null,
+        resolvedBy: resolvedByProfile ? {
+          id: resolvedByProfile.id,
+          name: resolvedByProfile.display_name,
+          email: resolvedByProfile.email
+        } : null,
+        model: model ? {
+          id: model.id,
+          title: model.title,
+          description: model.description,
+          status: model.status,
+          owner: model.profiles && Array.isArray(model.profiles) && model.profiles.length > 0 ? {
+            id: model.profiles[0].id,
+            name: model.profiles[0].display_name,
+            email: model.profiles[0].email
+          } : null
+        } : null
+      };
+    }) || [];
 
-    // Get total count
+    // Get total count (simple query)
     let countQuery = supabaseAdmin
       .from("content_flags")
       .select("*", { count: 'exact', head: true })
@@ -228,6 +311,12 @@ export async function GET(req: NextRequest) {
 
     if (severity) {
       countQuery = countQuery.eq("severity", severity);
+    }
+    if (contentId && contentType) {
+      countQuery = countQuery.eq("content_id", contentId).eq("content_type", contentType);
+    }
+    if (userId) {
+      countQuery = countQuery.eq("flagged_by", userId);
     }
 
     const { count, error: countError } = await countQuery;
@@ -238,40 +327,6 @@ export async function GET(req: NextRequest) {
     }
 
     console.log("✅ [DEBUG] Total count:", count);
-
-    // Format response
-    const formattedFlags = flags?.map(flag => ({
-      id: flag.id,
-      modelId: flag.content_id,
-      flagType: flag.flag_type,
-      severity: flag.severity,
-      description: flag.description,
-      status: flag.status,
-      createdAt: flag.created_at,
-      resolvedAt: flag.resolved_at,
-      resolutionNotes: flag.resolution_notes,
-      flaggedBy: flag.profiles && Array.isArray(flag.profiles) && flag.profiles.length > 0 ? {
-        id: flag.profiles[0].id,
-        name: flag.profiles[0].display_name,
-        email: flag.profiles[0].email
-      } : null,
-      resolvedBy: flag.resolved_by ? {
-        id: flag.resolved_by,
-        name: 'Unknown',
-        email: 'Unknown'
-      } : null,
-      model: {
-        id: flag.models && Array.isArray(flag.models) && flag.models.length > 0 ? flag.models[0].id : null,
-        title: flag.models && Array.isArray(flag.models) && flag.models.length > 0 ? flag.models[0].title : null,
-        description: flag.models && Array.isArray(flag.models) && flag.models.length > 0 ? flag.models[0].description : null,
-        status: flag.models && Array.isArray(flag.models) && flag.models.length > 0 ? flag.models[0].status : null,
-        owner: {
-          id: flag.models && Array.isArray(flag.models) && flag.models.length > 0 && flag.models[0].profiles && Array.isArray(flag.models[0].profiles) && flag.models[0].profiles.length > 0 ? flag.models[0].profiles[0].id : null,
-          name: flag.models && Array.isArray(flag.models) && flag.models.length > 0 && flag.models[0].profiles && Array.isArray(flag.models[0].profiles) && flag.models[0].profiles.length > 0 ? flag.models[0].profiles[0].display_name : null,
-          email: flag.models && Array.isArray(flag.models) && flag.models.length > 0 && flag.models[0].profiles && Array.isArray(flag.models[0].profiles) && flag.models[0].profiles.length > 0 ? flag.models[0].profiles[0].email : null
-        }
-      }
-    })) || [];
 
     const response = {
       success: true,

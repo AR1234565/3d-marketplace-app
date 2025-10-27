@@ -28,6 +28,7 @@ import {
 import { useAuth } from "@/components/auth-provider"
 import { useState, useRef, useEffect } from "react"
 import { authedFetch } from "@/lib/authedFetch"
+import { NotificationCenter } from "@/components/ui/notification-center"
 
 export function Navigation() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -258,7 +259,7 @@ export function Navigation() {
               </Button>
             )}
 
-            {/* Cart + Avatar */}
+            {/* Cart + Notifications + Avatar */}
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
@@ -271,6 +272,8 @@ export function Navigation() {
                   <ShoppingCart className="h-5 w-5" />
                 </Link>
               </Button>
+
+              {user && <NotificationCenter />}
 
               {user ? (
                 <DropdownMenu>

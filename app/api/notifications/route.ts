@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from "next/server"
+import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { getUserFromRequest } from "@/lib/authServer"
+
+export const runtime = "nodejs"
+
+/**
+ * GET: Get user notifications
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getUserFromRequest(req)
+    if (!user) {
+      return NextResponse.json({ error: "Not signed in" }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(req.url)
+    const limit = parseInt(searchParams.get("limit") || "50")
+    const status = searchParams.get("status") || "all"
+
+    // Build query
+    let query = supabaseAdmin
+      .from("notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+
+    // Filter by status if specified
+    if (status !== "all") {
+      query = query.eq("status", status)
+    }
+
+    const { data: notifications, error } = await query
+
+    if (error) {
+      console.error("Error fetching notifications:", error)
+      return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 })
+    }
+
+    // Get unread count
+    const { count: unreadCount } = await supabaseAdmin
+      .from("notifications")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "unread")
+
+    return NextResponse.json({
+      success: true,
+      notifications: notifications || [],
+      unreadCount: unreadCount || 0,
+      total: notifications?.length || 0,
+    })
+  } catch (e: any) {
+    console.error("Error in notifications API:", e)
+    return NextResponse.json({ error: e.message || "Failed to get notifications" }, { status: 500 })
+  }
+}
+
+/**
+ * POST: Create notification (for moderators)
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getUserFromRequest(req)
+    if (!user) {
+      return NextResponse.json({ error: "Not signed in" }, { status: 401 })
+    }
+
+    // Check if user is moderator
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single()
+
+    if (!profile || !["FOUNDER", "SUPER_ADMIN", "ADMIN", "MODERATOR"].includes(profile.role)) {
+      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
+    }
+
+    const body = await req.json()
+    const { userId, type, title, message, linkUrl, metadata } = body
+
+    if (!userId || !type || !title || !message) {
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+
+    const { data: notification, error } = await supabaseAdmin
+      .from("notifications")
+      .insert({
+        user_id: userId,
+        type,
+        title,
+        message,
+        link_url: linkUrl || null,
+        metadata: metadata || {},
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error("Error creating notification:", error)
+      return NextResponse.json({ error: "Failed to create notification" }, { status: 500 })
+    }
+
+    return NextResponse.json({
+      success: true,
+      notification,
+    })
+  } catch (e: any) {
+    console.error("Error creating notification:", e)
+    return NextResponse.json({ error: e.message || "Failed to create notification" }, { status: 500 })
+  }
+}
+

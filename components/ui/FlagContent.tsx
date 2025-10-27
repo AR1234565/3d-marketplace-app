@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Flag, AlertTriangle } from "lucide-react"
+import { Flag, AlertTriangle, CheckCircle, XCircle, Loader2 } from "lucide-react"
 import { authedFetch } from "@/lib/authedFetch"
 import { toast } from "sonner"
 
@@ -16,6 +16,7 @@ interface FlagContentProps {
   contentTitle?: string
   trigger?: React.ReactNode
   onFlagged?: () => void
+  userId?: string
 }
 
 const FLAG_TYPES = {
@@ -60,17 +61,67 @@ export function FlagContent({
   contentId, 
   contentTitle, 
   trigger,
-  onFlagged 
+  onFlagged,
+  userId 
 }: FlagContentProps) {
   const [open, setOpen] = useState(false)
   const [flagType, setFlagType] = useState("")
   const [severity, setSeverity] = useState("medium")
   const [description, setDescription] = useState("")
   const [submitting, setSubmitting] = useState(false)
+  const [alreadyFlagged, setAlreadyFlagged] = useState(false)
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false)
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
+
+  // Check for existing flags when dialog opens
+  useEffect(() => {
+    if (open && userId) {
+      checkExistingFlags()
+    }
+  }, [open, userId, contentId, contentType])
+
+  const checkExistingFlags = async () => {
+    try {
+      setCheckingDuplicate(true)
+      const response = await authedFetch(`/api/admin/moderation/flags?contentId=${contentId}&contentType=${contentType}&userId=${userId}`)
+      const data = await response.json()
+      
+      if (data.success && data.flags && data.flags.length > 0) {
+        setAlreadyFlagged(true)
+        toast.info("You have already flagged this content")
+      } else {
+        setAlreadyFlagged(false)
+      }
+    } catch (error) {
+      console.error("Error checking existing flags:", error)
+      // Don't show error to user, just allow them to proceed
+    } finally {
+      setCheckingDuplicate(false)
+    }
+  }
+
+  const validateForm = () => {
+    const errors: Record<string, string> = {}
+    
+    if (!flagType) {
+      errors.flagType = "Please select a reason for flagging"
+    }
+    
+    if (description.trim().length > 500) {
+      errors.description = "Description must be less than 500 characters"
+    }
+    
+    setValidationErrors(errors)
+    return Object.keys(errors).length === 0
+  }
 
   const handleSubmit = async () => {
-    if (!flagType) {
-      toast.error("Please select a flag type")
+    if (!validateForm()) {
+      return
+    }
+
+    if (alreadyFlagged) {
+      toast.error("You have already flagged this content")
       return
     }
 
@@ -92,20 +143,37 @@ export function FlagContent({
       const data = await response.json()
       
       if (data.success) {
-        toast.success("Content flagged successfully. Thank you for helping keep our community safe!")
+        toast.success("Content flagged successfully. Thank you for helping keep our community safe!", {
+          description: "Our moderation team will review this content shortly."
+        })
         setOpen(false)
-        setFlagType("")
-        setSeverity("medium")
-        setDescription("")
+        resetForm()
         onFlagged?.()
       } else {
         toast.error(data.error || "Failed to flag content")
       }
     } catch (error: any) {
       console.error("Error flagging content:", error)
-      toast.error("Failed to flag content. Please try again.")
+      toast.error("Failed to flag content. Please try again.", {
+        description: "If the problem persists, please contact support."
+      })
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const resetForm = () => {
+    setFlagType("")
+    setSeverity("medium")
+    setDescription("")
+    setValidationErrors({})
+    setAlreadyFlagged(false)
+  }
+
+  const handleDialogClose = (open: boolean) => {
+    setOpen(open)
+    if (!open) {
+      resetForm()
     }
   }
 
@@ -117,7 +185,7 @@ export function FlagContent({
   )
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleDialogClose}>
       <DialogTrigger asChild>
         {trigger || defaultTrigger}
       </DialogTrigger>
@@ -137,10 +205,31 @@ export function FlagContent({
             </div>
           )}
 
+          {/* Duplicate Flag Warning */}
+          {alreadyFlagged && (
+            <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-yellow-600" />
+              <p className="text-sm text-yellow-800">You have already flagged this content</p>
+            </div>
+          )}
+
+          {/* Loading State */}
+          {checkingDuplicate && (
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-md flex items-center gap-2">
+              <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />
+              <p className="text-sm text-blue-800">Checking for existing flags...</p>
+            </div>
+          )}
+
           <div className="space-y-2">
-            <Label htmlFor="flag-type">Reason for flagging</Label>
-            <Select value={flagType} onValueChange={setFlagType}>
-              <SelectTrigger>
+            <Label htmlFor="flag-type">Reason for flagging *</Label>
+            <Select value={flagType} onValueChange={(value) => {
+              setFlagType(value)
+              if (validationErrors.flagType) {
+                setValidationErrors(prev => ({ ...prev, flagType: "" }))
+              }
+            }}>
+              <SelectTrigger className={validationErrors.flagType ? "border-red-500" : ""}>
                 <SelectValue placeholder="Select a reason..." />
               </SelectTrigger>
               <SelectContent>
@@ -151,10 +240,16 @@ export function FlagContent({
                 ))}
               </SelectContent>
             </Select>
+            {validationErrors.flagType && (
+              <p className="text-sm text-red-500 flex items-center gap-1">
+                <XCircle className="h-3 w-3" />
+                {validationErrors.flagType}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="severity">Severity</Label>
+            <Label htmlFor="severity">Severity Level</Label>
             <Select value={severity} onValueChange={setSeverity}>
               <SelectTrigger>
                 <SelectValue />
@@ -162,7 +257,13 @@ export function FlagContent({
               <SelectContent>
                 {SEVERITY_LEVELS.map((level) => (
                   <SelectItem key={level.value} value={level.value}>
-                    {level.label}
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${
+                        level.value === 'high' ? 'bg-red-500' : 
+                        level.value === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
+                      }`} />
+                      {level.label}
+                    </div>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -175,25 +276,55 @@ export function FlagContent({
               id="description"
               placeholder="Please provide any additional context that might help moderators..."
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value)
+                if (validationErrors.description) {
+                  setValidationErrors(prev => ({ ...prev, description: "" }))
+                }
+              }}
               rows={3}
+              className={validationErrors.description ? "border-red-500" : ""}
             />
+            {validationErrors.description && (
+              <p className="text-sm text-red-500 flex items-center gap-1">
+                <XCircle className="h-3 w-3" />
+                {validationErrors.description}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {description.length}/500 characters
+            </p>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
             <Button 
               variant="outline" 
-              onClick={() => setOpen(false)}
+              onClick={() => handleDialogClose(false)}
               disabled={submitting}
             >
               Cancel
             </Button>
             <Button 
               onClick={handleSubmit}
-              disabled={submitting || !flagType}
+              disabled={submitting || !flagType || alreadyFlagged || checkingDuplicate}
               className="bg-red-600 hover:bg-red-700"
             >
-              {submitting ? "Submitting..." : "Submit Flag"}
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Submitting...
+                </>
+              ) : alreadyFlagged ? (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Already Flagged
+                </>
+              ) : (
+                <>
+                  <Flag className="h-4 w-4 mr-2" />
+                  Submit Flag
+                </>
+              )}
             </Button>
           </div>
         </div>

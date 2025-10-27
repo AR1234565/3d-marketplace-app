@@ -55,6 +55,7 @@ export function EnhancedAdminDashboard() {
   const { user } = useAuth()
   const [models, setModels] = useState<Model[]>([])
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([])
+  const [flagCount, setFlagCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [showInviteModal, setShowInviteModal] = useState(false)
@@ -95,6 +96,18 @@ export function EnhancedAdminDashboard() {
         if (invitationsData.invitations) {
           setPendingInvitations(invitationsData.invitations)
         }
+
+        // Load flag count
+        try {
+          const flagsResponse = await authedFetch("/api/admin/moderation/flags?status=open&limit=1")
+          const flagsData = await flagsResponse.json()
+          if (flagsData.success) {
+            setFlagCount(flagsData.total || 0)
+          }
+        } catch (flagError) {
+          console.error("Error loading flag count:", flagError)
+          setFlagCount(0)
+        }
       } catch (err: any) {
         setError(err.message || "Failed to fetch data")
       } finally {
@@ -117,7 +130,7 @@ export function EnhancedAdminDashboard() {
     { title: "Total Models", value: totalModels, icon: Package, color: "text-blue-500" },
     { title: "Live Models", value: liveModels, icon: CheckCircle, color: "text-green-500" },
     { title: "Total Downloads", value: totalDownloads.toLocaleString(), icon: Download, color: "text-purple-500" },
-    { title: "Pending Invitations", value: pendingInvitations.length, icon: Mail, color: "text-orange-500" },
+    { title: "Content Flags", value: flagCount, icon: Flag, color: "text-red-500" },
   ]
 
   const handleInviteUser = async (email: string, role: string, reason: string) => {

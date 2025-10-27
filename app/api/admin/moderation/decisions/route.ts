@@ -106,7 +106,55 @@ export async function POST(req: NextRequest) {
 
     console.log("✅ [DEBUG] Moderation status updated:", moderationData);
 
-    // 3. If approved, update model status to LIVE (if not already)
+    // 3. Create notification for content creator
+    try {
+      // Get model owner information
+      const { data: modelInfo } = await supabaseAdmin
+        .from("models")
+        .select("id, title, owner_id")
+        .eq("id", moderationData.model_id)
+        .single();
+
+      if (modelInfo && modelInfo.owner_id) {
+        // Determine notification type and title
+        const notificationType = decision === 'approve' ? 'content_approved' : 
+                               decision === 'reject' ? 'content_rejected' : 'moderation_decision';
+        const notificationTitle = decision === 'approve' ? 
+          `✅ Your model "${modelInfo.title}" was approved` :
+          decision === 'reject' ?
+          `❌ Your model "${modelInfo.title}" was rejected` :
+          `📝 Changes requested for "${modelInfo.title}"`;
+
+        const notificationMessage = decision === 'approve' ?
+          "Your model has been reviewed and approved. It's now live on the marketplace!" :
+          decision === 'reject' ?
+          `Reason: ${reason}` :
+          `Reason: ${reason}`;
+
+        // Create notification for creator
+        await supabaseAdmin.from("notifications").insert({
+          user_id: modelInfo.owner_id,
+          type: notificationType,
+          title: notificationTitle,
+          message: notificationMessage,
+          link_url: `/marketplace/product/${modelInfo.id}`,
+          metadata: {
+            modelId: modelInfo.id,
+            modelTitle: modelInfo.title,
+            decision: decision,
+            moderatorId: user.id,
+            reason: reason
+          }
+        });
+
+        console.log("✅ [DEBUG] Notification created for creator");
+      }
+    } catch (notificationError) {
+      console.error("⚠️ [DEBUG] Failed to create notification:", notificationError);
+      // Don't fail the request if notification creation fails
+    }
+
+    // 4. If approved, update model status to LIVE (if not already)
     if (decision === 'approve') {
       const { error: modelError } = await supabaseAdmin
         .from("models")
@@ -121,7 +169,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 4. If rejected, update model status to DRAFT
+    // 5. If rejected, update model status to DRAFT
     if (decision === 'reject') {
       const { error: modelError } = await supabaseAdmin
         .from("models")
