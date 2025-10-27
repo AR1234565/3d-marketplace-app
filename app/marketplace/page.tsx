@@ -78,7 +78,7 @@ export default function MarketplacePage() {
         const flagsResponse = await authedFetch(`/api/admin/moderation/flags?userId=${user.id}&contentType=model`)
         const flagsData = await flagsResponse.json()
         if (flagsData.success) {
-          const flaggedModelIds = new Set(flagsData.flags?.map((flag: any) => flag.modelId) || [])
+          const flaggedModelIds = new Set<string>(flagsData.flags?.map((flag: any) => flag.modelId).filter((id: any): id is string => typeof id === 'string') || [])
           setModelFlags(flaggedModelIds)
         }
       } catch (err) {

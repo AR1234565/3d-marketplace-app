@@ -13,5 +13,5 @@ export async function getUserRole(userId: string) {
     .eq("id", userId)
     .single();
   if (error) return "BUYER";
-  return (data?.role as "BUYER" | "CREATOR" | "SUPER") || "BUYER";
+  return (data?.role as "BUYER" | "CREATOR" | "SUPER" | "MODERATOR" | "ADMIN" | "SUPER_ADMIN" | "FOUNDER") || "BUYER";
 }

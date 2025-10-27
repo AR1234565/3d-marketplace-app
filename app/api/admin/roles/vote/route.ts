@@ -131,6 +131,9 @@ export async function POST(req: NextRequest) {
     let newStatus = 'pending';
     let statusMessage = '';
     
+    // Get all eligible voters for logging purposes
+    let eligibleVoters: any[] | null = null;
+    
     // FOUNDER has ultimate authority - single vote decides everything
     if (callerRole === 'FOUNDER') {
       if (vote === 'approve') {
@@ -144,12 +147,13 @@ export async function POST(req: NextRequest) {
     // For SUPER_ADMIN/ADMIN votes, require UNANIMOUS approval
     else {
       // Get all eligible voters (FOUNDER + all SUPER_ADMINs + all ADMINs)
-      const { data: eligibleVoters, error: votersError } = await supabaseAdmin
+      const { data: eligibleVotersData, error: votersError } = await supabaseAdmin
         .from("profiles")
         .select("id, role")
         .in("role", ['FOUNDER', 'SUPER_ADMIN', 'ADMIN']);
       
-      if (!votersError && eligibleVoters) {
+      if (!votersError && eligibleVotersData) {
+        eligibleVoters = eligibleVotersData;
         const totalEligibleVoters = eligibleVoters.length;
         const totalVotesCast = approveVotes + rejectVotes;
         
