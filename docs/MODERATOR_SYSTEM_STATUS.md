@@ -295,22 +295,58 @@ CREATE POLICY "Moderators can delete flags" ON public.content_flags
 
 ---
 
-### **Phase 3: Community Reporting System** (Medium)
-**Status**: 🔴 Not Started | **Progress**: 0% | **ETA**: 2-3 weeks
+### **Phase 3: Community Page & Reporting System** (Medium-High)
+**Status**: 📝 Planned | **Progress**: 0% | **ETA**: 6-10 weeks
+
+**See Detailed Plan**: [Community Page Development Plan](./COMMUNITY_PAGE_DEVELOPMENT_PLAN.md)
 
 #### **Prerequisites**
-- Phase 1 completion
-- Phase 2 completion
+- Phase 1 completion ✅
+- Phase 2 completion ✅
 
-#### **Planned Tasks**
-- [ ] Report submission interface
-- [ ] Report management system
-- [ ] User notification system
-- [ ] Report resolution workflow
+#### **Phases Breakdown**
+
+**Phase 3A: Core Community Infrastructure** (1-2 weeks)
+- [ ] Thread system (create, edit, delete, search)
+- [ ] Comment and reply system with voting
+- [ ] User profiles and bookmarks
+- [ ] Report submission interface for threads/comments
+- [ ] Database tables: community_threads, thread_comments, thread_votes
+- [ ] APIs for thread operations
+
+**Phase 3B: Blogs & Tutorials** (2-3 weeks)
+- [ ] Blog creation and rich text editor
+- [ ] Tutorial builder with steps
+- [ ] File upload and media embedding
+- [ ] Enhanced reporting for plagiarism/scams
+- [ ] Database tables: community_blogs, tutorials, tutorial_steps
+- [ ] APIs for blogs and tutorials
+
+**Phase 3C: Leaderboards & Gamification** (1-2 weeks)
+- [ ] Multiple leaderboard types
+- [ ] Tournament system
+- [ ] Achievement/badge system
+- [ ] Integrity reporting (cheating detection)
+- [ ] Database tables: leaderboards, tournaments, achievements
+- [ ] APIs for leaderboards and tournaments
+
+**Phase 3D: Advanced Features** (2-3 weeks)
+- [ ] Real-time updates (WebSocket)
+- [ ] Advanced search capabilities
+- [ ] Smart recommendations
+- [ ] Community health analytics
+- [ ] Database tables: notification_subscriptions, report_patterns
+- [ ] APIs for search and recommendations
+
+#### **Key Integration**
+- **Reporting System**: Will be developed alongside community features
+- **Testing**: Each phase tested with real content before moving forward
+- **Scalability**: Designed to handle large community growth
 
 #### **Dependencies**
-- Phase 1 role system
-- Phase 2 moderation system
+- Phase 1 role system ✅
+- Phase 2 moderation system ✅
+- Community page backend (new)
 
 ---
 
@@ -603,6 +639,24 @@ CREATE POLICY "Moderators can delete flags" ON public.content_flags
 
 ---
 
+---
+
+## 🔮 **Future Development**
+
+For details on planned features and roadmap items that require founder approval, see:
+- **Main Roadmap**: `docs/FUTURE_DEVELOPMENT_ROADMAP.md`
+
+### **Currently Documented Future Features:**
+- Bulk Operations UI (Phase 2 completion - requires founder approval)
+- Email Notification Service (requires founder approval)
+- 3D Model Viewer for Moderation (Phase 3 - requires explicit founder approval)
+- AI Content Analysis (Phase 4 - requires founder approval)
+- Mobile App Development (major feature - requires founder approval)
+
+**Note**: All future features in the roadmap require explicit founder approval before development begins.
+
+---
+
 ## 🚨 **Risk Assessment**
 
 ### **Technical Risks**
@@ -778,3 +832,19 @@ CREATE POLICY "Moderators can delete flags" ON public.content_flags
 ---
 
 *This document is updated regularly to reflect current implementation status. Last updated: January 15, 2025 - 18:30 UTC*
+## Status Update
+
+- Moderation system: Phase 1 & 2 complete
+  - Phase 1: Role management — implemented and working
+  - Phase 2: Content moderation and notifications — implemented and working
+
+## Next Phases
+
+- Phase 3: Community page with reporting — future development (requires approval)
+- Phase 4: AI automation — moved to future development; see `docs/AI_INTEGRATION_ROADMAP.md`
+- Phase 5: Advanced admin features — future development (requires approval)
+
+## References
+
+- AI Integration Roadmap: `docs/AI_INTEGRATION_ROADMAP.md`
+- Future Development Roadmap (Section E): `docs/FUTURE_DEVELOPMENT_ROADMAP.md`

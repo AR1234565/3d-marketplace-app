@@ -71,12 +71,12 @@ interface ContentFlag {
     id: string
     name: string
     email: string
-  }
+  } | null
   resolvedBy?: {
     id: string
     name: string
     email: string
-  }
+  } | null
   model: {
     id: string
     title: string
@@ -86,8 +86,8 @@ interface ContentFlag {
       id: string
       name: string
       email: string
-    }
-  }
+    } | null
+  } | null
 }
 
 export function ModerationDashboard() {
@@ -128,6 +128,7 @@ export function ModerationDashboard() {
     if (user) {
       loadModerationData()
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
   const loadModerationData = async () => {
@@ -184,6 +185,20 @@ export function ModerationDashboard() {
     }
   }
 
+  const handleFlagReview = (flag: ContentFlag) => {
+    // TODO: Open flag review modal or navigate to model
+    if (flag.model) {
+      window.location.href = `/marketplace/product/${flag.model.id}`
+    } else {
+      alert(`This flag references a model that has been deleted (ID: ${flag.modelId}). The flag cannot be reviewed as the content no longer exists.`)
+    }
+  }
+
+  const handleFlagInvestigate = (flag: ContentFlag) => {
+    // TODO: Mark flag as 'investigating' and open detailed view
+    alert(`Investigating flag #${flag.id}. This will mark the flag as "in_review" status.`)
+  }
+
   const filteredItems = moderationItems.filter(item => {
     const matchesSearch = item.model.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          item.model.owner.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -192,8 +207,20 @@ export function ModerationDashboard() {
   })
 
   const filteredFlags = contentFlags.filter(flag => {
-    return flag.model.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-           flag.model.owner.name.toLowerCase().includes(searchTerm.toLowerCase())
+    // If search term is empty, show all flags
+    if (!searchTerm.trim()) return true;
+    
+    // If model doesn't exist (deleted), still show the flag but check description
+    if (!flag.model) {
+      return flag.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+             flag.flagType?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+             flag.flaggedBy?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+    }
+    
+    // Otherwise, check model title, owner name, description, etc.
+    return flag.model.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+           flag.model.owner?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+           flag.description?.toLowerCase().includes(searchTerm.toLowerCase())
   })
 
   if (loading) {
@@ -403,37 +430,65 @@ export function ModerationDashboard() {
                     </div>
                   </CardContent>
                 </Card>
-              )
-            })}
+                )
+              })}
           </div>
         </TabsContent>
 
         <TabsContent value="flags" className="space-y-4">
           {/* Content Flags */}
           <div className="space-y-4">
-            {filteredFlags.map((flag) => {
-              const flagInfo = flagTypeConfig[flag.flagType as keyof typeof flagTypeConfig]
-              const severityInfo = priorityConfig[flag.severity as keyof typeof priorityConfig]
-              
-              return (
-                <Card key={flag.id} className="bg-card border-border">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1 space-y-4">
-                        {/* Flag Info */}
-                        <div className="flex items-center gap-3">
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-lg">{flag.model.title}</h3>
-                            <p className="text-sm text-muted-foreground line-clamp-2">
-                              {flag.model.description}
-                            </p>
-                            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                              <span>Creator: {flag.model.owner.name}</span>
-                              <span>Flagged by: {flag.flaggedBy.name}</span>
-                              <span>Created: {new Date(flag.createdAt).toLocaleDateString()}</span>
+            {filteredFlags.length === 0 ? (
+              <div className="text-center py-12">
+                <Flag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <div className="text-lg font-medium mb-2">No content flags found</div>
+                <p className="text-sm text-muted-foreground">
+                  {contentFlags.length > 0 
+                    ? "All flags have been filtered out or resolved"
+                    : "No flags have been submitted yet"}
+                </p>
+              </div>
+            ) : (
+              filteredFlags.map((flag) => {
+                const flagInfo = flagTypeConfig[flag.flagType as keyof typeof flagTypeConfig]
+                const severityInfo = priorityConfig[flag.severity as keyof typeof priorityConfig]
+                
+                return (
+                  <Card key={flag.id} className="bg-card border-border">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1 space-y-4">
+                          {/* Flag Info */}
+                          <div className="flex items-center gap-3">
+                            <div className="flex-1">
+                              {flag.model ? (
+                                <>
+                                  <h3 className="font-semibold text-lg">{flag.model.title}</h3>
+                                  <p className="text-sm text-muted-foreground line-clamp-2">
+                                    {flag.model.description}
+                                  </p>
+                                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                                    <span>Creator: {flag.model.owner?.name || 'Unknown'}</span>
+                                    <span>Flagged by: {flag.flaggedBy?.name || 'Unknown'}</span>
+                                    <span>Created: {new Date(flag.createdAt).toLocaleDateString()}</span>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <h3 className="font-semibold text-lg text-red-500">
+                                    ⚠️ Model Deleted (ID: {flag.modelId})
+                                  </h3>
+                                  <p className="text-sm text-muted-foreground">
+                                    This flag references a model that no longer exists
+                                  </p>
+                                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                                    <span>Flagged by: {flag.flaggedBy?.name || 'Unknown'}</span>
+                                    <span>Created: {new Date(flag.createdAt).toLocaleDateString()}</span>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
-                        </div>
 
                         {/* Flag Details */}
                         <div className="flex items-center gap-2">
@@ -475,12 +530,20 @@ export function ModerationDashboard() {
 
                       {/* Actions */}
                       <div className="flex flex-col gap-2 ml-4">
-                        <Button size="sm" variant="outline">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => handleFlagReview(flag)}
+                        >
                           <Eye className="h-4 w-4 mr-2" />
-                          Review
+                          {flag.model ? 'Review Model' : 'View Details'}
                         </Button>
                         {flag.status === 'open' && (
-                          <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                          <Button 
+                            size="sm" 
+                            className="bg-blue-600 hover:bg-blue-700"
+                            onClick={() => handleFlagInvestigate(flag)}
+                          >
                             <Flag className="h-4 w-4 mr-2" />
                             Investigate
                           </Button>
@@ -489,8 +552,9 @@ export function ModerationDashboard() {
                     </div>
                   </CardContent>
                 </Card>
-              )
-            })}
+                )
+              })
+            )}
           </div>
         </TabsContent>
       </Tabs>

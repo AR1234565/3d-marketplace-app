@@ -37,17 +37,19 @@ export async function POST(req: NextRequest) {
     // Validate content exists based on type
     let contentExists = false;
     let contentTitle = '';
+    let contentOwnerId: string | null = null;
 
     if (contentType === 'model') {
       const { data: model, error: modelError } = await supabaseAdmin
         .from("models")
-        .select("id, title")
+        .select("id, title, owner_id")
         .eq("id", contentId)
         .single();
       
       if (!modelError && model) {
         contentExists = true;
         contentTitle = model.title;
+        contentOwnerId = model.owner_id;
       }
     } else if (contentType === 'comment') {
       const { data: comment, error: commentError } = await supabaseAdmin
@@ -101,6 +103,63 @@ export async function POST(req: NextRequest) {
     }
 
     console.log("✅ [DEBUG] Content flag created:", flagData.id);
+
+    const flagTypeLabels = {
+      'inappropriate_content': 'Inappropriate Content',
+      'copyright_violation': 'Copyright Violation',
+      'spam': 'Spam',
+      'misleading_description': 'Misleading Description',
+      'low_quality': 'Low Quality',
+      'harassment': 'Harassment',
+      'inappropriate_language': 'Inappropriate Language',
+      'fake_review': 'Fake Review',
+      'other': 'Other'
+    };
+
+    // Send notification to the person who flagged (confirmation)
+    try {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: user.id,
+        type: 'flag_confirmation',
+        title: `✅ Flag submitted successfully`,
+        message: `Your flag for "${contentTitle}" (${flagTypeLabels[flagType as keyof typeof flagTypeLabels] || flagType}) has been received. Our moderation team will review it shortly.`,
+        link_url: contentType === 'model' ? `/marketplace/product/${contentId}` : undefined,
+        metadata: {
+          flagId: flagData.id,
+          contentType: contentType,
+          contentId: contentId,
+          contentTitle: contentTitle
+        }
+      });
+      console.log("✅ [DEBUG] Confirmation notification sent to flagger");
+    } catch (confirmationError) {
+      console.error("⚠️ [DEBUG] Failed to send confirmation notification:", confirmationError);
+    }
+
+    // Send notification to content owner if it's a model and not self-flagged
+    if (contentType === 'model' && contentOwnerId && contentOwnerId !== user.id) {
+      try {
+        await supabaseAdmin.from("notifications").insert({
+          user_id: contentOwnerId,
+          type: 'content_flagged',
+          title: `⚠️ Your model "${contentTitle}" has been flagged`,
+          message: `Reason: ${flagTypeLabels[flagType as keyof typeof flagTypeLabels] || flagType}${description ? `\n\n${description}` : ''}`,
+          link_url: `/marketplace/product/${contentId}`,
+          metadata: {
+            flagId: flagData.id,
+            flagType: flagType,
+            severity: severity || 'medium',
+            contentId: contentId,
+            contentTitle: contentTitle
+          }
+        });
+
+        console.log("✅ [DEBUG] Notification sent to model owner:", contentOwnerId);
+      } catch (notificationError) {
+        console.error("⚠️ [DEBUG] Failed to send notification:", notificationError);
+        // Don't fail the flag creation if notification fails
+      }
+    }
 
     return NextResponse.json({
       success: true,
@@ -166,6 +225,26 @@ export async function GET(req: NextRequest) {
 
     console.log("🔍 [DEBUG] Query params:", { status, limit, offset, severity, contentId, contentType, userId });
 
+    // Special case: Check if user has already flagged specific content
+    if (contentId && contentType && userId && !contentId.includes('&')) {
+      console.log("🔍 [DEBUG] Checking for existing flag by user");
+      const { data: existingFlags } = await supabaseAdmin
+        .from("content_flags")
+        .select("id, content_id, content_type, flagged_by, created_at")
+        .eq("content_id", contentId)
+        .eq("content_type", contentType)
+        .eq("flagged_by", userId)
+        .limit(1);
+
+      console.log("✅ [DEBUG] Found existing flags:", existingFlags?.length || 0);
+      
+      return NextResponse.json({
+        success: true,
+        flags: existingFlags || [],
+        duplicateCheck: true
+      });
+    }
+
     // Enterprise-grade approach: Simple queries + application composition
     console.log("🔍 [DEBUG] Using enterprise-grade query approach");
 
@@ -194,10 +273,10 @@ export async function GET(req: NextRequest) {
     if (severity) {
       flagsQuery = flagsQuery.eq("severity", severity);
     }
-    if (contentId && contentType) {
+    if (contentId && contentType && !userId) {
       flagsQuery = flagsQuery.eq("content_id", contentId).eq("content_type", contentType);
     }
-    if (userId) {
+    if (userId && !contentId) {
       flagsQuery = flagsQuery.eq("flagged_by", userId);
     }
 

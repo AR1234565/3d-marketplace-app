@@ -96,6 +96,10 @@ export function NotificationCenter() {
         return "✅"
       case "content_rejected":
         return "❌"
+      case "content_flagged":
+        return "⚠️"
+      case "flag_confirmation":
+        return "✅"
       case "flag_resolved":
         return "🚩"
       case "moderation_decision":
@@ -115,6 +119,10 @@ export function NotificationCenter() {
         return "text-green-600 dark:text-green-400"
       case "content_rejected":
         return "text-red-600 dark:text-red-400"
+      case "content_flagged":
+        return "text-orange-600 dark:text-orange-400"
+      case "flag_confirmation":
+        return "text-green-600 dark:text-green-400"
       case "flag_resolved":
         return "text-blue-600 dark:text-blue-400"
       case "role_change":

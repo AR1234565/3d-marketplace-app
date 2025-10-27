@@ -1,6 +1,8 @@
 # TVS Cube - 3D Marketplace Platform
 ## Complete Technical Documentation
 
+**See Also**: [Future Development Roadmap](./FUTURE_DEVELOPMENT_ROADMAP.md)
+
 ### Table of Contents
 1. [Project Overview](#project-overview)
 2. [Architecture & Tech Stack](#architecture--tech-stack)
@@ -1408,3 +1410,19 @@ For questions or support, refer to the troubleshooting section or contact the de
 **Version**: 2.1.0 (Phase 2 Complete - Notification System Implemented)
 **Maintainer**: Development Team
 **Status**: Production Ready with Notification System
+## Moderation System Complete
+
+Phases 1 & 2 are implemented and working:
+- Phase 1 — Role management
+- Phase 2 — Content moderation and notifications
+
+Subsequent phases remain planned and require approval:
+- Phase 3 — Community page with reporting
+- Phase 4 — AI automation (see AI Integration Plan)
+- Phase 5 — Advanced admin features
+
+## AI Integration Plan
+
+For planned AI features (search/discovery, fraud detection, auto-moderation, content generation, support chatbot, QA, pricing), see:
+- `docs/AI_INTEGRATION_ROADMAP.md`
+- `docs/FUTURE_DEVELOPMENT_ROADMAP.md` (Section E)
