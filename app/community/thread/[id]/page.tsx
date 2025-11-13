@@ -18,7 +18,7 @@ const threadData = {
   content:
     "I'm working on a mobile game and need to create characters with very low polygon counts while maintaining visual appeal. What are the key techniques and workflows you recommend for achieving this balance?",
   author: "GameDev_Pro",
-  authorAvatar: "/reviewer-1.jpg",
+  authorAvatar: "/placeholder-user.jpg",
   authorRole: "Creator",
   category: "Q&A",
   tags: ["modeling", "characters", "low-poly"],
@@ -48,7 +48,7 @@ const replies = [
     content:
       "Great question! I'd add that vertex colors can be incredibly powerful for low-poly work. You can create variation and detail without additional texture memory.",
     author: "MobileDev_Sarah",
-    authorAvatar: "/reviewer-2.jpg",
+    authorAvatar: "/placeholder-user.jpg",
     authorRole: "Creator",
     likes: 8,
     createdAt: "2024-01-25T12:00:00Z",

@@ -9,14 +9,14 @@
 
 ## 📋 **Executive Summary**
 
-This document outlines the complete development plan for the Community section of the 3D Marketplace, including threads, blogs, tutorials, leaderboards, and integrated reporting system. The plan is designed to scale the Phase 3 Reporting System to serve both content moderation and community safety.
+This document outlines the complete development plan for the Community section of the 3D Marketplace, including threads, blogs, tutorials, courses, leaderboards, and an integrated reporting system. The plan is designed to scale the Phase 3 Reporting System to serve both content moderation and community safety.
 
 ---
 
 ## 🎯 **Core Vision**
 
 Transform the Community page from a static UI into a fully functional discussion platform where creators can:
-- Share knowledge through threads and tutorials
+- Share knowledge through threads, tutorials, and courses
 - Build reputation through participation
 - Earn recognition via leaderboards
 - Report issues through integrated moderation system
@@ -43,6 +43,8 @@ Transform the Community page from a static UI into a fully functional discussion
 - Tags: Custom user tags (#modeling, #texturing, #animation)
 - Search by title/content/author/tags
 - Filter by category/status (open/closed/resolved)
+- **Report button** - Users can report inappropriate threads/content
+- **Block integration** - Blocked users cannot interact with your threads
 
 **2. Comment System**
 - Nested replies (unlimited depth)
@@ -60,11 +62,13 @@ Transform the Community page from a static UI into a fully functional discussion
 - Activity timeline
 
 **4. Phase 3 Reporting Integration**
-- Report button on threads, comments, users
-- Categories: Harassment, Spam, Off-Topic, Trolling, Impersonation, Copyright
+- Report button on threads, comments, users, messages, blogs, tutorials
+- Categories: Harassment, Spam, Off-Topic, Trolling, Impersonation, Copyright, Inappropriate Content, Threats
+- **Message Reporting** - Report inappropriate messages in conversations
 - Quick action buttons (Hide, Block User)
 - Pattern detection (multiple reports against same user)
 - Auto-priority assignment
+- **Integrated with messaging reports** - Same system handles all report types
 
 **Deliverables**
 - ✅ Thread CRUD operations
@@ -109,20 +113,37 @@ Transform the Community page from a static UI into a fully functional discussion
 
 **1. Blog System**
 - Markdown editor OR WYSIWYG editor
+- **Video Support**:
+  - Video embeds (YouTube, Vimeo, direct upload)
+  - Video upload to storage (with transcoding/compression)
+  - Video player with controls (play, pause, seek, quality)
+  - Thumbnail generation from video
+  - Video captions/subtitles support
+  - Video duration display
+- Rich text content (text, images, code blocks, quotes)
 - Draft management (save as draft, auto-save)
 - Publication scheduling
 - Featured blog carousel on community homepage
-- Categories: News, Tips, Reviews, Case Studies
-- Social sharing
-- Reading time estimation
+- Categories: News, Tips, Reviews, Case Studies, Video Tutorials
+- Social sharing (with video preview)
+- Reading/watching time estimation
 - View/like/comment tracking
 
 **2. Tutorial System**
 - Step-by-step tutorial creator
-- Step title, description, images, attachments
+- **Video Tutorial Support**:
+  - Video-based tutorials (full video steps)
+  - Hybrid tutorials (mix of video and text steps)
+  - Video upload per step with progress tracking
+  - Video playback controls (speed, quality, playback position)
+  - Video transcript generation (optional AI)
+  - Step completion tracking (must watch video to complete)
+  - Video duration tracking and display
+- Text-based tutorials (step title, description, images, attachments)
+- Rich content per step (text, images, videos, code snippets, attachments)
 - Difficulty levels (Beginner, Intermediate, Advanced)
 - Required tools/skills listing
-- Completion tracking for learners
+- Completion tracking for learners (text read + video watched)
 - Certificate generation
 - Tutorial marketplace integration
 
@@ -134,31 +155,101 @@ Transform the Community page from a static UI into a fully functional discussion
 - Quality assurance workflow
 
 **Deliverables**
-- ✅ Blog creation/editing UI
-- ✅ Tutorial builder interface
-- ✅ File upload system
-- ✅ Media embedding
-- ✅ Completion tracking
+- ✅ Blog creation/editing UI (with video upload/embed)
+- ✅ Video player component for blogs
+- ✅ Tutorial builder interface (text + video steps)
+- ✅ Video upload and transcoding system
+- ✅ Video player with progress tracking for tutorials
+- ✅ File upload system (images, videos, documents)
+- ✅ Media embedding (YouTube, Vimeo, direct videos)
+- ✅ Completion tracking (text + video completion)
 - ✅ Payment integration for premium tutorials
 - ✅ Report system integration
 - ✅ Editorial review workflow
+- ✅ Video thumbnail generation
+- ✅ Video transcription support (optional)
 
 **Database Tables Needed**
-- `community_blogs` - Blog posts
-- `blog_drafts` - Unsaved drafts
-- `tutorials` - Tutorial data
-- `tutorial_steps` - Individual steps
-- `tutorial_completions` - User progress tracking
+- `community_blogs` - Blog posts (with video_url, video_duration, has_video fields)
+- `blog_drafts` - Unsaved drafts (with video metadata)
+- `tutorials` - Tutorial data (tutorial_type: 'text' | 'video' | 'hybrid')
+- `tutorial_steps` - Individual steps (with video_url, video_duration, step_type, transcript)
+- `tutorial_completions` - User progress tracking (with video_watched_seconds, is_complete)
 - `tutorial_certificates` - Completion certificates
-- `media_attachments` - Files/uploads
+- `media_attachments` - Files/uploads (supports video files with metadata)
+- `video_transcriptions` - Video transcript/caption storage (optional)
 
 **APIs Needed**
-- `POST /api/community/blogs` - Create blog
-- `GET /api/community/blogs` - List blogs
-- `POST /api/community/tutorials` - Create tutorial
-- `GET /api/community/tutorials` - List tutorials
+- `POST /api/community/blogs` - Create blog (with video upload)
+- `GET /api/community/blogs` - List blogs (filter by has_video)
+- `POST /api/community/blogs/[id]/video` - Upload/update video for blog
+- `POST /api/community/tutorials` - Create tutorial (with video steps)
+- `GET /api/community/tutorials` - List tutorials (filter by type: text/video/hybrid)
+- `POST /api/community/tutorials/[id]/steps` - Add step (text or video)
+- `POST /api/community/tutorials/[id]/steps/[stepId]/video` - Upload video for step
+- `POST /api/community/tutorials/[id]/progress` - Update progress (including video position)
 - `POST /api/community/tutorials/[id]/complete` - Mark tutorial complete
-- `POST /api/community/upload` - Upload files
+- `POST /api/community/upload/video` - Upload video file (with transcoding)
+- `POST /api/community/upload` - Upload files (images, documents)
+
+---
+
+### Courses (Premium Learning Tracks)
+**Duration**: 2-3 weeks | **Priority**: Medium-High | **Status**: 📝 Planned
+
+#### Objectives
+- Create structured, premium, multi-module learning products that can be purchased and tracked
+- Reuse commerce (orders, license) and messaging (Q&A) systems
+
+#### Key Features
+- Course entity with metadata (title, summary, difficulty, estimated duration, price_cents, thumbnail)
+- Modules and lessons hierarchy (text, video, attachments)
+- **Video Lesson Support**:
+  - Video-based lessons with upload/embed support
+  - Video player with progress tracking (resume from last position)
+  - Video quality selection (720p, 1080p, etc.)
+  - Video playback speed controls
+  - Video transcripts/captions for accessibility
+  - Completion tracking based on video watched percentage
+- Progress tracking per lesson and module; resume where you left off
+- Assessments/quizzes (basic, optional)
+- Completion certificate (PDF) generation
+- Discussion/Q&A per course (reuses threads or per-course comments)
+- Ratings/reviews; fraud/spam reporting integrated
+- Purchasing via existing commerce (orders, order_items, license_granted notifications)
+
+#### Deliverables
+- ✅ Course catalog UI with filters and search
+- ✅ Course detail page with syllabus and purchase CTA
+- ✅ Lesson viewer with progress and attachments
+- ✅ Video player component for course lessons
+- ✅ Video upload and management for course creators
+- ✅ Progress tracking and completion (text + video)
+- ✅ Commerce integration (buy, license, downloadables)
+- ✅ Reporting and moderation hooks
+
+#### Database Tables Needed
+- `courses` (id, title, description, price_cents, currency, difficulty, thumbnail_url, owner_id, status, created_at)
+- `course_modules` (id, course_id, title, order_index)
+- `course_lessons` (id, module_id, title, order_index, lesson_type: 'text' | 'video' | 'hybrid', content_richtext, video_url, video_duration, attachment_refs)
+- `course_progress` (user_id, lesson_id, completed_at, last_position_seconds, video_watched_seconds, completion_percentage)
+- `course_certificates` (id, user_id, course_id, issued_at, certificate_url)
+- Reuse: `orders`, `order_items`, `license_agreements`, `media_attachments`, `video_transcriptions`
+
+#### APIs Needed
+- `GET /api/community/courses` - List courses (filters, pagination)
+- `GET /api/community/courses/[id]` - Course detail + syllabus
+- `POST /api/community/courses` - Create/update (creators/admin)
+- `POST /api/community/courses/[id]/lessons/[lessonId]/video` - Upload video for lesson
+- `GET /api/community/courses/[id]/progress` - Get user progress (including video positions)
+- `POST /api/community/courses/[id]/progress` - Update progress (including video watched time)
+- `POST /api/community/courses/[id]/complete` - Complete course and issue certificate
+- `POST /api/community/courses/[id]/purchase` - Create order (uses commerce)
+
+#### Integration Notes
+- Surface purchased courses in `components/dashboard/user-dashboard.tsx` (existing placeholder) using orders/licensing
+- Notifications: reuse `license_granted`, `download_available` after purchase; add `course_completed` (future)
+- RLS: learners see purchased content; public previews allowed for free lessons
 
 ---
 

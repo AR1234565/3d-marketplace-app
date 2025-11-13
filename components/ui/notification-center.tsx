@@ -92,6 +92,7 @@ export function NotificationCenter() {
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
+      // Moderation
       case "content_approved":
         return "✅"
       case "content_rejected":
@@ -108,6 +109,32 @@ export function NotificationCenter() {
         return "👤"
       case "bulk_operation":
         return "📦"
+      // Commerce
+      case "order_placed":
+        return "📦"
+      case "order_completed":
+        return "✅"
+      case "order_failed":
+        return "❌"
+      case "payment_succeeded":
+        return "💳"
+      case "payment_failed":
+        return "❌"
+      case "cart_item_added":
+        return "🛒"
+      case "license_granted":
+        return "📜"
+      case "download_available":
+        return "⬇️"
+      // Messaging
+      case "new_message":
+        return "💬"
+      case "conversation_started":
+        return "👋"
+      case "message_read":
+        return "👁️"
+      case "mention":
+        return "🔔"
       default:
         return "🔔"
     }
@@ -115,6 +142,7 @@ export function NotificationCenter() {
 
   const getNotificationColor = (type: string) => {
     switch (type) {
+      // Moderation
       case "content_approved":
         return "text-green-600 dark:text-green-400"
       case "content_rejected":
@@ -127,6 +155,34 @@ export function NotificationCenter() {
         return "text-blue-600 dark:text-blue-400"
       case "role_change":
         return "text-purple-600 dark:text-purple-400"
+      case "bulk_operation":
+        return "text-gray-600 dark:text-gray-400"
+      // Commerce
+      case "order_placed":
+        return "text-blue-600 dark:text-blue-400"
+      case "order_completed":
+        return "text-green-600 dark:text-green-400"
+      case "order_failed":
+        return "text-red-600 dark:text-red-400"
+      case "payment_succeeded":
+        return "text-green-600 dark:text-green-400"
+      case "payment_failed":
+        return "text-red-600 dark:text-red-400"
+      case "cart_item_added":
+        return "text-purple-600 dark:text-purple-400"
+      case "license_granted":
+        return "text-indigo-600 dark:text-indigo-400"
+      case "download_available":
+        return "text-teal-600 dark:text-teal-400"
+      // Messaging
+      case "new_message":
+        return "text-blue-600 dark:text-blue-400"
+      case "conversation_started":
+        return "text-cyan-600 dark:text-cyan-400"
+      case "message_read":
+        return "text-gray-600 dark:text-gray-400"
+      case "mention":
+        return "text-orange-600 dark:text-orange-400"
       default:
         return "text-gray-600 dark:text-gray-400"
     }
