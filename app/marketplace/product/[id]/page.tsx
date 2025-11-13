@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User, Edit, Flag } from "lucide-react";
+import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User, Edit, Flag, MessageCircle, ShoppingCart, CreditCard } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
+import { authedFetch } from "@/lib/authedFetch";
 import { Model } from "@/lib/types";
 import { ModelEditModal } from "@/components/model-edit-modal";
 import { ModelReviews } from "@/components/model-reviews";
@@ -34,6 +35,8 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
   const [showShareModal, setShowShareModal] = useState(false);
   const [userFavorited, setUserFavorited] = useState(false);
   const [favoriteCount, setFavoriteCount] = useState(0);
+  const [hasPurchased, setHasPurchased] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
   const { user } = useAuth();
 
   // Fetch user's favorite state for this model
@@ -56,6 +59,33 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     } catch (error) {
       console.error('Failed to fetch favorite state:', error);
       setUserFavorited(false);
+    }
+  };
+
+  // Check if user has purchased this model
+  const checkPurchaseStatus = async (modelId: string) => {
+    if (!user) {
+      setHasPurchased(false);
+      return;
+    }
+
+    try {
+      const response = await authedFetch("/api/orders");
+      if (response.ok) {
+        const data = await response.json();
+        const orders = data.orders || [];
+        
+        // Check if any completed order contains this model
+        const purchased = orders.some((order: any) => 
+          order.status === "completed" &&
+          order.order_items?.some((item: any) => item.model_id === modelId)
+        );
+        
+        setHasPurchased(purchased);
+      }
+    } catch (error) {
+      console.error('Failed to check purchase status:', error);
+      setHasPurchased(false);
     }
   };
 
@@ -87,6 +117,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
           // Fetch user's favorite state
           await fetchUserFavoriteState(params.id);
           
+          // Check if user has purchased this model
+          await checkPurchaseStatus(params.id);
+          
           // Track view
           try {
             await fetch(`/api/models/${params.id}/view`, { method: 'POST' });
@@ -102,7 +135,7 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     };
 
     fetchModel();
-  }, [params.id]);
+  }, [params.id, user]);
 
   const handleDownload = async () => {
     if (!model) return;
@@ -122,10 +155,46 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     }
   };
 
+  const handleAddToCart = async () => {
+    if (!model || !user) {
+      alert("Please sign in to add items to cart");
+      return;
+    }
+
+    setIsAddingToCart(true);
+    try {
+      const response = await authedFetch("/api/cart", {
+        method: "POST",
+        body: JSON.stringify({
+          modelId: model.id,
+          quantity: 1,
+        }),
+      });
+
+      if (response.ok) {
+        // Show success message or update cart count
+        alert("Added to cart!");
+        // Optionally reload cart count in navigation
+        window.dispatchEvent(new Event('cartUpdated'));
+      } else {
+        const data = await response.json();
+        alert(data.error || "Failed to add to cart");
+      }
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      alert("Failed to add to cart. Please try again.");
+    } finally {
+      setIsAddingToCart(false);
+    }
+  };
+
   const isOwner = user && model && user.id === model.owner_id;
   const isPublicModel = model && model.status === 'LIVE';
   const hasFiles = model && model?.files?.length;
-  const canDownload = model && (isOwner || (isPublicModel && hasFiles));
+  const modelPrice = model ? ((model.price_cents || 0) / 100) : 0;
+  const hasPrice = modelPrice > 0;
+  const canDownload = model && (isOwner || hasPurchased || (!hasPrice && isPublicModel && hasFiles));
+  const showPurchaseButtons = !isOwner && hasPrice && !hasPurchased;
 
   // Debug logging for download logic
   console.log('Download logic debug:', {
@@ -339,12 +408,20 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                         )}
                       </AvatarFallback>
                     </Avatar>
-                    <div>
+                    <div className="flex-1">
                       <p className="font-medium">{model.creator?.full_name || 'Creator'}</p>
                       <p className="text-sm text-muted-foreground">
                         Uploaded {model.created_at ? new Date(model.created_at).toLocaleDateString() : 'Unknown'}
                       </p>
                     </div>
+                    {model.creator?.id && (
+                      <Link href={`/messages/new?userId=${model.creator.id}`}>
+                        <Button size="sm">
+                          <MessageCircle className="w-4 h-4 mr-2" />
+                          Message
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -353,7 +430,28 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
               <Card className="bg-card border-border">
                 <CardContent className="p-6">
                   <div className="space-y-4">
-                    {canDownload ? (
+                    {showPurchaseButtons ? (
+                      <>
+                        <Button
+                          onClick={handleAddToCart}
+                          disabled={isAddingToCart}
+                          className="w-full bg-gradient-main text-primary-foreground glow-hover"
+                          size="lg"
+                        >
+                          <ShoppingCart className="h-5 w-5 mr-2" />
+                          {isAddingToCart ? "Adding..." : "Add to Cart"}
+                        </Button>
+                        <Button
+                          onClick={() => window.location.href = '/checkout'}
+                          variant="outline"
+                          className="w-full"
+                          size="lg"
+                        >
+                          <CreditCard className="h-5 w-5 mr-2" />
+                          Buy Now
+                        </Button>
+                      </>
+                    ) : canDownload ? (
                       <Button
                         onClick={handleDownload}
                         disabled={isDownloading}

@@ -23,29 +23,46 @@ export function UserDashboard() {
   const [favoritesLoading, setFavoritesLoading] = useState(false)
   const [error, setError] = useState("")
 
-  // Fetch user's purchased models (for now, we'll show all live models as "available")
+  // Fetch user's purchased models from orders
   useEffect(() => {
-    const fetchModels = async () => {
+    const fetchPurchasedModels = async () => {
       try {
         setLoading(true)
-        const response = await authedFetch("/api/models?scope=live", { cache: "no-store" })
+        const response = await authedFetch("/api/orders", { cache: "no-store" })
         const data = await response.json()
         
         if (data.error) {
           setError(data.error)
         } else {
-          // For now, show all live models as available to purchase
-          setPurchasedModels(data.data || [])
+          // Get all purchased models from completed orders
+          const orders = data.orders || []
+          const purchased: Model[] = []
+          
+          orders.forEach((order: any) => {
+            if (order.status === "completed" && order.order_items) {
+              order.order_items.forEach((item: any) => {
+                if (item.model) {
+                  purchased.push({
+                    ...item.model,
+                    purchased_at: order.created_at,
+                    order_id: order.id
+                  } as Model)
+                }
+              })
+            }
+          })
+          
+          setPurchasedModels(purchased)
         }
       } catch (err: any) {
-        setError(err.message || "Failed to fetch models")
+        setError(err.message || "Failed to fetch purchased models")
       } finally {
         setLoading(false)
       }
     }
 
     if (user) {
-      fetchModels()
+      fetchPurchasedModels()
     }
   }, [user])
 
@@ -74,7 +91,7 @@ export function UserDashboard() {
   const cartItems = [] // No cart system yet
 
   const stats = [
-    { title: "Available Models", value: totalPurchases.toString(), change: "Browse marketplace", icon: Package },
+    { title: "Purchased Models", value: totalPurchases.toString(), change: "My purchases", icon: Package },
     { title: "Total Downloads", value: totalDownloads.toString(), change: "All time", icon: Download },
     { title: "Favorites", value: totalFavorites.toString(), change: "Saved models", icon: Heart },
     { title: "Cart Items", value: cartItems.length.toString(), change: "Shopping cart", icon: ShoppingCart },
@@ -141,7 +158,8 @@ export function UserDashboard() {
         <TabsContent value="purchases" className="space-y-6">
           <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle>Available Models</CardTitle>
+              <CardTitle>My Purchased Models</CardTitle>
+              <CardDescription>Models you've purchased from the marketplace</CardDescription>
             </CardHeader>
             <CardContent>
               {loading ? (
@@ -154,7 +172,11 @@ export function UserDashboard() {
                 </div>
               ) : purchasedModels.length === 0 ? (
                 <div className="text-center py-12">
-                  <div className="text-muted-foreground mb-4">No models available yet</div>
+                  <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <div className="text-muted-foreground mb-4">No purchased models yet</div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Start shopping to see your purchases here
+                  </p>
                   <Button 
                     onClick={() => window.location.href = "/marketplace"}
                     className="bg-gradient-main text-primary-foreground glow-hover"
@@ -176,16 +198,15 @@ export function UserDashboard() {
                           />
                           <div className="absolute top-2 right-2">
                             <Badge variant="default" className="bg-green-500">
-                              Available
+                              Purchased
                             </Badge>
                           </div>
                         </div>
                         <div className="p-4 space-y-3">
                           <div>
                             <h3 className="font-semibold">{model.title}</h3>
-                            <p className="text-sm text-muted-foreground">by Creator</p>
-                            <p className="text-lg font-bold text-primary">
-                              {model.currency} {(model.price || 0).toFixed(2)}
+                            <p className="text-sm text-muted-foreground">
+                              Purchased {model.purchased_at ? formatDate(model.purchased_at) : ''}
                             </p>
                           </div>
                           <div className="flex gap-2">
@@ -216,6 +237,23 @@ export function UserDashboard() {
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Purchased Courses/Tutorials - Placeholder */}
+          <Card className="bg-card border-border">
+            <CardHeader>
+              <CardTitle>My Purchased Courses & Tutorials</CardTitle>
+              <CardDescription>Courses and tutorials you've purchased</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-12">
+                <Download className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <div className="text-muted-foreground mb-4">No purchased courses yet</div>
+                <p className="text-sm text-muted-foreground">
+                  Courses and tutorials will appear here once they're available in the marketplace
+                </p>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

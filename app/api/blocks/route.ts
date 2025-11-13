@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getUserFromRequest } from '@/lib/authServer';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
+
+// GET /api/blocks - Get blocked users
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data: blocks, error } = await supabaseAdmin
+      .from('user_blocks')
+      .select(`
+        id,
+        blocked_id,
+        reason,
+        created_at,
+        blocked_user:blocked_id (
+          id,
+          display_name,
+          avatar_url
+        )
+      `)
+      .eq('blocker_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching blocks:', error);
+      return NextResponse.json({ error: 'Failed to fetch blocks' }, { status: 500 });
+    }
+
+    return NextResponse.json({ blocks: blocks || [] });
+  } catch (error) {
+    console.error('Blocks GET error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// POST /api/blocks - Block a user
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { blockedId, reason } = body;
+
+    if (!blockedId || blockedId === user.id) {
+      return NextResponse.json({ error: 'Invalid user ID' }, { status: 400 });
+    }
+
+    // Check if already blocked
+    const { data: existing } = await supabaseAdmin
+      .from('user_blocks')
+      .select('id')
+      .eq('blocker_id', user.id)
+      .eq('blocked_id', blockedId)
+      .single();
+
+    if (existing) {
+      return NextResponse.json({ error: 'User already blocked' }, { status: 400 });
+    }
+
+    // Block user
+    const { error: insertError } = await supabaseAdmin
+      .from('user_blocks')
+      .insert({
+        blocker_id: user.id,
+        blocked_id: blockedId,
+        reason: reason || null,
+      });
+
+    if (insertError) {
+      console.error('Error blocking user:', insertError);
+      return NextResponse.json({ error: 'Failed to block user' }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, message: 'User blocked' });
+  } catch (error) {
+    console.error('Blocks POST error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+

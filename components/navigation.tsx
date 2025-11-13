@@ -29,12 +29,38 @@ import { useAuth } from "@/components/auth-provider"
 import { useState, useRef, useEffect } from "react"
 import { authedFetch } from "@/lib/authedFetch"
 import { NotificationCenter } from "@/components/ui/notification-center"
+import { CartSidebar } from "@/components/ui/cart-sidebar"
 
 export function Navigation() {
   const [searchQuery, setSearchQuery] = useState("")
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { user, logout, isLoading } = useAuth()
+  const [cartOpen, setCartOpen] = useState(false)
+  const [cartItemCount, setCartItemCount] = useState(0)
+  
+  // Load cart count
+  useEffect(() => {
+    if (user) {
+      loadCartCount()
+    } else {
+      setCartItemCount(0)
+    }
+  }, [user])
+  
+  const loadCartCount = async () => {
+    try {
+      const response = await authedFetch("/api/cart")
+      if (response.ok) {
+        const data = await response.json()
+        const count = data.items?.reduce((sum: number, item: any) => sum + item.quantity, 0) || 0
+        setCartItemCount(count)
+      }
+    } catch (error) {
+      // Cart might be empty, that's okay
+      setCartItemCount(0)
+    }
+  }
   
   // Display name state
   const [displayName, setDisplayName] = useState("")
@@ -261,17 +287,24 @@ export function Navigation() {
 
             {/* Cart + Notifications + Avatar */}
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="glow-hover interactive-scale hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary/30"
-                asChild
-                aria-label="Cart"
-              >
-                <Link href="/cart">
-                  <ShoppingCart className="h-5 w-5" />
-                </Link>
-              </Button>
+              {user && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="glow-hover interactive-scale hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-primary/30 relative"
+                    onClick={() => setCartOpen(true)}
+                    aria-label="Cart"
+                  >
+                    <ShoppingCart className="h-5 w-5" />
+                    {cartItemCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                        {cartItemCount > 9 ? '9+' : cartItemCount}
+                      </span>
+                    )}
+                  </Button>
+                </>
+              )}
 
               {user && <NotificationCenter />}
 
@@ -445,6 +478,12 @@ export function Navigation() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link href="/orders">
+                        <ShoppingCart className="mr-2 h-4 w-4" />
+                        <span>My Orders</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link href="/settings?tab=payments">
                         <CreditCard className="mr-2 h-4 w-4" />
                         <span>Payment Details</span>
@@ -495,6 +534,11 @@ export function Navigation() {
         onChange={handleAvatarUpload}
         className="hidden"
       />
+      
+      {/* Cart Sidebar */}
+      {user && (
+        <CartSidebar open={cartOpen} onOpenChange={setCartOpen} />
+      )}
     </nav>
   )
 }

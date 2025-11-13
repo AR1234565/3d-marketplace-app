@@ -27,10 +27,10 @@ This directory contains all technical documentation for the 3D Marketplace Appli
    - API documentation
    - UI component catalog
 
-3. **[PHASE_2_COMPLETION_SUMMARY.md](./PHASE_2_COMPLETION_SUMMARY.md)**
-   - Phase 2 completion details
-   - Notification system implementation
-   - What was built and when
+3. **[COMMERCE_MESSAGING_STATUS.md](./COMMERCE_MESSAGING_STATUS.md)**
+   - Current status for commerce & messaging
+   - What's complete and what's pending (Stripe)
+   - Links to related docs
 
 ### **Planning & Specifications**
 4. **[MODERATOR_SYSTEM_SPECIFICATIONS.md](./MODERATOR_SYSTEM_SPECIFICATIONS.md)**
@@ -39,41 +39,53 @@ This directory contains all technical documentation for the 3D Marketplace Appli
    - Database schemas
    - API endpoints
 
-5. **[PHASE_2_COMPLETION_PLAN.md](./PHASE_2_COMPLETION_PLAN.md)**
-   - Original Phase 2 planning document
-   - Notification system design
-   - Implementation approach
+5. (Removed) `PHASE_2_COMPLETION_PLAN.md` — historical planning doc deleted
 
-6. **[COMMUNITY_PAGE_DEVELOPMENT_PLAN.md](./COMMUNITY_PAGE_DEVELOPMENT_PLAN.md)** ⭐ NEW
+6. **[COMMERCE_MESSAGING_DEVELOPMENT_PLAN.md](./COMMERCE_MESSAGING_DEVELOPMENT_PLAN.md)**
+   - Commerce & messaging development roadmap
+   - Cart, checkout, payments, orders
+   - User-to-user messaging system
+   - 5-phase implementation plan
+
+7. **[COMMUNITY_PAGE_DEVELOPMENT_PLAN.md](./COMMUNITY_PAGE_DEVELOPMENT_PLAN.md)** ⭐ NEW
    - Phase 3 community page roadmap
    - Threads, blogs, tutorials development
    - Leaderboards and gamification
    - Integrated reporting system plan
 
+7. **[AI_INTEGRATION_ROADMAP.md](./AI_INTEGRATION_ROADMAP.md)** ⭐ NEW
+   - AI integration scenarios across marketplace
+   - Automated moderation tools
+   - Search and discovery enhancement
+   - Content generation features
+   - Customer support automation
+
+### **Database Documentation**
+8. (Removed) `DATABASE_SCHEMA_SNAPSHOT.md` — deleted after snapshot import
+
+9. **[DATABASE_COLLABORATION_GUIDE.md](./DATABASE_COLLABORATION_GUIDE.md)** ⭐ NEW
+   - How to work with AI on database changes
+   - Workflow and best practices
+   - SQL file creation guidelines
+   - Emergency rollback procedures
+
+10. (Removed) `DATABASE_FOLDER_ANALYSIS.md` — one-off analysis, safe to delete
+
 ### **Guides & Training**
-6. **[AI_BEHAVIORAL_TRAINING_GUIDE.md](./AI_BEHAVIORAL_TRAINING_GUIDE.md)**
+10. **[AI_BEHAVIORAL_TRAINING_GUIDE.md](./AI_BEHAVIORAL_TRAINING_GUIDE.md)**
    - AI assistant behavioral guidelines
    - What to do/not do
    - Coding principles
    - Founder authorization requirements
 
-7. **[USER_ROLES_PERMISSIONS_GUIDE.md](./USER_ROLES_PERMISSIONS_GUIDE.md)**
+11. **[USER_ROLES_PERMISSIONS_GUIDE.md](./USER_ROLES_PERMISSIONS_GUIDE.md)**
    - Complete role hierarchy
    - Permission matrix
    - User promotion/demotion rules
    - Examples and use cases
 
 ### **Future Development**
-8. **[FUTURE_DEVELOPMENT_ROADMAP.md](./FUTURE_DEVELOPMENT_ROADMAP.md)**
-   - All planned future features
-   - Features requiring founder approval
-   - Priority matrix
-   - Development estimates
-
-9. **[COMMUNITY_PAGE_DEVELOPMENT_PLAN.md](./COMMUNITY_PAGE_DEVELOPMENT_PLAN.md)** ⭐ NEW
-   - Community page development roadmap
-   - Phase 3A-3D breakdown
-   - Integrated reporting system
+12. (Removed) `FUTURE_DEVELOPMENT_ROADMAP.md` — replaced by specific plans (Community, AI)
 
 ---
 
@@ -83,10 +95,11 @@ This directory contains all technical documentation for the 3D Marketplace Appli
 
 | What You Need | Document |
 |---------------|----------|
-| Current status | `MODERATOR_SYSTEM_STATUS.md` |
+| Current status | `COMMERCE_MESSAGING_STATUS.md` |
 | Technical details | `COMPLETE_TECHNICAL_DOCUMENTATION.md` |
-| Future features | `FUTURE_DEVELOPMENT_ROADMAP.md` |
-| Community roadmap | `COMMUNITY_PAGE_DEVELOPMENT_PLAN.md` ⭐ NEW |
+| Community roadmap | `COMMUNITY_PAGE_DEVELOPMENT_PLAN.md` |
+| AI integration plan | `AI_INTEGRATION_ROADMAP.md` |
+| Database workflow | `DATABASE_COLLABORATION_GUIDE.md` |
 | Role system | `USER_ROLES_PERMISSIONS_GUIDE.md` |
 | AI guidelines | `AI_BEHAVIORAL_TRAINING_GUIDE.md` |
 | Phase 2 details | `PHASE_2_COMPLETION_SUMMARY.md` |
@@ -99,12 +112,14 @@ This directory contains all technical documentation for the 3D Marketplace Appli
 |----------|--------|--------------|
 | MODERATOR_SYSTEM_STATUS.md | ✅ Current | January 16, 2025 |
 | COMPLETE_TECHNICAL_DOCUMENTATION.md | ✅ Current | January 16, 2025 |
-| FUTURE_DEVELOPMENT_ROADMAP.md | ✅ Current | January 16, 2025 |
-| COMMUNITY_PAGE_DEVELOPMENT_PLAN.md | ✅ NEW | January 16, 2025 |
+| COMMERCE_MESSAGING_STATUS.md | ✅ Current | October 30, 2025 |
+| COMMUNITY_PAGE_DEVELOPMENT_PLAN.md | ✅ Current | January 16, 2025 |
+| AI_INTEGRATION_ROADMAP.md | ✅ Current | January 16, 2025 |
+| DATABASE_COLLABORATION_GUIDE.md | ✅ Current | January 16, 2025 |
 | PHASE_2_COMPLETION_SUMMARY.md | ✅ Current | January 16, 2025 |
 | AI_BEHAVIORAL_TRAINING_GUIDE.md | ✅ Current | January 15, 2025 |
 | USER_ROLES_PERMISSIONS_GUIDE.md | ✅ Current | January 15, 2025 |
-| PHASE_2_COMPLETION_PLAN.md | ✅ Current | January 16, 2025 |
+| PHASE_2_COMPLETION_PLAN.md | ❌ Removed | - |
 | MODERATOR_SYSTEM_SPECIFICATIONS.md | ✅ Current | January 16, 2025 |
 
 ---
@@ -128,7 +143,12 @@ This directory contains all technical documentation for the 3D Marketplace Appli
 - See: `FUTURE_DEVELOPMENT_ROADMAP.md` ⭐ NEW
 
 **Database Schema**
-- See: `COMPLETE_TECHNICAL_DOCUMENTATION.md`
+- See: `DATABASE_SCHEMA_SNAPSHOT.md` ⭐ NEW (current snapshot)
+- See: `DATABASE_COLLABORATION_GUIDE.md` ⭐ NEW (workflow guide)
+- See: `COMPLETE_TECHNICAL_DOCUMENTATION.md` (technical details)
+
+**Database Collaboration**
+- See: `DATABASE_COLLABORATION_GUIDE.md` ⭐ NEW
 
 **AI Development Guidelines**
 - See: `AI_BEHAVIORAL_TRAINING_GUIDE.md`
@@ -147,7 +167,7 @@ Documents are maintained by the development team and updated regularly:
 
 ## 🔗 **Related Resources**
 
-- **Database SQL Scripts**: `../db/sql/`
+- **Database SQL Scripts**: `../db/sql/` (do not delete; migrations)
 - **API Routes**: `../app/api/`
 - **Components**: `../components/`
 - **Development**: `../docs/DEVELOPMENT.md`
