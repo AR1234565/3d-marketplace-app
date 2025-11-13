@@ -71,6 +71,9 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       supabaseAdmin.from('comment_likes').select('*', { count: 'exact', head: true }).eq('model_id', id).eq('reaction_type', 'favorite')
     ]);
 
+    // Use optimized URL for viewer if available, otherwise use original
+    const viewer_signed_url = optimized_signed_url || original_signed_url;
+
     return NextResponse.json({
       id: data.id,
       title: data.title,
@@ -87,6 +90,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       thumbnail_signed_url,
       original_signed_url,
       optimized_signed_url,
+      viewer_signed_url, // Add viewer URL for 3D model viewing
       creator,
       files: files.map((f: any) => ({
         id: f.id || Math.random().toString(),

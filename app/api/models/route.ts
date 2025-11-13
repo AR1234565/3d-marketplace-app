@@ -17,28 +17,61 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const scope = url.searchParams.get('scope') ?? 'live';
+    const page = parseInt(url.searchParams.get('page') || '1');
+    const limit = parseInt(url.searchParams.get('limit') || '12');
+    const offset = (page - 1) * limit;
 
     const select = `
       id, title, description, price_cents, status, owner_id, created_at,
       model_files:model_files!left(storage_path, file_type)
     `;
 
-    let q = supabaseAdmin.from('models').select(select).order('created_at', { ascending: false }).limit(50);
-
-    if (scope === 'live') q = q.eq('status', 'LIVE');
+    // Build base query for counting
+    let countQuery = supabaseAdmin.from('models').select('*', { count: 'exact', head: true });
+    if (scope === 'live') countQuery = countQuery.eq('status', 'LIVE');
     else if (scope === 'mine') {
+      const user = await getUserFromRequest(req);
+      if (!user) {
+        return NextResponse.json({ data: [], total: 0, page: 1, limit, totalPages: 0 }, { status: 200 });
+      }
+      countQuery = countQuery.eq('owner_id', user.id);
+    }
+
+    // Get total count
+    const { count, error: countError } = await countQuery;
+    if (countError) {
+      console.error('GET /api/models count error:', countError);
+    }
+
+    // Build query for data - IMPORTANT: Filter BEFORE applying range/pagination
+    let q = supabaseAdmin.from('models').select(select);
+
+    if (scope === 'live') {
+      q = q.eq('status', 'LIVE');
+    } else if (scope === 'mine') {
       // Get the authenticated user and filter by their models
       const user = await getUserFromRequest(req);
       if (!user) {
-        return NextResponse.json({ data: [] }, { status: 200 });
+        return NextResponse.json({ data: [], total: 0, page: 1, limit, totalPages: 0 }, { status: 200 });
       }
       q = q.eq('owner_id', user.id);
     }
 
+    // Apply ordering and pagination AFTER filtering
+    q = q.order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+
     const { data, error } = await q;
     if (error) {
       console.error('GET /api/models query error:', error);
-      return NextResponse.json({ data: [] }, { status: 200 });
+      const total = count || 0;
+      const totalPages = Math.ceil(total / limit);
+      return NextResponse.json({ 
+        data: [], 
+        total, 
+        page, 
+        limit, 
+        totalPages 
+      }, { status: 200 });
     }
 
     const items = Array.isArray(data) ? data : [];
@@ -61,10 +94,25 @@ export async function GET(req: Request) {
       };
     }));
 
-    return NextResponse.json({ data: result }, { status: 200 });
+    const total = count || 0;
+    const totalPages = Math.ceil(total / limit);
+
+    return NextResponse.json({ 
+      data: result, 
+      total, 
+      page, 
+      limit, 
+      totalPages 
+    }, { status: 200 });
   } catch (e: any) {
     console.error('GET /api/models exception:', e?.message || e);
-    return NextResponse.json({ data: [] }, { status: 200 });
+    return NextResponse.json({ 
+      data: [], 
+      total: 0, 
+      page: 1, 
+      limit: 12, 
+      totalPages: 0 
+    }, { status: 200 });
   }
 }
 

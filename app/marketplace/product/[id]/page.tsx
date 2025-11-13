@@ -202,17 +202,19 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
               <Card className="bg-card border-border glow-primary">
                 <CardContent className="p-0">
                   <div className="aspect-square relative overflow-hidden rounded-t-lg">
-                    {is3DModel ? (
-                      /* 3D Viewer for GLB/GLTF */
+                    {is3DModel && model.viewer_signed_url ? (
+                      /* 3D Viewer for GLB/GLTF - Only show if we have a valid viewer URL */
                       <div className="w-full h-full bg-muted/10 flex items-center justify-center">
                         <iframe
-                          src={`https://gltf-viewer.donmccurdy.com/#model=${encodeURIComponent(model.viewer_signed_url || '')}`}
+                          key={model.viewer_signed_url}
+                          src={`https://gltf-viewer.donmccurdy.com/#model=${encodeURIComponent(model.viewer_signed_url)}`}
                           className="w-full h-full border-0"
                           title={`3D Viewer for ${model.title}`}
+                          allow="fullscreen"
                         />
                       </div>
                     ) : (
-                      /* Image Preview */
+                      /* Image Preview - Fallback for non-3D models or when viewer URL is not available */
                       <img
                         src={model.thumbnail_signed_url || "/placeholder.svg"}
                         alt={model.title}

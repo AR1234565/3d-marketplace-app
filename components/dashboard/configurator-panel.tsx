@@ -4,18 +4,28 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
-import { X, Upload, Palette, Settings, Download, Share2 } from "lucide-react"
+import { X, Palette, Download, Share2 } from "lucide-react"
 import { useState } from "react"
+import { Model } from "@/lib/types"
 
 interface ConfiguratorPanelProps {
   onClose: () => void
+  model: Model
 }
 
-export function ConfiguratorPanel({ onClose }: ConfiguratorPanelProps) {
+export function ConfiguratorPanel({ onClose, model }: ConfiguratorPanelProps) {
   const [selectedMaterial, setSelectedMaterial] = useState("metal")
   const [roughness, setRoughness] = useState([0.5])
   const [metallic, setMetallic] = useState([0.8])
   const [emission, setEmission] = useState([0.0])
+  
+  // Check if model is a 3D model (has viewer URL or glb/gltf files)
+  const is3DModel = Boolean(model?.viewer_signed_url) || Boolean(
+    model?.files?.some(f => 
+      ['glb','gltf'].includes((f.format ?? '').toLowerCase()) && 
+      ['original','optimized'].includes(f.file_type)
+    )
+  )
 
   const materials = [
     { id: "metal", name: "Metal", color: "#8C8C8C" },
@@ -53,22 +63,35 @@ export function ConfiguratorPanel({ onClose }: ConfiguratorPanelProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* 3D Viewer */}
           <div className="space-y-4">
-            <div className="aspect-square bg-gradient-to-br from-muted to-background rounded-lg border border-border flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="h-24 w-24 mx-auto bg-gradient-main rounded-full flex items-center justify-center animate-pulse">
-                  <Settings className="h-12 w-12 text-primary-foreground" />
+            <div className="aspect-square bg-gradient-to-br from-muted to-background rounded-lg border border-border overflow-hidden">
+              {is3DModel && model.viewer_signed_url ? (
+                /* 3D Viewer for GLB/GLTF */
+                <div className="w-full h-full bg-muted/10 flex items-center justify-center">
+                  <iframe
+                    src={`https://gltf-viewer.donmccurdy.com/#model=${encodeURIComponent(model.viewer_signed_url)}`}
+                    className="w-full h-full border-0"
+                    title={`3D Viewer for ${model.title || 'Model'}`}
+                  />
                 </div>
-                <p className="text-muted-foreground">3D Model Preview</p>
-                <p className="text-sm text-muted-foreground">Real-time material updates</p>
-              </div>
+              ) : (
+                /* Image Preview for non-3D models */
+                <div className="w-full h-full flex items-center justify-center">
+                  <img
+                    src={model.thumbnail_signed_url || "/placeholder.svg"}
+                    alt={model.title || "Model"}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      if (e.currentTarget.src !== "/placeholder.svg") {
+                        e.currentTarget.src = "/placeholder.svg";
+                      }
+                    }}
+                  />
+                </div>
+              )}
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="flex-1 bg-transparent">
-                <Upload className="h-4 w-4 mr-2" />
-                Load Model
-              </Button>
-              <Button variant="outline" size="sm" className="bg-transparent">
-                Reset
+              <Button variant="outline" size="sm" className="flex-1 bg-transparent" onClick={onClose}>
+                Close
               </Button>
             </div>
           </div>
@@ -143,17 +166,6 @@ export function ConfiguratorPanel({ onClose }: ConfiguratorPanelProps) {
               </div>
             </div>
 
-            {/* Decal Upload */}
-            <div className="space-y-3">
-              <Label>Custom Decals</Label>
-              <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
-                <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground mb-2">Upload custom textures</p>
-                <Button variant="outline" size="sm" className="bg-transparent">
-                  Choose File
-                </Button>
-              </div>
-            </div>
 
             {/* Actions */}
             <div className="flex gap-2 pt-4 border-t border-border">

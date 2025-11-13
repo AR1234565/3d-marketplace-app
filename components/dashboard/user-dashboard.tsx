@@ -16,6 +16,7 @@ import { fetchJSON, formatPrice, formatDate } from "@/lib/apiUtils"
 export function UserDashboard() {
   const { user } = useAuth()
   const [showConfigurator, setShowConfigurator] = useState(false)
+  const [selectedModel, setSelectedModel] = useState<Model | null>(null)
   const [purchasedModels, setPurchasedModels] = useState<Model[]>([])
   const [favoriteModels, setFavoriteModels] = useState<ModelCard[]>([])
   const [loading, setLoading] = useState(true)
@@ -106,13 +107,6 @@ export function UserDashboard() {
 
       {/* Quick Actions */}
       <div className="flex flex-col sm:flex-row gap-4">
-        <Button
-          onClick={() => setShowConfigurator(!showConfigurator)}
-          className="bg-gradient-main text-primary-foreground glow-hover"
-        >
-          <Palette className="h-4 w-4 mr-2" />
-          Open Configurator
-        </Button>
         <Button 
           variant="outline" 
           className="bg-transparent border-border"
@@ -124,7 +118,15 @@ export function UserDashboard() {
       </div>
 
       {/* Configurator Panel */}
-      {showConfigurator && <ConfiguratorPanel onClose={() => setShowConfigurator(false)} />}
+      {showConfigurator && selectedModel && (
+        <ConfiguratorPanel 
+          onClose={() => {
+            setShowConfigurator(false)
+            setSelectedModel(null)
+          }} 
+          model={selectedModel}
+        />
+      )}
 
       {/* User Content */}
       <Tabs defaultValue="purchases" className="w-full">
@@ -191,18 +193,21 @@ export function UserDashboard() {
                               variant="default"
                               size="sm"
                               className="flex-1 bg-gradient-main"
-                              onClick={() => window.location.href = `/api/download/${model.id}`}
+                              onClick={() => {
+                                setSelectedModel(model)
+                                setShowConfigurator(true)
+                              }}
                             >
-                              <Download className="h-4 w-4 mr-1" />
-                              Download
+                              <Eye className="h-4 w-4 mr-1" />
+                              View in Configurator
                             </Button>
                             <Button 
                               variant="outline" 
                               size="sm" 
                               className="bg-transparent"
-                              onClick={() => window.location.href = `/marketplace/product/${model.id}`}
+                              onClick={() => window.location.href = `/api/download/${model.id}`}
                             >
-                              <Eye className="h-4 w-4" />
+                              <Download className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
