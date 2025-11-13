@@ -1,0 +1,244 @@
+schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check
+public,admin_logs,SUPER_ADMIN+ can view admin logs,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['SUPER_ADMIN'::text, 'FOUNDER'::text])))))",null
+public,admin_roles,Anyone can read admin roles,PERMISSIVE,{public},SELECT,true,null
+public,bulk_operations,Moderators can create bulk operations,PERMISSIVE,{public},INSERT,null,"((EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text]))))) AND (auth.uid() = moderator_id))"
+public,bulk_operations,Moderators can view bulk operations,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,cart_items,Users can delete their own cart items,PERMISSIVE,{public},DELETE,"(EXISTS ( SELECT 1
+   FROM carts
+  WHERE ((carts.id = cart_items.cart_id) AND (carts.user_id = auth.uid()))))",null
+public,cart_items,Users can view their own cart items,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM carts
+  WHERE ((carts.id = cart_items.cart_id) AND (carts.user_id = auth.uid()))))",null
+public,cart_items,Users can insert their own cart items,PERMISSIVE,{public},INSERT,null,"(EXISTS ( SELECT 1
+   FROM carts
+  WHERE ((carts.id = cart_items.cart_id) AND (carts.user_id = auth.uid()))))"
+public,cart_items,Users can update their own cart items,PERMISSIVE,{public},UPDATE,"(EXISTS ( SELECT 1
+   FROM carts
+  WHERE ((carts.id = cart_items.cart_id) AND (carts.user_id = auth.uid()))))","(EXISTS ( SELECT 1
+   FROM carts
+  WHERE ((carts.id = cart_items.cart_id) AND (carts.user_id = auth.uid()))))"
+public,carts,Users can insert their own cart,PERMISSIVE,{public},INSERT,null,(auth.uid() = user_id)
+public,carts,Users can delete their own cart,PERMISSIVE,{public},DELETE,(auth.uid() = user_id),null
+public,carts,Users can update their own cart,PERMISSIVE,{public},UPDATE,(auth.uid() = user_id),(auth.uid() = user_id)
+public,carts,Users can view their own cart,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,comment_likes,delete like,PERMISSIVE,{authenticated},DELETE,(user_id = auth.uid()),null
+public,comment_likes,Users can like threads,PERMISSIVE,{authenticated},INSERT,null,((user_id = auth.uid()) AND ((thread_id IS NOT NULL) OR (thread_comment_id IS NOT NULL)))
+public,comment_likes,read likes,PERMISSIVE,"{anon,authenticated}",SELECT,true,null
+public,comment_likes,insert like,PERMISSIVE,{authenticated},INSERT,null,(user_id = auth.uid())
+public,comment_likes,Public can read thread likes,PERMISSIVE,{public},SELECT,((thread_id IS NOT NULL) OR (thread_comment_id IS NOT NULL)),null
+public,comment_likes,Users can unlike threads,PERMISSIVE,{public},DELETE,((user_id = auth.uid()) AND ((thread_id IS NOT NULL) OR (thread_comment_id IS NOT NULL))),null
+public,comment_likes,likes owner manage,PERMISSIVE,{authenticated},ALL,(auth.uid() = user_id),(auth.uid() = user_id)
+public,community_threads,Users can update their own threads,PERMISSIVE,{public},UPDATE,(author_id = auth.uid()),(author_id = auth.uid())
+public,community_threads,Authenticated users can create threads,PERMISSIVE,{authenticated},INSERT,null,(author_id = auth.uid())
+public,community_threads,Users can delete their own threads,PERMISSIVE,{public},DELETE,(author_id = auth.uid()),null
+public,community_threads,Moderators can manage all threads,PERMISSIVE,{public},ALL,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,community_threads,Public can read open threads,PERMISSIVE,{public},SELECT,((status = 'open'::text) OR (author_id = auth.uid())),null
+public,content_flags,Moderators can view all flags,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,content_flags,Users can create content flags,PERMISSIVE,{public},INSERT,null,(auth.uid() = flagged_by)
+public,content_flags,Moderators can delete flags,PERMISSIVE,{public},DELETE,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,content_flags,Users can view their own flags,PERMISSIVE,{public},SELECT,(auth.uid() = flagged_by),null
+public,content_flags,Moderators can update flags,PERMISSIVE,{public},UPDATE,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,content_moderation,MODERATOR+ can view moderation queue,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['MODERATOR'::text, 'ADMIN'::text, 'SUPER_ADMIN'::text, 'FOUNDER'::text])))))",null
+public,content_moderation,Users can view their own model moderation,PERMISSIVE,{public},SELECT,"((content_type = 'model'::text) AND (EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = content_moderation.content_id) AND (models.owner_id = auth.uid())))))",null
+public,content_moderation,Moderators can view all content moderation,PERMISSIVE,{public},ALL,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,conversation_participants,Users can add participants to their conversations,PERMISSIVE,{public},INSERT,null,"(EXISTS ( SELECT 1
+   FROM conversations
+  WHERE ((conversations.id = conversation_participants.conversation_id) AND ((conversations.user1_id = auth.uid()) OR (conversations.user2_id = auth.uid())))))"
+public,conversation_participants,Users can view participants in their conversations,PERMISSIVE,{public},SELECT,"((auth.uid() = user_id) OR (EXISTS ( SELECT 1
+   FROM conversations
+  WHERE ((conversations.id = conversation_participants.conversation_id) AND ((conversations.user1_id = auth.uid()) OR (conversations.user2_id = auth.uid()))))))",null
+public,conversations,Users can view their own conversations,PERMISSIVE,{public},SELECT,"((auth.uid() = user1_id) OR (auth.uid() = user2_id) OR (EXISTS ( SELECT 1
+   FROM conversation_participants
+  WHERE ((conversation_participants.conversation_id = conversations.id) AND (conversation_participants.user_id = auth.uid()) AND (conversation_participants.is_active = true)))))",null
+public,conversations,Users can create conversations,PERMISSIVE,{public},INSERT,null,((auth.uid() = user1_id) OR (auth.uid() = user2_id))
+public,conversations,Users can update their own conversations,PERMISSIVE,{public},UPDATE,"((auth.uid() = user1_id) OR (auth.uid() = user2_id) OR (EXISTS ( SELECT 1
+   FROM conversation_participants
+  WHERE ((conversation_participants.conversation_id = conversations.id) AND (conversation_participants.user_id = auth.uid()) AND (conversation_participants.is_active = true)))))",null
+public,email_preferences,Users can insert their own email preferences,PERMISSIVE,{public},INSERT,null,(auth.uid() = user_id)
+public,email_preferences,Users can update their own email preferences,PERMISSIVE,{public},UPDATE,(auth.uid() = user_id),null
+public,email_preferences,Users can view their own email preferences,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,license_agreements,Users can view their own licenses,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,message_reports,Users can submit reports,PERMISSIVE,{public},INSERT,null,(auth.uid() = reporter_id)
+public,message_reports,Moderators can manage message reports,PERMISSIVE,{public},UPDATE,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,message_reports,Moderators can view all message reports,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,message_reports,Users can view their own reports,PERMISSIVE,{public},SELECT,((auth.uid() = reporter_id) OR (auth.uid() = assigned_to)),null
+public,messages,Users can delete their own messages,PERMISSIVE,{public},DELETE,(auth.uid() = sender_id),null
+public,messages,Users can send messages,PERMISSIVE,{public},INSERT,null,(auth.uid() = sender_id)
+public,messages,Users can update their own messages,PERMISSIVE,{public},UPDATE,(auth.uid() = sender_id),(auth.uid() = sender_id)
+public,messages,Users can view messages in their conversations,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM conversations
+  WHERE ((conversations.id = messages.conversation_id) AND ((conversations.user1_id = auth.uid()) OR (conversations.user2_id = auth.uid()) OR (EXISTS ( SELECT 1
+           FROM conversation_participants
+          WHERE ((conversation_participants.conversation_id = conversations.id) AND (conversation_participants.user_id = auth.uid()) AND (conversation_participants.is_active = true))))))))",null
+public,model_comments,Authenticated users can create comments,PERMISSIVE,{authenticated},INSERT,null,(auth.uid() = user_id)
+public,model_comments,Public can read live model comments,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_comments.model_id) AND (models.status = 'LIVE'::text))))",null
+public,model_comments,Authenticated users can insert comments,PERMISSIVE,{public},INSERT,null,(auth.uid() = user_id)
+public,model_comments,Users can update their own comments,PERMISSIVE,{public},UPDATE,(auth.uid() = user_id),null
+public,model_comments,Users can delete their own comments,PERMISSIVE,{public},DELETE,(auth.uid() = user_id),null
+public,model_comments,insert own comment,PERMISSIVE,{authenticated},INSERT,null,"((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_comments.model_id) AND (m.status = 'LIVE'::text)))))"
+public,model_comments,read comments,PERMISSIVE,"{anon,authenticated}",SELECT,"(EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_comments.model_id) AND ((m.status = 'LIVE'::text) OR (m.owner_id = auth.uid())))))",null
+public,model_comments,delete own or owner,PERMISSIVE,{authenticated},DELETE,"((user_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_comments.model_id) AND (m.owner_id = auth.uid())))))",null
+public,model_comments,update own or owner,PERMISSIVE,{authenticated},UPDATE,"((user_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_comments.model_id) AND (m.owner_id = auth.uid())))))","((user_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_comments.model_id) AND (m.owner_id = auth.uid())))))"
+public,model_comments,Anyone can view comments on public models,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_comments.model_id) AND (models.status = 'LIVE'::text))))",null
+public,model_downloads,model_downloads_select_public_models,PERMISSIVE,"{anon,authenticated}",SELECT,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_downloads.model_id) AND (models.status = 'LIVE'::text))))",null
+public,model_downloads,System can insert download records,PERMISSIVE,{authenticated},INSERT,null,true
+public,model_downloads,Anyone can view download stats for public models,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_downloads.model_id) AND (models.status = 'LIVE'::text))))",null
+public,model_downloads,model_downloads_insert_authenticated,PERMISSIVE,{authenticated},INSERT,null,true
+public,model_downloads,model_downloads_select_own_history,PERMISSIVE,{authenticated},SELECT,(auth.uid() = user_id),null
+public,model_files,Owner can read model_files,PERMISSIVE,{authenticated},SELECT,"(EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_files.model_id) AND (m.owner_id = auth.uid()))))",null
+public,model_files,Owner can write model_files,PERMISSIVE,{authenticated},ALL,"(EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_files.model_id) AND (m.owner_id = auth.uid()))))","(EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_files.model_id) AND (m.owner_id = auth.uid()))))"
+public,model_files,Public can read LIVE model_files,PERMISSIVE,"{anon,authenticated}",SELECT,"(EXISTS ( SELECT 1
+   FROM models m
+  WHERE ((m.id = model_files.model_id) AND (m.status = 'LIVE'::text))))",null
+public,model_tags,model_tags_insert_owner,PERMISSIVE,{authenticated},INSERT,null,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_tags.model_id) AND (models.owner_id = auth.uid()))))"
+public,model_tags,model_tags_select_public_models,PERMISSIVE,"{anon,authenticated}",SELECT,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_tags.model_id) AND (models.status = 'LIVE'::text))))",null
+public,model_tags,model_tags_update_owner,PERMISSIVE,{authenticated},UPDATE,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_tags.model_id) AND (models.owner_id = auth.uid()))))","(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_tags.model_id) AND (models.owner_id = auth.uid()))))"
+public,model_tags,model_tags_delete_owner,PERMISSIVE,{authenticated},DELETE,"(EXISTS ( SELECT 1
+   FROM models
+  WHERE ((models.id = model_tags.model_id) AND (models.owner_id = auth.uid()))))",null
+public,model_views,insert views authed,PERMISSIVE,{authenticated},INSERT,null,true
+public,model_views,insert views anon,PERMISSIVE,{anon},INSERT,null,(auth.uid() IS NULL)
+public,model_views,read views,PERMISSIVE,{authenticated},SELECT,true,null
+public,models,Authenticated can insert models,PERMISSIVE,{authenticated},INSERT,null,(owner_id = auth.uid())
+public,models,owner update own,PERMISSIVE,{public},UPDATE,(auth.uid() = owner_id),(auth.uid() = owner_id)
+public,models,owner read own,PERMISSIVE,{public},SELECT,(auth.uid() = owner_id),null
+public,models,Public can read LIVE models,PERMISSIVE,"{anon,authenticated}",SELECT,(status = 'LIVE'::text),null
+public,models,public read LIVE,PERMISSIVE,{public},SELECT,(status = 'LIVE'::text),null
+public,models,Owner can read models,PERMISSIVE,{authenticated},SELECT,(owner_id = auth.uid()),null
+public,models,Owner can update models,PERMISSIVE,{authenticated},UPDATE,(owner_id = auth.uid()),(owner_id = auth.uid())
+public,moderation_decisions,Moderators can manage moderation decisions,PERMISSIVE,{public},ALL,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,notifications,Users can view their own notifications,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,notifications,Moderators can create notifications,PERMISSIVE,{public},INSERT,null,"((auth.uid() = user_id) OR (EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text]))))))"
+public,notifications,Users can delete their own notifications,PERMISSIVE,{public},DELETE,(auth.uid() = user_id),null
+public,notifications,Users can update their own notifications,PERMISSIVE,{public},UPDATE,(auth.uid() = user_id),null
+storage,objects,Creators can update their own files,PERMISSIVE,{authenticated},UPDATE,"((bucket_id = 'models'::text) AND ((split_part(name, '/'::text, 1))::uuid = auth.uid()))",null
+storage,objects,Creators can delete their own files,PERMISSIVE,{authenticated},DELETE,"((bucket_id = 'models'::text) AND ((split_part(name, '/'::text, 1))::uuid = auth.uid()))",null
+storage,objects,Creators can upload their own files,PERMISSIVE,{authenticated},INSERT,null,"((bucket_id = 'models'::text) AND ((split_part(name, '/'::text, 1))::uuid = auth.uid()))"
+public,order_items,Users can view items from their orders,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM orders
+  WHERE ((orders.id = order_items.order_id) AND (orders.user_id = auth.uid()))))",null
+public,order_items,System can create order items,PERMISSIVE,{public},INSERT,null,"(EXISTS ( SELECT 1
+   FROM orders
+  WHERE ((orders.id = order_items.order_id) AND (orders.user_id = auth.uid()))))"
+public,orders,Users can view their own orders,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,orders,Users can update their own pending orders,PERMISSIVE,{public},UPDATE,((auth.uid() = user_id) AND (status = 'pending'::text)),null
+public,orders,System can create orders for users,PERMISSIVE,{public},INSERT,null,(auth.uid() = user_id)
+public,payments,System can create payments for users,PERMISSIVE,{public},INSERT,null,(auth.uid() = user_id)
+public,payments,Users can view their own payments,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,payments,Users can update their own pending payments,PERMISSIVE,{public},UPDATE,((auth.uid() = user_id) AND (status = 'pending'::text)),null
+public,payouts,Users can view payouts from their seller account,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM seller_accounts
+  WHERE ((seller_accounts.id = payouts.seller_account_id) AND (seller_accounts.user_id = auth.uid()))))",null
+public,profiles,profiles_select_public,PERMISSIVE,"{anon,authenticated}",SELECT,true,null
+public,profiles,profiles_insert_own,PERMISSIVE,{authenticated},INSERT,null,(auth.uid() = id)
+public,profiles,profiles_update_own,PERMISSIVE,{authenticated},UPDATE,(auth.uid() = id),(auth.uid() = id)
+public,profiles,profiles_delete_own,PERMISSIVE,{authenticated},DELETE,(auth.uid() = id),null
+public,role_invitations,Users can view invitations they created,PERMISSIVE,{public},SELECT,(invited_by = auth.uid()),null
+public,role_invitations,SUPER_ADMIN+ can view all invitations,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['SUPER_ADMIN'::text, 'FOUNDER'::text])))))",null
+public,role_votes,Voters can view their own votes,PERMISSIVE,{public},SELECT,(voter_id = auth.uid()),null
+public,role_votes,SUPER_ADMIN+ can view all votes,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['SUPER_ADMIN'::text, 'FOUNDER'::text])))))",null
+public,seller_accounts,Users can update their own seller account,PERMISSIVE,{public},UPDATE,(auth.uid() = user_id),(auth.uid() = user_id)
+public,seller_accounts,Users can view their own seller account,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,seller_accounts,Users can create their own seller account,PERMISSIVE,{public},INSERT,null,(auth.uid() = user_id)
+public,thread_bookmarks,Users can view their own bookmarks,PERMISSIVE,{public},SELECT,(user_id = auth.uid()),null
+public,thread_bookmarks,Users can delete their own bookmarks,PERMISSIVE,{public},DELETE,(user_id = auth.uid()),null
+public,thread_bookmarks,Users can create their own bookmarks,PERMISSIVE,{authenticated},INSERT,null,(user_id = auth.uid())
+public,thread_comments,Users can update their own thread comments,PERMISSIVE,{public},UPDATE,(author_id = auth.uid()),(author_id = auth.uid())
+public,thread_comments,Moderators can manage all thread comments,PERMISSIVE,{public},ALL,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,thread_comments,Public can read thread comments,PERMISSIVE,{public},SELECT,"((EXISTS ( SELECT 1
+   FROM community_threads
+  WHERE ((community_threads.id = thread_comments.thread_id) AND ((community_threads.status = 'open'::text) OR (community_threads.author_id = auth.uid()))))) OR (author_id = auth.uid()))",null
+public,thread_comments,Authenticated users can create thread comments,PERMISSIVE,{authenticated},INSERT,null,"((author_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM community_threads
+  WHERE ((community_threads.id = thread_comments.thread_id) AND (community_threads.is_locked = false)))))"
+public,thread_comments,Users can delete their own thread comments,PERMISSIVE,{public},DELETE,(author_id = auth.uid()),null
+public,thread_tags,Users can delete tags from their threads,PERMISSIVE,{public},DELETE,"(EXISTS ( SELECT 1
+   FROM community_threads
+  WHERE ((community_threads.id = thread_tags.thread_id) AND (community_threads.author_id = auth.uid()))))",null
+public,thread_tags,Moderators can manage all thread tags,PERMISSIVE,{public},ALL,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text])))))",null
+public,thread_tags,Public can read thread tags,PERMISSIVE,{public},SELECT,true,null
+public,thread_tags,Users can add tags to their threads,PERMISSIVE,{authenticated},INSERT,null,"(EXISTS ( SELECT 1
+   FROM community_threads
+  WHERE ((community_threads.id = thread_tags.thread_id) AND (community_threads.author_id = auth.uid()))))"
+public,transactions,Users can view their own transactions,PERMISSIVE,{public},SELECT,((auth.uid() = buyer_id) OR (auth.uid() = seller_id)),null
+public,user_blocks,Users can manage their own blocks,PERMISSIVE,{public},ALL,(auth.uid() = blocker_id),(auth.uid() = blocker_id)
+public,user_blocks,Users can view their own blocks,PERMISSIVE,{public},SELECT,(auth.uid() = blocker_id),null
+public,user_contacts,Users can view their own contacts,PERMISSIVE,{public},SELECT,(auth.uid() = user_id),null
+public,user_contacts,Users can manage their own contacts,PERMISSIVE,{public},ALL,(auth.uid() = user_id),(auth.uid() = user_id)
+public,user_reports,Users can view their own reports,PERMISSIVE,{public},SELECT,(reporter_id = auth.uid()),null
+public,user_reports,MODERATOR+ can view all reports,PERMISSIVE,{public},SELECT,"(EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['MODERATOR'::text, 'ADMIN'::text, 'SUPER_ADMIN'::text, 'FOUNDER'::text])))))",null
+public,user_reports,Users can report community content,PERMISSIVE,{authenticated},INSERT,null,"((reporter_id = auth.uid()) AND (content_type = ANY (ARRAY['thread'::text, 'thread_comment'::text])))"
+public,user_reports,Users can view their own community reports,PERMISSIVE,{public},SELECT,"((reporter_id = auth.uid()) OR (content_type = ANY (ARRAY['thread'::text, 'thread_comment'::text])))",null
+public,user_reports,Moderators can view all community reports,PERMISSIVE,{public},SELECT,"((EXISTS ( SELECT 1
+   FROM profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['FOUNDER'::text, 'SUPER_ADMIN'::text, 'ADMIN'::text, 'MODERATOR'::text]))))) AND (content_type = ANY (ARRAY['thread'::text, 'thread_comment'::text])))",null

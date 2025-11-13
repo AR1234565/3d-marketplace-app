@@ -1,0 +1,307 @@
+schemaname,tablename,indexname,indexdef
+public,admin_logs,idx_admin_logs_action_date,"CREATE INDEX idx_admin_logs_action_date ON public.admin_logs USING btree (action, created_at)"
+public,admin_logs,idx_admin_logs_created_at,CREATE INDEX idx_admin_logs_created_at ON public.admin_logs USING btree (created_at)
+public,admin_logs,admin_logs_pkey,CREATE UNIQUE INDEX admin_logs_pkey ON public.admin_logs USING btree (id)
+public,admin_logs,idx_admin_logs_action,CREATE INDEX idx_admin_logs_action ON public.admin_logs USING btree (action)
+public,admin_logs,idx_admin_logs_performed_by,CREATE INDEX idx_admin_logs_performed_by ON public.admin_logs USING btree (performed_by)
+public,admin_roles,admin_roles_name_key,CREATE UNIQUE INDEX admin_roles_name_key ON public.admin_roles USING btree (name)
+public,admin_roles,admin_roles_pkey,CREATE UNIQUE INDEX admin_roles_pkey ON public.admin_roles USING btree (id)
+auth,audit_log_entries,audit_log_entries_pkey,CREATE UNIQUE INDEX audit_log_entries_pkey ON auth.audit_log_entries USING btree (id)
+auth,audit_log_entries,audit_logs_instance_id_idx,CREATE INDEX audit_logs_instance_id_idx ON auth.audit_log_entries USING btree (instance_id)
+storage,buckets,buckets_pkey,CREATE UNIQUE INDEX buckets_pkey ON storage.buckets USING btree (id)
+storage,buckets,bname,CREATE UNIQUE INDEX bname ON storage.buckets USING btree (name)
+storage,buckets_analytics,buckets_analytics_pkey,CREATE UNIQUE INDEX buckets_analytics_pkey ON storage.buckets_analytics USING btree (id)
+public,bulk_operations,idx_bulk_operations_created_at,CREATE INDEX idx_bulk_operations_created_at ON public.bulk_operations USING btree (created_at)
+public,bulk_operations,bulk_operations_pkey,CREATE UNIQUE INDEX bulk_operations_pkey ON public.bulk_operations USING btree (id)
+public,bulk_operations,idx_bulk_operations_moderator_id,CREATE INDEX idx_bulk_operations_moderator_id ON public.bulk_operations USING btree (moderator_id)
+public,bulk_operations,idx_bulk_operations_operation,CREATE INDEX idx_bulk_operations_operation ON public.bulk_operations USING btree (operation)
+public,cart_items,idx_cart_items_cart_id,CREATE INDEX idx_cart_items_cart_id ON public.cart_items USING btree (cart_id)
+public,cart_items,idx_cart_items_model_id,CREATE INDEX idx_cart_items_model_id ON public.cart_items USING btree (model_id)
+public,cart_items,unique_cart_model,"CREATE UNIQUE INDEX unique_cart_model ON public.cart_items USING btree (cart_id, model_id)"
+public,cart_items,cart_items_pkey,CREATE UNIQUE INDEX cart_items_pkey ON public.cart_items USING btree (id)
+public,carts,carts_pkey,CREATE UNIQUE INDEX carts_pkey ON public.carts USING btree (id)
+public,carts,unique_user_cart,CREATE UNIQUE INDEX unique_user_cart ON public.carts USING btree (user_id)
+public,carts,idx_carts_user_id,CREATE INDEX idx_carts_user_id ON public.carts USING btree (user_id)
+public,comment_likes,comment_likes_pkey,"CREATE UNIQUE INDEX comment_likes_pkey ON public.comment_likes USING btree (comment_id, user_id)"
+public,comment_likes,idx_comment_likes_comment_id,CREATE INDEX idx_comment_likes_comment_id ON public.comment_likes USING btree (comment_id)
+public,comment_likes,idx_comment_likes_thread_id,CREATE INDEX idx_comment_likes_thread_id ON public.comment_likes USING btree (thread_id)
+public,comment_likes,idx_comment_likes_thread_comment_id,CREATE INDEX idx_comment_likes_thread_comment_id ON public.comment_likes USING btree (thread_comment_id)
+public,comment_likes,idx_like_comment_any,CREATE INDEX idx_like_comment_any ON public.comment_likes USING btree (comment_id) WHERE (comment_id IS NOT NULL)
+public,comment_likes,idx_like_model_fav,"CREATE INDEX idx_like_model_fav ON public.comment_likes USING btree (model_id, reaction_type) WHERE ((model_id IS NOT NULL) AND (reaction_type = 'favorite'::text))"
+public,comment_likes,uq_like_user_model_type,"CREATE UNIQUE INDEX uq_like_user_model_type ON public.comment_likes USING btree (user_id, model_id, reaction_type) WHERE (model_id IS NOT NULL)"
+public,comment_likes,uq_like_user_comment_type,"CREATE UNIQUE INDEX uq_like_user_comment_type ON public.comment_likes USING btree (user_id, comment_id, reaction_type) WHERE (comment_id IS NOT NULL)"
+public,comment_likes,idx_comment_likes_user_id,CREATE INDEX idx_comment_likes_user_id ON public.comment_likes USING btree (user_id)
+public,community_threads,community_threads_pkey,CREATE UNIQUE INDEX community_threads_pkey ON public.community_threads USING btree (id)
+public,community_threads,idx_community_threads_author_id,CREATE INDEX idx_community_threads_author_id ON public.community_threads USING btree (author_id)
+public,community_threads,idx_community_threads_category,CREATE INDEX idx_community_threads_category ON public.community_threads USING btree (category)
+public,community_threads,idx_community_threads_is_pinned,CREATE INDEX idx_community_threads_is_pinned ON public.community_threads USING btree (is_pinned) WHERE (is_pinned = true)
+public,community_threads,idx_community_threads_created_at,CREATE INDEX idx_community_threads_created_at ON public.community_threads USING btree (created_at DESC)
+public,community_threads,idx_community_threads_last_activity,CREATE INDEX idx_community_threads_last_activity ON public.community_threads USING btree (last_activity_at DESC)
+public,community_threads,idx_community_threads_status,CREATE INDEX idx_community_threads_status ON public.community_threads USING btree (status)
+public,content_flags,idx_content_flags_content_id,CREATE INDEX idx_content_flags_content_id ON public.content_flags USING btree (content_id)
+public,content_flags,idx_content_flags_status,CREATE INDEX idx_content_flags_status ON public.content_flags USING btree (status)
+public,content_flags,idx_content_flags_content_type,CREATE INDEX idx_content_flags_content_type ON public.content_flags USING btree (content_type)
+public,content_flags,idx_content_flags_created_at,CREATE INDEX idx_content_flags_created_at ON public.content_flags USING btree (created_at)
+public,content_flags,idx_content_flags_flagged_by,CREATE INDEX idx_content_flags_flagged_by ON public.content_flags USING btree (flagged_by)
+public,content_flags,idx_content_flags_severity,CREATE INDEX idx_content_flags_severity ON public.content_flags USING btree (severity)
+public,content_flags,content_flags_pkey,CREATE UNIQUE INDEX content_flags_pkey ON public.content_flags USING btree (id)
+public,content_moderation,idx_content_moderation_created_at,CREATE INDEX idx_content_moderation_created_at ON public.content_moderation USING btree (created_at)
+public,content_moderation,idx_content_moderation_priority,CREATE INDEX idx_content_moderation_priority ON public.content_moderation USING btree (priority)
+public,content_moderation,idx_content_moderation_content_type,CREATE INDEX idx_content_moderation_content_type ON public.content_moderation USING btree (content_type)
+public,content_moderation,content_moderation_pkey,CREATE UNIQUE INDEX content_moderation_pkey ON public.content_moderation USING btree (id)
+public,content_moderation,idx_content_moderation_assigned_to,CREATE INDEX idx_content_moderation_assigned_to ON public.content_moderation USING btree (assigned_to)
+public,content_moderation,idx_content_moderation_status,CREATE INDEX idx_content_moderation_status ON public.content_moderation USING btree (status)
+public,content_moderation,idx_content_moderation_content_id,CREATE INDEX idx_content_moderation_content_id ON public.content_moderation USING btree (content_id)
+public,content_moderation,idx_content_moderation_status_priority,"CREATE INDEX idx_content_moderation_status_priority ON public.content_moderation USING btree (status, priority)"
+public,conversation_participants,unique_participant,"CREATE UNIQUE INDEX unique_participant ON public.conversation_participants USING btree (conversation_id, user_id)"
+public,conversation_participants,idx_conversation_participants_conversation_id,CREATE INDEX idx_conversation_participants_conversation_id ON public.conversation_participants USING btree (conversation_id)
+public,conversation_participants,idx_conversation_participants_user_id,CREATE INDEX idx_conversation_participants_user_id ON public.conversation_participants USING btree (user_id)
+public,conversation_participants,conversation_participants_pkey,CREATE UNIQUE INDEX conversation_participants_pkey ON public.conversation_participants USING btree (id)
+public,conversation_participants,idx_conversation_participants_is_active,CREATE INDEX idx_conversation_participants_is_active ON public.conversation_participants USING btree (is_active)
+public,conversations,idx_conversations_user2_id,CREATE INDEX idx_conversations_user2_id ON public.conversations USING btree (user2_id)
+public,conversations,conversations_pkey,CREATE UNIQUE INDEX conversations_pkey ON public.conversations USING btree (id)
+public,conversations,idx_conversations_user1_id,CREATE INDEX idx_conversations_user1_id ON public.conversations USING btree (user1_id)
+public,conversations,idx_conversations_last_message_at,CREATE INDEX idx_conversations_last_message_at ON public.conversations USING btree (last_message_at DESC)
+public,email_preferences,idx_email_preferences_user_id,CREATE INDEX idx_email_preferences_user_id ON public.email_preferences USING btree (user_id)
+public,email_preferences,email_preferences_pkey,CREATE UNIQUE INDEX email_preferences_pkey ON public.email_preferences USING btree (user_id)
+auth,flow_state,flow_state_created_at_idx,CREATE INDEX flow_state_created_at_idx ON auth.flow_state USING btree (created_at DESC)
+auth,flow_state,flow_state_pkey,CREATE UNIQUE INDEX flow_state_pkey ON auth.flow_state USING btree (id)
+auth,flow_state,idx_auth_code,CREATE INDEX idx_auth_code ON auth.flow_state USING btree (auth_code)
+auth,flow_state,idx_user_id_auth_method,"CREATE INDEX idx_user_id_auth_method ON auth.flow_state USING btree (user_id, authentication_method)"
+auth,identities,identities_user_id_idx,CREATE INDEX identities_user_id_idx ON auth.identities USING btree (user_id)
+auth,identities,identities_pkey,CREATE UNIQUE INDEX identities_pkey ON auth.identities USING btree (id)
+auth,identities,identities_provider_id_provider_unique,"CREATE UNIQUE INDEX identities_provider_id_provider_unique ON auth.identities USING btree (provider_id, provider)"
+auth,identities,identities_email_idx,CREATE INDEX identities_email_idx ON auth.identities USING btree (email text_pattern_ops)
+auth,instances,instances_pkey,CREATE UNIQUE INDEX instances_pkey ON auth.instances USING btree (id)
+public,license_agreements,idx_license_agreements_model_id,CREATE INDEX idx_license_agreements_model_id ON public.license_agreements USING btree (model_id)
+public,license_agreements,idx_license_agreements_order_item_id,CREATE INDEX idx_license_agreements_order_item_id ON public.license_agreements USING btree (order_item_id)
+public,license_agreements,idx_license_agreements_user_id,CREATE INDEX idx_license_agreements_user_id ON public.license_agreements USING btree (user_id)
+public,license_agreements,license_agreements_pkey,CREATE UNIQUE INDEX license_agreements_pkey ON public.license_agreements USING btree (id)
+public,message_reports,idx_message_reports_conversation_id,CREATE INDEX idx_message_reports_conversation_id ON public.message_reports USING btree (conversation_id)
+public,message_reports,message_reports_pkey,CREATE UNIQUE INDEX message_reports_pkey ON public.message_reports USING btree (id)
+public,message_reports,idx_message_reports_reporter_id,CREATE INDEX idx_message_reports_reporter_id ON public.message_reports USING btree (reporter_id)
+public,message_reports,idx_message_reports_reported_user_id,CREATE INDEX idx_message_reports_reported_user_id ON public.message_reports USING btree (reported_user_id)
+public,message_reports,idx_message_reports_message_id,CREATE INDEX idx_message_reports_message_id ON public.message_reports USING btree (message_id)
+public,message_reports,idx_message_reports_status,CREATE INDEX idx_message_reports_status ON public.message_reports USING btree (status)
+public,message_reports,idx_message_reports_created_at,CREATE INDEX idx_message_reports_created_at ON public.message_reports USING btree (created_at)
+public,messages,idx_messages_is_read,CREATE INDEX idx_messages_is_read ON public.messages USING btree (is_read)
+public,messages,idx_messages_sender_id,CREATE INDEX idx_messages_sender_id ON public.messages USING btree (sender_id)
+realtime,messages,messages_pkey,"CREATE UNIQUE INDEX messages_pkey ON ONLY realtime.messages USING btree (id, inserted_at)"
+public,messages,messages_pkey,CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)
+public,messages,idx_messages_created_at,CREATE INDEX idx_messages_created_at ON public.messages USING btree (created_at DESC)
+public,messages,idx_messages_conversation_id,CREATE INDEX idx_messages_conversation_id ON public.messages USING btree (conversation_id)
+realtime,messages,messages_inserted_at_topic_index,"CREATE INDEX messages_inserted_at_topic_index ON ONLY realtime.messages USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+public,messages,idx_messages_reply_to,CREATE INDEX idx_messages_reply_to ON public.messages USING btree (reply_to_message_id)
+realtime,messages_2025_10_27,messages_2025_10_27_inserted_at_topic_idx,"CREATE INDEX messages_2025_10_27_inserted_at_topic_idx ON realtime.messages_2025_10_27 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+realtime,messages_2025_10_27,messages_2025_10_27_pkey,"CREATE UNIQUE INDEX messages_2025_10_27_pkey ON realtime.messages_2025_10_27 USING btree (id, inserted_at)"
+realtime,messages_2025_10_28,messages_2025_10_28_pkey,"CREATE UNIQUE INDEX messages_2025_10_28_pkey ON realtime.messages_2025_10_28 USING btree (id, inserted_at)"
+realtime,messages_2025_10_28,messages_2025_10_28_inserted_at_topic_idx,"CREATE INDEX messages_2025_10_28_inserted_at_topic_idx ON realtime.messages_2025_10_28 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+realtime,messages_2025_10_29,messages_2025_10_29_inserted_at_topic_idx,"CREATE INDEX messages_2025_10_29_inserted_at_topic_idx ON realtime.messages_2025_10_29 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+realtime,messages_2025_10_29,messages_2025_10_29_pkey,"CREATE UNIQUE INDEX messages_2025_10_29_pkey ON realtime.messages_2025_10_29 USING btree (id, inserted_at)"
+realtime,messages_2025_10_30,messages_2025_10_30_pkey,"CREATE UNIQUE INDEX messages_2025_10_30_pkey ON realtime.messages_2025_10_30 USING btree (id, inserted_at)"
+realtime,messages_2025_10_30,messages_2025_10_30_inserted_at_topic_idx,"CREATE INDEX messages_2025_10_30_inserted_at_topic_idx ON realtime.messages_2025_10_30 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+realtime,messages_2025_10_31,messages_2025_10_31_pkey,"CREATE UNIQUE INDEX messages_2025_10_31_pkey ON realtime.messages_2025_10_31 USING btree (id, inserted_at)"
+realtime,messages_2025_10_31,messages_2025_10_31_inserted_at_topic_idx,"CREATE INDEX messages_2025_10_31_inserted_at_topic_idx ON realtime.messages_2025_10_31 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+realtime,messages_2025_11_01,messages_2025_11_01_pkey,"CREATE UNIQUE INDEX messages_2025_11_01_pkey ON realtime.messages_2025_11_01 USING btree (id, inserted_at)"
+realtime,messages_2025_11_01,messages_2025_11_01_inserted_at_topic_idx,"CREATE INDEX messages_2025_11_01_inserted_at_topic_idx ON realtime.messages_2025_11_01 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+realtime,messages_2025_11_02,messages_2025_11_02_pkey,"CREATE UNIQUE INDEX messages_2025_11_02_pkey ON realtime.messages_2025_11_02 USING btree (id, inserted_at)"
+realtime,messages_2025_11_02,messages_2025_11_02_inserted_at_topic_idx,"CREATE INDEX messages_2025_11_02_inserted_at_topic_idx ON realtime.messages_2025_11_02 USING btree (inserted_at DESC, topic) WHERE ((extension = 'broadcast'::text) AND (private IS TRUE))"
+auth,mfa_amr_claims,amr_id_pk,CREATE UNIQUE INDEX amr_id_pk ON auth.mfa_amr_claims USING btree (id)
+auth,mfa_amr_claims,mfa_amr_claims_session_id_authentication_method_pkey,"CREATE UNIQUE INDEX mfa_amr_claims_session_id_authentication_method_pkey ON auth.mfa_amr_claims USING btree (session_id, authentication_method)"
+auth,mfa_challenges,mfa_challenges_pkey,CREATE UNIQUE INDEX mfa_challenges_pkey ON auth.mfa_challenges USING btree (id)
+auth,mfa_challenges,mfa_challenge_created_at_idx,CREATE INDEX mfa_challenge_created_at_idx ON auth.mfa_challenges USING btree (created_at DESC)
+auth,mfa_factors,mfa_factors_user_id_idx,CREATE INDEX mfa_factors_user_id_idx ON auth.mfa_factors USING btree (user_id)
+auth,mfa_factors,unique_phone_factor_per_user,"CREATE UNIQUE INDEX unique_phone_factor_per_user ON auth.mfa_factors USING btree (user_id, phone)"
+auth,mfa_factors,mfa_factors_last_challenged_at_key,CREATE UNIQUE INDEX mfa_factors_last_challenged_at_key ON auth.mfa_factors USING btree (last_challenged_at)
+auth,mfa_factors,mfa_factors_pkey,CREATE UNIQUE INDEX mfa_factors_pkey ON auth.mfa_factors USING btree (id)
+auth,mfa_factors,mfa_factors_user_friendly_name_unique,"CREATE UNIQUE INDEX mfa_factors_user_friendly_name_unique ON auth.mfa_factors USING btree (friendly_name, user_id) WHERE (TRIM(BOTH FROM friendly_name) <> ''::text)"
+auth,mfa_factors,factor_id_created_at_idx,"CREATE INDEX factor_id_created_at_idx ON auth.mfa_factors USING btree (user_id, created_at)"
+storage,migrations,migrations_name_key,CREATE UNIQUE INDEX migrations_name_key ON storage.migrations USING btree (name)
+storage,migrations,migrations_pkey,CREATE UNIQUE INDEX migrations_pkey ON storage.migrations USING btree (id)
+public,model_comments,idx_model_comments_parent_id,CREATE INDEX idx_model_comments_parent_id ON public.model_comments USING btree (parent_comment_id)
+public,model_comments,idx_model_comments_model_id,CREATE INDEX idx_model_comments_model_id ON public.model_comments USING btree (model_id)
+public,model_comments,idx_model_comments_created,CREATE INDEX idx_model_comments_created ON public.model_comments USING btree (created_at DESC)
+public,model_comments,idx_model_comments_user_id,CREATE INDEX idx_model_comments_user_id ON public.model_comments USING btree (user_id)
+public,model_comments,model_comments_pkey,CREATE UNIQUE INDEX model_comments_pkey ON public.model_comments USING btree (id)
+public,model_comments,unique_user_model_review,"CREATE UNIQUE INDEX unique_user_model_review ON public.model_comments USING btree (user_id, model_id) WHERE (rating IS NOT NULL)"
+public,model_downloads,idx_model_downloads_model_id,CREATE INDEX idx_model_downloads_model_id ON public.model_downloads USING btree (model_id)
+public,model_downloads,idx_model_downloads_user_id,CREATE INDEX idx_model_downloads_user_id ON public.model_downloads USING btree (user_id)
+public,model_downloads,idx_model_downloads_downloaded_at,CREATE INDEX idx_model_downloads_downloaded_at ON public.model_downloads USING btree (downloaded_at DESC)
+public,model_downloads,model_downloads_pkey,CREATE UNIQUE INDEX model_downloads_pkey ON public.model_downloads USING btree (id)
+public,model_downloads,idx_model_downloads_type,"CREATE INDEX idx_model_downloads_type ON public.model_downloads USING btree (download_type, file_type)"
+public,model_files,uq_model_files_primary,"CREATE UNIQUE INDEX uq_model_files_primary ON public.model_files USING btree (model_id, file_type) WHERE (file_type = ANY (ARRAY['original'::model_file_type, 'optimized'::model_file_type, 'thumbnail'::model_file_type]))"
+public,model_files,idx_model_files_model_id,CREATE INDEX idx_model_files_model_id ON public.model_files USING btree (model_id)
+public,model_files,model_files_pkey,CREATE UNIQUE INDEX model_files_pkey ON public.model_files USING btree (id)
+public,model_files,model_files_model_id_idx,CREATE INDEX model_files_model_id_idx ON public.model_files USING btree (model_id)
+public,model_files,idx_model_files_model_id_type,"CREATE INDEX idx_model_files_model_id_type ON public.model_files USING btree (model_id, file_type)"
+public,model_files,idx_model_files_storage_path,CREATE INDEX idx_model_files_storage_path ON public.model_files USING btree (storage_path)
+public,model_files,uq_model_files_texture,"CREATE UNIQUE INDEX uq_model_files_texture ON public.model_files USING btree (model_id, file_type, storage_path) WHERE (file_type = 'texture'::model_file_type)"
+public,model_tags,idx_model_tags_model_id,CREATE INDEX idx_model_tags_model_id ON public.model_tags USING btree (model_id)
+public,model_tags,idx_model_tags_tag,CREATE INDEX idx_model_tags_tag ON public.model_tags USING btree (tag)
+public,model_tags,model_tags_idx,"CREATE INDEX model_tags_idx ON public.model_tags USING btree (tag, model_id)"
+public,model_tags,model_tags_unique,"CREATE UNIQUE INDEX model_tags_unique ON public.model_tags USING btree (model_id, tag)"
+public,model_views,model_views_pkey,CREATE UNIQUE INDEX model_views_pkey ON public.model_views USING btree (id)
+public,model_views,idx_model_views_model_id,"CREATE INDEX idx_model_views_model_id ON public.model_views USING btree (model_id, viewed_at DESC)"
+public,models,models_pkey,CREATE UNIQUE INDEX models_pkey ON public.models USING btree (id)
+public,models,idx_models_owner_created,"CREATE INDEX idx_models_owner_created ON public.models USING btree (owner_id, created_at DESC)"
+public,models,idx_models_price,"CREATE INDEX idx_models_price ON public.models USING btree (price_cents, id)"
+public,models,idx_models_polygon,"CREATE INDEX idx_models_polygon ON public.models USING btree (polygon_count, id)"
+public,models,idx_models_downloads,"CREATE INDEX idx_models_downloads ON public.models USING btree (downloads DESC, id)"
+public,models,idx_models_created_at,"CREATE INDEX idx_models_created_at ON public.models USING btree (created_at DESC, id DESC)"
+public,models,models_polygon_idx,CREATE INDEX models_polygon_idx ON public.models USING btree (polygon_count)
+public,models,models_created_idx,CREATE INDEX models_created_idx ON public.models USING btree (created_at)
+public,models,idx_models_owner,CREATE INDEX idx_models_owner ON public.models USING btree (owner_id)
+public,models,models_downloads_idx,CREATE INDEX models_downloads_idx ON public.models USING btree (downloads)
+public,models,idx_models_status,CREATE INDEX idx_models_status ON public.models USING btree (status)
+public,models,idx_models_owner_id,CREATE INDEX idx_models_owner_id ON public.models USING btree (owner_id)
+public,moderation_decisions,idx_moderation_decisions_decision_type,CREATE INDEX idx_moderation_decisions_decision_type ON public.moderation_decisions USING btree (decision_type)
+public,moderation_decisions,idx_moderation_decisions_moderator_id,CREATE INDEX idx_moderation_decisions_moderator_id ON public.moderation_decisions USING btree (moderator_id)
+public,moderation_decisions,moderation_decisions_pkey,CREATE UNIQUE INDEX moderation_decisions_pkey ON public.moderation_decisions USING btree (id)
+public,moderation_decisions,idx_moderation_decisions_moderation_id,CREATE INDEX idx_moderation_decisions_moderation_id ON public.moderation_decisions USING btree (moderation_id)
+public,moderation_decisions,idx_moderation_decisions_created_at,CREATE INDEX idx_moderation_decisions_created_at ON public.moderation_decisions USING btree (created_at)
+public,notifications,idx_notifications_type,CREATE INDEX idx_notifications_type ON public.notifications USING btree (type)
+public,notifications,idx_notifications_status,CREATE INDEX idx_notifications_status ON public.notifications USING btree (status)
+public,notifications,idx_notifications_created_at,CREATE INDEX idx_notifications_created_at ON public.notifications USING btree (created_at)
+public,notifications,idx_notifications_user_status,"CREATE INDEX idx_notifications_user_status ON public.notifications USING btree (user_id, status)"
+public,notifications,notifications_pkey,CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
+public,notifications,idx_notifications_user_id,CREATE INDEX idx_notifications_user_id ON public.notifications USING btree (user_id)
+auth,oauth_authorizations,oauth_authorizations_authorization_id_key,CREATE UNIQUE INDEX oauth_authorizations_authorization_id_key ON auth.oauth_authorizations USING btree (authorization_id)
+auth,oauth_authorizations,oauth_auth_pending_exp_idx,CREATE INDEX oauth_auth_pending_exp_idx ON auth.oauth_authorizations USING btree (expires_at) WHERE (status = 'pending'::auth.oauth_authorization_status)
+auth,oauth_authorizations,oauth_authorizations_authorization_code_key,CREATE UNIQUE INDEX oauth_authorizations_authorization_code_key ON auth.oauth_authorizations USING btree (authorization_code)
+auth,oauth_authorizations,oauth_authorizations_pkey,CREATE UNIQUE INDEX oauth_authorizations_pkey ON auth.oauth_authorizations USING btree (id)
+auth,oauth_clients,oauth_clients_deleted_at_idx,CREATE INDEX oauth_clients_deleted_at_idx ON auth.oauth_clients USING btree (deleted_at)
+auth,oauth_clients,oauth_clients_pkey,CREATE UNIQUE INDEX oauth_clients_pkey ON auth.oauth_clients USING btree (id)
+auth,oauth_consents,oauth_consents_user_client_unique,"CREATE UNIQUE INDEX oauth_consents_user_client_unique ON auth.oauth_consents USING btree (user_id, client_id)"
+auth,oauth_consents,oauth_consents_active_user_client_idx,"CREATE INDEX oauth_consents_active_user_client_idx ON auth.oauth_consents USING btree (user_id, client_id) WHERE (revoked_at IS NULL)"
+auth,oauth_consents,oauth_consents_user_order_idx,"CREATE INDEX oauth_consents_user_order_idx ON auth.oauth_consents USING btree (user_id, granted_at DESC)"
+auth,oauth_consents,oauth_consents_active_client_idx,CREATE INDEX oauth_consents_active_client_idx ON auth.oauth_consents USING btree (client_id) WHERE (revoked_at IS NULL)
+auth,oauth_consents,oauth_consents_pkey,CREATE UNIQUE INDEX oauth_consents_pkey ON auth.oauth_consents USING btree (id)
+storage,objects,objects_pkey,CREATE UNIQUE INDEX objects_pkey ON storage.objects USING btree (id)
+storage,objects,bucketid_objname,"CREATE UNIQUE INDEX bucketid_objname ON storage.objects USING btree (bucket_id, name)"
+storage,objects,name_prefix_search,CREATE INDEX name_prefix_search ON storage.objects USING btree (name text_pattern_ops)
+storage,objects,idx_name_bucket_level_unique,"CREATE UNIQUE INDEX idx_name_bucket_level_unique ON storage.objects USING btree (name COLLATE ""C"", bucket_id, level)"
+storage,objects,objects_bucket_id_level_idx,"CREATE UNIQUE INDEX objects_bucket_id_level_idx ON storage.objects USING btree (bucket_id, level, name COLLATE ""C"")"
+storage,objects,idx_objects_bucket_id_name,"CREATE INDEX idx_objects_bucket_id_name ON storage.objects USING btree (bucket_id, name COLLATE ""C"")"
+storage,objects,idx_objects_lower_name,"CREATE INDEX idx_objects_lower_name ON storage.objects USING btree ((path_tokens[level]), lower(name) text_pattern_ops, bucket_id, level)"
+auth,one_time_tokens,one_time_tokens_pkey,CREATE UNIQUE INDEX one_time_tokens_pkey ON auth.one_time_tokens USING btree (id)
+auth,one_time_tokens,one_time_tokens_token_hash_hash_idx,CREATE INDEX one_time_tokens_token_hash_hash_idx ON auth.one_time_tokens USING hash (token_hash)
+auth,one_time_tokens,one_time_tokens_relates_to_hash_idx,CREATE INDEX one_time_tokens_relates_to_hash_idx ON auth.one_time_tokens USING hash (relates_to)
+auth,one_time_tokens,one_time_tokens_user_id_token_type_key,"CREATE UNIQUE INDEX one_time_tokens_user_id_token_type_key ON auth.one_time_tokens USING btree (user_id, token_type)"
+public,order_items,order_items_pkey,CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)
+public,order_items,idx_order_items_order_id,CREATE INDEX idx_order_items_order_id ON public.order_items USING btree (order_id)
+public,order_items,idx_order_items_model_id,CREATE INDEX idx_order_items_model_id ON public.order_items USING btree (model_id)
+public,orders,idx_orders_status,CREATE INDEX idx_orders_status ON public.orders USING btree (status)
+public,orders,idx_orders_user_id,CREATE INDEX idx_orders_user_id ON public.orders USING btree (user_id)
+public,orders,idx_orders_created_at,CREATE INDEX idx_orders_created_at ON public.orders USING btree (created_at DESC)
+public,orders,orders_pkey,CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
+public,payments,idx_payments_status,CREATE INDEX idx_payments_status ON public.payments USING btree (status)
+public,payments,payments_pkey,CREATE UNIQUE INDEX payments_pkey ON public.payments USING btree (id)
+public,payments,payments_stripe_payment_intent_id_key,CREATE UNIQUE INDEX payments_stripe_payment_intent_id_key ON public.payments USING btree (stripe_payment_intent_id)
+public,payments,idx_payments_order_id,CREATE INDEX idx_payments_order_id ON public.payments USING btree (order_id)
+public,payments,idx_payments_user_id,CREATE INDEX idx_payments_user_id ON public.payments USING btree (user_id)
+public,payments,idx_payments_stripe_payment_intent_id,CREATE INDEX idx_payments_stripe_payment_intent_id ON public.payments USING btree (stripe_payment_intent_id)
+public,payouts,payouts_stripe_payout_id_key,CREATE UNIQUE INDEX payouts_stripe_payout_id_key ON public.payouts USING btree (stripe_payout_id)
+public,payouts,payouts_pkey,CREATE UNIQUE INDEX payouts_pkey ON public.payouts USING btree (id)
+public,payouts,idx_payouts_seller_account_id,CREATE INDEX idx_payouts_seller_account_id ON public.payouts USING btree (seller_account_id)
+public,payouts,idx_payouts_status,CREATE INDEX idx_payouts_status ON public.payouts USING btree (status)
+storage,prefixes,prefixes_pkey,"CREATE UNIQUE INDEX prefixes_pkey ON storage.prefixes USING btree (bucket_id, level, name)"
+storage,prefixes,idx_prefixes_lower_name,"CREATE INDEX idx_prefixes_lower_name ON storage.prefixes USING btree (bucket_id, level, ((string_to_array(name, '/'::text))[level]), lower(name) text_pattern_ops)"
+public,profiles,idx_profiles_active,CREATE INDEX idx_profiles_active ON public.profiles USING btree (is_active)
+public,profiles,idx_profiles_last_active,CREATE INDEX idx_profiles_last_active ON public.profiles USING btree (last_active_at)
+public,profiles,unique_display_name,CREATE UNIQUE INDEX unique_display_name ON public.profiles USING btree (display_name) WHERE (display_name IS NOT NULL)
+public,profiles,idx_profiles_admin_role,CREATE INDEX idx_profiles_admin_role ON public.profiles USING btree (admin_role_id)
+public,profiles,idx_profiles_is_active,CREATE INDEX idx_profiles_is_active ON public.profiles USING btree (is_active)
+public,profiles,idx_profiles_role_granted_by,CREATE INDEX idx_profiles_role_granted_by ON public.profiles USING btree (role_granted_by)
+public,profiles,profiles_email_key,CREATE UNIQUE INDEX profiles_email_key ON public.profiles USING btree (email)
+public,profiles,profiles_pkey,CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)
+public,profiles,idx_profiles_user_type,CREATE INDEX idx_profiles_user_type ON public.profiles USING btree (user_type)
+public,profiles,idx_profiles_role,CREATE INDEX idx_profiles_role ON public.profiles USING btree (role)
+auth,refresh_tokens,refresh_tokens_instance_id_idx,CREATE INDEX refresh_tokens_instance_id_idx ON auth.refresh_tokens USING btree (instance_id)
+auth,refresh_tokens,refresh_tokens_instance_id_user_id_idx,"CREATE INDEX refresh_tokens_instance_id_user_id_idx ON auth.refresh_tokens USING btree (instance_id, user_id)"
+auth,refresh_tokens,refresh_tokens_pkey,CREATE UNIQUE INDEX refresh_tokens_pkey ON auth.refresh_tokens USING btree (id)
+auth,refresh_tokens,refresh_tokens_session_id_revoked_idx,"CREATE INDEX refresh_tokens_session_id_revoked_idx ON auth.refresh_tokens USING btree (session_id, revoked)"
+auth,refresh_tokens,refresh_tokens_token_unique,CREATE UNIQUE INDEX refresh_tokens_token_unique ON auth.refresh_tokens USING btree (token)
+auth,refresh_tokens,refresh_tokens_updated_at_idx,CREATE INDEX refresh_tokens_updated_at_idx ON auth.refresh_tokens USING btree (updated_at DESC)
+auth,refresh_tokens,refresh_tokens_parent_idx,CREATE INDEX refresh_tokens_parent_idx ON auth.refresh_tokens USING btree (parent)
+public,report_resolutions,report_resolutions_pkey,CREATE UNIQUE INDEX report_resolutions_pkey ON public.report_resolutions USING btree (id)
+public,role_invitations,idx_role_invitations_status,CREATE INDEX idx_role_invitations_status ON public.role_invitations USING btree (status)
+public,role_invitations,role_invitations_pkey,CREATE UNIQUE INDEX role_invitations_pkey ON public.role_invitations USING btree (id)
+public,role_invitations,idx_role_invitations_expires,CREATE INDEX idx_role_invitations_expires ON public.role_invitations USING btree (expires_at)
+public,role_votes,role_votes_pkey,CREATE UNIQUE INDEX role_votes_pkey ON public.role_votes USING btree (id)
+public,role_votes,role_votes_invitation_id_voter_id_key,"CREATE UNIQUE INDEX role_votes_invitation_id_voter_id_key ON public.role_votes USING btree (invitation_id, voter_id)"
+storage,s3_multipart_uploads,s3_multipart_uploads_pkey,CREATE UNIQUE INDEX s3_multipart_uploads_pkey ON storage.s3_multipart_uploads USING btree (id)
+storage,s3_multipart_uploads,idx_multipart_uploads_list,"CREATE INDEX idx_multipart_uploads_list ON storage.s3_multipart_uploads USING btree (bucket_id, key, created_at)"
+storage,s3_multipart_uploads_parts,s3_multipart_uploads_parts_pkey,CREATE UNIQUE INDEX s3_multipart_uploads_parts_pkey ON storage.s3_multipart_uploads_parts USING btree (id)
+auth,saml_providers,saml_providers_sso_provider_id_idx,CREATE INDEX saml_providers_sso_provider_id_idx ON auth.saml_providers USING btree (sso_provider_id)
+auth,saml_providers,saml_providers_entity_id_key,CREATE UNIQUE INDEX saml_providers_entity_id_key ON auth.saml_providers USING btree (entity_id)
+auth,saml_providers,saml_providers_pkey,CREATE UNIQUE INDEX saml_providers_pkey ON auth.saml_providers USING btree (id)
+auth,saml_relay_states,saml_relay_states_sso_provider_id_idx,CREATE INDEX saml_relay_states_sso_provider_id_idx ON auth.saml_relay_states USING btree (sso_provider_id)
+auth,saml_relay_states,saml_relay_states_created_at_idx,CREATE INDEX saml_relay_states_created_at_idx ON auth.saml_relay_states USING btree (created_at DESC)
+auth,saml_relay_states,saml_relay_states_pkey,CREATE UNIQUE INDEX saml_relay_states_pkey ON auth.saml_relay_states USING btree (id)
+auth,saml_relay_states,saml_relay_states_for_email_idx,CREATE INDEX saml_relay_states_for_email_idx ON auth.saml_relay_states USING btree (for_email)
+supabase_migrations,schema_migrations,schema_migrations_pkey,CREATE UNIQUE INDEX schema_migrations_pkey ON supabase_migrations.schema_migrations USING btree (version)
+auth,schema_migrations,schema_migrations_pkey,CREATE UNIQUE INDEX schema_migrations_pkey ON auth.schema_migrations USING btree (version)
+realtime,schema_migrations,schema_migrations_pkey,CREATE UNIQUE INDEX schema_migrations_pkey ON realtime.schema_migrations USING btree (version)
+vault,secrets,secrets_name_idx,CREATE UNIQUE INDEX secrets_name_idx ON vault.secrets USING btree (name) WHERE (name IS NOT NULL)
+vault,secrets,secrets_pkey,CREATE UNIQUE INDEX secrets_pkey ON vault.secrets USING btree (id)
+supabase_migrations,seed_files,seed_files_pkey,CREATE UNIQUE INDEX seed_files_pkey ON supabase_migrations.seed_files USING btree (path)
+public,seller_accounts,idx_seller_accounts_user_id,CREATE INDEX idx_seller_accounts_user_id ON public.seller_accounts USING btree (user_id)
+public,seller_accounts,seller_accounts_user_id_key,CREATE UNIQUE INDEX seller_accounts_user_id_key ON public.seller_accounts USING btree (user_id)
+public,seller_accounts,seller_accounts_stripe_account_id_key,CREATE UNIQUE INDEX seller_accounts_stripe_account_id_key ON public.seller_accounts USING btree (stripe_account_id)
+public,seller_accounts,seller_accounts_pkey,CREATE UNIQUE INDEX seller_accounts_pkey ON public.seller_accounts USING btree (id)
+public,seller_accounts,idx_seller_accounts_stripe_account_id,CREATE INDEX idx_seller_accounts_stripe_account_id ON public.seller_accounts USING btree (stripe_account_id)
+auth,sessions,sessions_user_id_idx,CREATE INDEX sessions_user_id_idx ON auth.sessions USING btree (user_id)
+auth,sessions,sessions_not_after_idx,CREATE INDEX sessions_not_after_idx ON auth.sessions USING btree (not_after DESC)
+auth,sessions,sessions_oauth_client_id_idx,CREATE INDEX sessions_oauth_client_id_idx ON auth.sessions USING btree (oauth_client_id)
+auth,sessions,sessions_pkey,CREATE UNIQUE INDEX sessions_pkey ON auth.sessions USING btree (id)
+auth,sessions,user_id_created_at_idx,"CREATE INDEX user_id_created_at_idx ON auth.sessions USING btree (user_id, created_at)"
+auth,sso_domains,sso_domains_domain_idx,CREATE UNIQUE INDEX sso_domains_domain_idx ON auth.sso_domains USING btree (lower(domain))
+auth,sso_domains,sso_domains_sso_provider_id_idx,CREATE INDEX sso_domains_sso_provider_id_idx ON auth.sso_domains USING btree (sso_provider_id)
+auth,sso_domains,sso_domains_pkey,CREATE UNIQUE INDEX sso_domains_pkey ON auth.sso_domains USING btree (id)
+auth,sso_providers,sso_providers_resource_id_idx,CREATE UNIQUE INDEX sso_providers_resource_id_idx ON auth.sso_providers USING btree (lower(resource_id))
+auth,sso_providers,sso_providers_resource_id_pattern_idx,CREATE INDEX sso_providers_resource_id_pattern_idx ON auth.sso_providers USING btree (resource_id text_pattern_ops)
+auth,sso_providers,sso_providers_pkey,CREATE UNIQUE INDEX sso_providers_pkey ON auth.sso_providers USING btree (id)
+realtime,subscription,subscription_subscription_id_entity_filters_key,"CREATE UNIQUE INDEX subscription_subscription_id_entity_filters_key ON realtime.subscription USING btree (subscription_id, entity, filters)"
+realtime,subscription,pk_subscription,CREATE UNIQUE INDEX pk_subscription ON realtime.subscription USING btree (id)
+realtime,subscription,ix_realtime_subscription_entity,CREATE INDEX ix_realtime_subscription_entity ON realtime.subscription USING btree (entity)
+public,thread_bookmarks,idx_thread_bookmarks_thread_id,CREATE INDEX idx_thread_bookmarks_thread_id ON public.thread_bookmarks USING btree (thread_id)
+public,thread_bookmarks,thread_bookmarks_pkey,CREATE UNIQUE INDEX thread_bookmarks_pkey ON public.thread_bookmarks USING btree (id)
+public,thread_bookmarks,idx_thread_bookmarks_user_id,CREATE INDEX idx_thread_bookmarks_user_id ON public.thread_bookmarks USING btree (user_id)
+public,thread_bookmarks,unique_thread_bookmark,"CREATE UNIQUE INDEX unique_thread_bookmark ON public.thread_bookmarks USING btree (thread_id, user_id)"
+public,thread_comments,idx_thread_comments_thread_id,CREATE INDEX idx_thread_comments_thread_id ON public.thread_comments USING btree (thread_id)
+public,thread_comments,idx_thread_comments_parent_id,CREATE INDEX idx_thread_comments_parent_id ON public.thread_comments USING btree (parent_comment_id)
+public,thread_comments,idx_thread_comments_is_answer,CREATE INDEX idx_thread_comments_is_answer ON public.thread_comments USING btree (is_answer) WHERE (is_answer = true)
+public,thread_comments,idx_thread_comments_created_at,CREATE INDEX idx_thread_comments_created_at ON public.thread_comments USING btree (created_at DESC)
+public,thread_comments,thread_comments_pkey,CREATE UNIQUE INDEX thread_comments_pkey ON public.thread_comments USING btree (id)
+public,thread_comments,idx_thread_comments_author_id,CREATE INDEX idx_thread_comments_author_id ON public.thread_comments USING btree (author_id)
+public,thread_tags,idx_thread_tags_thread_id,CREATE INDEX idx_thread_tags_thread_id ON public.thread_tags USING btree (thread_id)
+public,thread_tags,idx_thread_tags_tag,CREATE INDEX idx_thread_tags_tag ON public.thread_tags USING btree (tag)
+public,thread_tags,thread_tags_pkey,"CREATE UNIQUE INDEX thread_tags_pkey ON public.thread_tags USING btree (thread_id, tag)"
+public,transactions,transactions_pkey,CREATE UNIQUE INDEX transactions_pkey ON public.transactions USING btree (id)
+public,transactions,idx_transactions_order_id,CREATE INDEX idx_transactions_order_id ON public.transactions USING btree (order_id)
+public,transactions,idx_transactions_seller_account_id,CREATE INDEX idx_transactions_seller_account_id ON public.transactions USING btree (seller_account_id)
+public,transactions,idx_transactions_buyer_id,CREATE INDEX idx_transactions_buyer_id ON public.transactions USING btree (buyer_id)
+public,user_blocks,user_blocks_pkey,CREATE UNIQUE INDEX user_blocks_pkey ON public.user_blocks USING btree (id)
+public,user_blocks,idx_user_blocks_blocked_id,CREATE INDEX idx_user_blocks_blocked_id ON public.user_blocks USING btree (blocked_id)
+public,user_blocks,idx_user_blocks_blocker_id,CREATE INDEX idx_user_blocks_blocker_id ON public.user_blocks USING btree (blocker_id)
+public,user_blocks,unique_block,"CREATE UNIQUE INDEX unique_block ON public.user_blocks USING btree (blocker_id, blocked_id)"
+public,user_contacts,idx_user_contacts_contact_id,CREATE INDEX idx_user_contacts_contact_id ON public.user_contacts USING btree (contact_id)
+public,user_contacts,idx_user_contacts_is_favorite,CREATE INDEX idx_user_contacts_is_favorite ON public.user_contacts USING btree (is_favorite)
+public,user_contacts,user_contacts_pkey,CREATE UNIQUE INDEX user_contacts_pkey ON public.user_contacts USING btree (id)
+public,user_contacts,unique_user_contact,"CREATE UNIQUE INDEX unique_user_contact ON public.user_contacts USING btree (user_id, contact_id)"
+public,user_contacts,idx_user_contacts_user_id,CREATE INDEX idx_user_contacts_user_id ON public.user_contacts USING btree (user_id)
+public,user_reports,idx_user_reports_status_priority,"CREATE INDEX idx_user_reports_status_priority ON public.user_reports USING btree (status, priority)"
+public,user_reports,idx_user_reports_thread_comment_id,CREATE INDEX idx_user_reports_thread_comment_id ON public.user_reports USING btree (thread_comment_id)
+public,user_reports,idx_user_reports_thread_id,CREATE INDEX idx_user_reports_thread_id ON public.user_reports USING btree (thread_id)
+public,user_reports,user_reports_pkey,CREATE UNIQUE INDEX user_reports_pkey ON public.user_reports USING btree (id)
+auth,users,recovery_token_idx,CREATE UNIQUE INDEX recovery_token_idx ON auth.users USING btree (recovery_token) WHERE ((recovery_token)::text !~ '^[0-9 ]*$'::text)
+auth,users,confirmation_token_idx,CREATE UNIQUE INDEX confirmation_token_idx ON auth.users USING btree (confirmation_token) WHERE ((confirmation_token)::text !~ '^[0-9 ]*$'::text)
+auth,users,users_email_partial_key,CREATE UNIQUE INDEX users_email_partial_key ON auth.users USING btree (email) WHERE (is_sso_user = false)
+auth,users,users_phone_key,CREATE UNIQUE INDEX users_phone_key ON auth.users USING btree (phone)
+auth,users,users_is_anonymous_idx,CREATE INDEX users_is_anonymous_idx ON auth.users USING btree (is_anonymous)
+auth,users,users_instance_id_idx,CREATE INDEX users_instance_id_idx ON auth.users USING btree (instance_id)
+auth,users,users_pkey,CREATE UNIQUE INDEX users_pkey ON auth.users USING btree (id)
+auth,users,users_instance_id_email_idx,"CREATE INDEX users_instance_id_email_idx ON auth.users USING btree (instance_id, lower((email)::text))"
+auth,users,reauthentication_token_idx,CREATE UNIQUE INDEX reauthentication_token_idx ON auth.users USING btree (reauthentication_token) WHERE ((reauthentication_token)::text !~ '^[0-9 ]*$'::text)
+auth,users,email_change_token_new_idx,CREATE UNIQUE INDEX email_change_token_new_idx ON auth.users USING btree (email_change_token_new) WHERE ((email_change_token_new)::text !~ '^[0-9 ]*$'::text)
+auth,users,email_change_token_current_idx,CREATE UNIQUE INDEX email_change_token_current_idx ON auth.users USING btree (email_change_token_current) WHERE ((email_change_token_current)::text !~ '^[0-9 ]*$'::text)
