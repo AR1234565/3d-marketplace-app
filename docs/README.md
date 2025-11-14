@@ -32,6 +32,11 @@ This directory contains all technical documentation for the 3D Marketplace Appli
    - What's complete and what's pending (Stripe)
    - Links to related docs
 
+4. **[COMMUNITY_FEATURES_STATUS.md](./COMMUNITY_FEATURES_STATUS.md)**
+   - Community features current status
+   - Database verification
+   - Implementation details
+
 ### **Planning & Specifications**
 4. **[MODERATOR_SYSTEM_SPECIFICATIONS.md](./MODERATOR_SYSTEM_SPECIFICATIONS.md)**
    - Complete system specifications
@@ -39,21 +44,22 @@ This directory contains all technical documentation for the 3D Marketplace Appli
    - Database schemas
    - API endpoints
 
-5. (Removed) `PHASE_2_COMPLETION_PLAN.md` — historical planning doc deleted
+5. **[MODERATOR_SYSTEM_DEVELOPMENT_PLAN.md](./MODERATOR_SYSTEM_DEVELOPMENT_PLAN.md)**
+   - Moderator system development roadmap
+   - Phase-by-phase implementation plan
+   - Current status and progress
 
-6. **[COMMERCE_MESSAGING_DEVELOPMENT_PLAN.md](./COMMERCE_MESSAGING_DEVELOPMENT_PLAN.md)**
-   - Commerce & messaging development roadmap
-   - Cart, checkout, payments, orders
-   - User-to-user messaging system
-   - 5-phase implementation plan
+6. **[COMMUNITY_PAGE_DEVELOPMENT_PROGRESS.md](./COMMUNITY_PAGE_DEVELOPMENT_PROGRESS.md)**
+   - Community page development progress
+   - All phases complete (1-5)
+   - Current implementation status
 
-7. **[COMMUNITY_PAGE_DEVELOPMENT_PLAN.md](./COMMUNITY_PAGE_DEVELOPMENT_PLAN.md)** ⭐ NEW
-   - Phase 3 community page roadmap
-   - Threads, blogs, tutorials development
-   - Leaderboards and gamification
-   - Integrated reporting system plan
+7. **[COMMUNITY_FUTURE_DEVELOPMENT.md](./COMMUNITY_FUTURE_DEVELOPMENT.md)**
+   - Future enhancement plans for community
+   - Optional features and improvements
+   - Implementation guidelines
 
-7. **[AI_INTEGRATION_ROADMAP.md](./AI_INTEGRATION_ROADMAP.md)** ⭐ NEW
+8. **[AI_INTEGRATION_ROADMAP.md](./Future roadmap/AI_INTEGRATION_ROADMAP.md)**
    - AI integration scenarios across marketplace
    - Automated moderation tools
    - Search and discovery enhancement
@@ -61,31 +67,41 @@ This directory contains all technical documentation for the 3D Marketplace Appli
    - Customer support automation
 
 ### **Database Documentation**
-8. (Removed) `DATABASE_SCHEMA_SNAPSHOT.md` — deleted after snapshot import
-
-9. **[DATABASE_COLLABORATION_GUIDE.md](./DATABASE_COLLABORATION_GUIDE.md)** ⭐ NEW
+9. **[DATABASE_COLLABORATION_GUIDE.md](./DATABASE_COLLABORATION_GUIDE.md)**
    - How to work with AI on database changes
    - Workflow and best practices
    - SQL file creation guidelines
    - Emergency rollback procedures
 
-10. (Removed) `DATABASE_FOLDER_ANALYSIS.md` — one-off analysis, safe to delete
+10. **[DATABASE_REUSABILITY_ANALYSIS.md](./DATABASE_REUSABILITY_ANALYSIS.md)**
+    - Database reusability analysis for community features
+    - Design decisions and rationale
+
+11. **[COMMUNITY_DATABASE_CHANGES_REUSABILITY.md](./COMMUNITY_DATABASE_CHANGES_REUSABILITY.md)**
+    - Community database changes with reusability focus
+    - Table structures and relationships
 
 ### **Guides & Training**
-10. **[AI_BEHAVIORAL_TRAINING_GUIDE.md](./AI_BEHAVIORAL_TRAINING_GUIDE.md)**
-   - AI assistant behavioral guidelines
-   - What to do/not do
-   - Coding principles
-   - Founder authorization requirements
+12. **[AI_BEHAVIORAL_TRAINING_GUIDE.md](./AI_BEHAVIORAL_TRAINING_GUIDE.md)**
+    - AI assistant behavioral guidelines
+    - What to do/not do
+    - Coding principles
+    - Founder authorization requirements
 
-11. **[USER_ROLES_PERMISSIONS_GUIDE.md](./USER_ROLES_PERMISSIONS_GUIDE.md)**
-   - Complete role hierarchy
-   - Permission matrix
-   - User promotion/demotion rules
-   - Examples and use cases
+13. **[USER_ROLES_PERMISSIONS_GUIDE.md](./USER_ROLES_PERMISSIONS_GUIDE.md)**
+    - Complete role hierarchy
+    - Permission matrix
+    - User promotion/demotion rules
+    - Examples and use cases
 
-### **Future Development**
-12. (Removed) `FUTURE_DEVELOPMENT_ROADMAP.md` — replaced by specific plans (Community, AI)
+14. **[COMMUNITY_ROLE_PERMISSIONS.md](./COMMUNITY_ROLE_PERMISSIONS.md)**
+    - Community-specific role permissions
+    - Moderation workflow details
+    - Security rules
+
+15. **[COMMUNITY_TESTING_GUIDE.md](./COMMUNITY_TESTING_GUIDE.md)**
+    - Comprehensive testing guide for community features
+    - Test cases and success criteria
 
 ---
 
@@ -113,14 +129,15 @@ This directory contains all technical documentation for the 3D Marketplace Appli
 | MODERATOR_SYSTEM_STATUS.md | ✅ Current | January 16, 2025 |
 | COMPLETE_TECHNICAL_DOCUMENTATION.md | ✅ Current | January 16, 2025 |
 | COMMERCE_MESSAGING_STATUS.md | ✅ Current | October 30, 2025 |
-| COMMUNITY_PAGE_DEVELOPMENT_PLAN.md | ✅ Current | January 16, 2025 |
+| COMMUNITY_PAGE_DEVELOPMENT_PROGRESS.md | ✅ Current | Current |
+| COMMUNITY_FUTURE_DEVELOPMENT.md | ✅ Current | Current |
+| COMMUNITY_FEATURES_STATUS.md | ✅ Current | November 13, 2025 |
 | AI_INTEGRATION_ROADMAP.md | ✅ Current | January 16, 2025 |
 | DATABASE_COLLABORATION_GUIDE.md | ✅ Current | January 16, 2025 |
-| PHASE_2_COMPLETION_SUMMARY.md | ✅ Current | January 16, 2025 |
 | AI_BEHAVIORAL_TRAINING_GUIDE.md | ✅ Current | January 15, 2025 |
 | USER_ROLES_PERMISSIONS_GUIDE.md | ✅ Current | January 15, 2025 |
-| PHASE_2_COMPLETION_PLAN.md | ❌ Removed | - |
 | MODERATOR_SYSTEM_SPECIFICATIONS.md | ✅ Current | January 16, 2025 |
+| MODERATOR_SYSTEM_DEVELOPMENT_PLAN.md | ✅ Current | January 16, 2025 |
 
 ---
 
@@ -130,25 +147,32 @@ This directory contains all technical documentation for the 3D Marketplace Appli
 
 **Roles & Permissions**
 - See: `USER_ROLES_PERMISSIONS_GUIDE.md`
+- See: `COMMUNITY_ROLE_PERMISSIONS.md`
 
 **Moderation System**
 - See: `MODERATOR_SYSTEM_STATUS.md`
 - See: `MODERATOR_SYSTEM_SPECIFICATIONS.md`
+- See: `MODERATOR_SYSTEM_DEVELOPMENT_PLAN.md`
 
-**Notification System**
-- See: `PHASE_2_COMPLETION_SUMMARY.md`
-- See: `PHASE_2_COMPLETION_PLAN.md`
+**Community Features**
+- See: `COMMUNITY_PAGE_DEVELOPMENT_PROGRESS.md`
+- See: `COMMUNITY_FEATURES_STATUS.md`
+- See: `COMMUNITY_FUTURE_DEVELOPMENT.md`
+- See: `COMMUNITY_TESTING_GUIDE.md`
 
-**Future Features**
-- See: `FUTURE_DEVELOPMENT_ROADMAP.md` ⭐ NEW
+**Commerce & Messaging**
+- See: `COMMERCE_MESSAGING_STATUS.md`
+- See: `COMMERCE_MESSAGING_PHASE2_COMPLETION.md`
 
 **Database Schema**
-- See: `DATABASE_SCHEMA_SNAPSHOT.md` ⭐ NEW (current snapshot)
-- See: `DATABASE_COLLABORATION_GUIDE.md` ⭐ NEW (workflow guide)
+- See: `DATABASE_COLLABORATION_GUIDE.md` (workflow guide)
+- See: `DATABASE_REUSABILITY_ANALYSIS.md` (design decisions)
+- See: `COMMUNITY_DATABASE_CHANGES_REUSABILITY.md` (community tables)
 - See: `COMPLETE_TECHNICAL_DOCUMENTATION.md` (technical details)
 
-**Database Collaboration**
-- See: `DATABASE_COLLABORATION_GUIDE.md` ⭐ NEW
+**Future Features**
+- See: `COMMUNITY_FUTURE_DEVELOPMENT.md`
+- See: `Future roadmap/AI_INTEGRATION_ROADMAP.md`
 
 **AI Development Guidelines**
 - See: `AI_BEHAVIORAL_TRAINING_GUIDE.md`
@@ -176,16 +200,15 @@ Documents are maintained by the development team and updated regularly:
 
 **Questions?** Contact the development team or refer to the specific documentation file.
 
-## Documentation Index Update
+## Recent Updates
 
-- Added: `docs/AI_INTEGRATION_ROADMAP.md` — AI integration plan and scenarios.
+**Documentation Cleanup (Current Date):**
+- Removed 13 outdated and redundant documents
+- Consolidated community documentation
+- Updated documentation index
 
-## Quick Reference Update
-
-- Moderation system status: Phase 1 & 2 complete (role management; content moderation and notifications).
-- AI automation: Planned; see `docs/AI_INTEGRATION_ROADMAP.md` (requires founder approval).
-
-## Document Status Update
-
-- Moderator System Status — updated to reflect completion of Phases 1 & 2 and moved AI automation to future development.
-- Future Development Roadmap — added Section E for AI integration across the marketplace with link to the AI roadmap.
+**Current Status:**
+- All core community phases (1-5) complete
+- Commerce & messaging systems complete (Stripe pending)
+- Moderator system phases 1-2 complete
+- Future development plans documented

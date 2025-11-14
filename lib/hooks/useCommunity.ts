@@ -11,6 +11,7 @@ export interface Thread {
   is_pinned: boolean;
   is_locked: boolean;
   is_answered: boolean;
+  moderation_status?: string;
   view_count: number;
   reply_count: number;
   like_count: number;
@@ -386,6 +387,8 @@ export interface ThreadComment {
   content: string;
   is_pinned: boolean;
   is_answer: boolean;
+  is_hidden?: boolean;
+  moderation_status?: string;
   like_count: number;
   helpful_count: number;
   is_deleted: boolean;

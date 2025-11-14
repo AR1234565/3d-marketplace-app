@@ -7,12 +7,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Textarea } from "@/components/ui/textarea"
-import { MessageSquare, ThumbsUp, Share2, Flag, Pin, Lock, Trash2, Edit, Reply, Heart, Loader2, Bookmark } from "lucide-react"
-import { useState, useEffect } from "react"
+import { MessageSquare, ThumbsUp, Share2, Flag, Pin, Lock, Trash2, Edit, Reply, Heart, Loader2, Bookmark, Eye } from "lucide-react"
+import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { useThread, useThreadComments, ThreadComment } from "@/lib/hooks/useCommunity"
+import { usePaginatedInfiniteScroll } from "@/lib/hooks/useInfiniteScroll"
+import { useRealtimeComments } from "@/lib/hooks/useRealtime"
 import { authedFetch } from "@/lib/authedFetch"
 import { useRouter } from "next/navigation"
+import { ReportButton } from "@/components/community/ReportButton"
+import { ThreadModerationActions } from "@/components/community/ThreadModerationActions"
+import { CommentModerationActions } from "@/components/community/CommentModerationActions"
+import { useAuth } from "@/components/auth-provider"
 
 // Helper function to format relative time
 function formatRelativeTime(dateString: string): string {
@@ -29,13 +35,44 @@ function formatRelativeTime(dateString: string): string {
 
 export default function ThreadDetailPage({ params }: { params: { id: string } }) {
   const { thread, loading, error } = useThread(params.id);
-  const { comments, loading: commentsLoading } = useThreadComments(params.id);
+  const { comments: initialComments, loading: commentsLoading } = useThreadComments(params.id);
+  const [comments, setComments] = useState<ThreadComment[]>([]);
   const router = useRouter();
+  const { user } = useAuth();
   const [newReply, setNewReply] = useState("")
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [isLiked, setIsLiked] = useState(false)
   const [isBookmarked, setIsBookmarked] = useState(false)
   const [likeCount, setLikeCount] = useState(0)
+
+  // Update comments when initialComments change
+  useEffect(() => {
+    if (initialComments) {
+      setComments(initialComments);
+    }
+  }, [initialComments]);
+
+  // Realtime updates for new comments
+  useRealtimeComments(params.id, (newComment) => {
+    // Check if comment already exists (avoid duplicates)
+    const exists = comments.some(c => c.id === newComment.id) ||
+      comments.some(c => c.replies?.some(r => r.id === newComment.id));
+    
+    if (!exists) {
+      // Fetch full comment data with author info
+      authedFetch(`/api/community/threads/${params.id}/comments`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.comments) {
+            setComments(data.comments);
+          }
+        })
+        .catch(console.error);
+    }
+  });
+
+  // Check if user is moderator
+  const isModerator = user && ['FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(user.role)
 
   // Track view on mount
   useEffect(() => {
@@ -55,67 +92,324 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
 
   const handleLike = async () => {
     if (!thread) return;
+    
+    // Optimistic update
+    const previousLiked = isLiked;
+    const previousCount = likeCount;
+    setIsLiked(!isLiked);
+    setLikeCount(prev => isLiked ? prev - 1 : prev + 1);
+    
     try {
       const response = await authedFetch(`/api/community/threads/${thread.id}/like`, {
         method: 'POST',
       });
       if (response.ok) {
         const data = await response.json();
+        // Update with server response
         setIsLiked(data.liked);
         setLikeCount(data.count);
+      } else {
+        // Rollback on error
+        setIsLiked(previousLiked);
+        setLikeCount(previousCount);
+        alert('Failed to update like. Please try again.');
       }
     } catch (err) {
+      // Rollback on error
+      setIsLiked(previousLiked);
+      setLikeCount(previousCount);
       console.error('Error toggling like:', err);
+      alert('Failed to update like. Please try again.');
     }
   };
 
   const handleBookmark = async () => {
     if (!thread) return;
+    
+    // Optimistic update
+    const previousBookmarked = isBookmarked;
+    setIsBookmarked(!isBookmarked);
+    
     try {
       const method = isBookmarked ? 'DELETE' : 'POST';
       const response = await authedFetch(`/api/community/threads/${thread.id}/bookmark`, {
         method,
       });
       if (response.ok) {
-        setIsBookmarked(!isBookmarked);
+        // Success - state already updated optimistically
+      } else {
+        // Rollback on error
+        setIsBookmarked(previousBookmarked);
+        alert('Failed to update bookmark. Please try again.');
       }
     } catch (err) {
+      // Rollback on error
+      setIsBookmarked(previousBookmarked);
       console.error('Error toggling bookmark:', err);
+      alert('Failed to update bookmark. Please try again.');
     }
   };
 
   const handleCommentLike = async (commentId: string) => {
+    // Find comment and update optimistically
+    const updateCommentLike = (comments: ThreadComment[]): ThreadComment[] => {
+      return comments.map(comment => {
+        if (comment.id === commentId) {
+          const wasLiked = comment.user_liked || false;
+          return {
+            ...comment,
+            user_liked: !wasLiked,
+            like_count: wasLiked ? comment.like_count - 1 : comment.like_count + 1,
+          };
+        }
+        // Check nested replies
+        if (comment.replies && comment.replies.length > 0) {
+          return {
+            ...comment,
+            replies: updateCommentLike(comment.replies),
+          };
+        }
+        return comment;
+      });
+    };
+
+    // Optimistic update
+    const previousComments = comments;
+    setComments(updateCommentLike(comments));
+
     try {
       const response = await authedFetch(`/api/community/comments/${commentId}/like`, {
         method: 'POST',
       });
       if (response.ok) {
-        // Refresh comments
-        window.location.reload();
+        const data = await response.json();
+        // Update with server response
+        setComments(prevComments => {
+          return prevComments.map(comment => {
+            if (comment.id === commentId) {
+              return {
+                ...comment,
+                user_liked: data.liked,
+                like_count: data.count,
+              };
+            }
+            if (comment.replies && comment.replies.length > 0) {
+              return {
+                ...comment,
+                replies: comment.replies.map(reply => {
+                  if (reply.id === commentId) {
+                    return {
+                      ...reply,
+                      user_liked: data.liked,
+                      like_count: data.count,
+                    };
+                  }
+                  return reply;
+                }),
+              };
+            }
+            return comment;
+          });
+        });
+      } else {
+        // Rollback on error
+        setComments(previousComments);
+        alert('Failed to update like. Please try again.');
       }
     } catch (err) {
+      // Rollback on error
+      setComments(previousComments);
       console.error('Error toggling comment like:', err);
+      alert('Failed to update like. Please try again.');
     }
   };
 
   const handleSubmitReply = async () => {
-    if (!thread || !newReply.trim()) return;
+    if (!thread || !newReply.trim() || !user) return;
+    
+    const replyContent = newReply.trim();
+    const parentId = replyingTo;
+    
+    // Optimistic update - add comment immediately
+    const optimisticComment: ThreadComment = {
+      id: `temp-${Date.now()}`,
+      content: replyContent,
+      is_pinned: false,
+      is_answer: false,
+      is_hidden: false,
+      moderation_status: 'approved',
+      like_count: 0,
+      helpful_count: 0,
+      is_deleted: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      parent_comment_id: parentId,
+      author_id: user.id,
+      author: {
+        id: user.id,
+        display_name: user.display_name || user.email?.split('@')[0] || 'You',
+        avatar_url: user.avatar_url || null,
+      },
+      user_liked: false,
+      is_author: true,
+    };
+
+    // Clear form immediately
+    setNewReply("");
+    const previousReplyingTo = replyingTo;
+    setReplyingTo(null);
+
+    // Add optimistic comment
+    if (parentId) {
+      // Add as reply to parent comment
+      setComments(prevComments => {
+        return prevComments.map(comment => {
+          if (comment.id === parentId) {
+            return {
+              ...comment,
+              replies: [...(comment.replies || []), optimisticComment],
+            };
+          }
+          // Check nested replies
+          if (comment.replies && comment.replies.length > 0) {
+            return {
+              ...comment,
+              replies: comment.replies.map(reply => {
+                if (reply.id === parentId) {
+                  return {
+                    ...reply,
+                    replies: [...(reply.replies || []), optimisticComment],
+                  };
+                }
+                return reply;
+              }),
+            };
+          }
+          return comment;
+        });
+      });
+    } else {
+      // Add as top-level comment
+      setComments(prevComments => [optimisticComment, ...prevComments]);
+    }
+
     try {
       const response = await authedFetch(`/api/community/threads/${thread.id}/comments`, {
         method: 'POST',
         jsonBody: {
-          content: newReply.trim(),
-          parent_comment_id: replyingTo,
+          content: replyContent,
+          parent_comment_id: parentId,
         },
       });
       if (response.ok) {
-        setNewReply("");
-        setReplyingTo(null);
-        // Refresh comments
-        window.location.reload();
+        const data = await response.json();
+        // Replace optimistic comment with real one
+        setComments(prevComments => {
+          if (parentId) {
+            return prevComments.map(comment => {
+              if (comment.id === parentId) {
+                return {
+                  ...comment,
+                  replies: (comment.replies || []).map(reply => 
+                    reply.id === optimisticComment.id ? data.comment : reply
+                  ),
+                };
+              }
+              if (comment.replies && comment.replies.length > 0) {
+                return {
+                  ...comment,
+                  replies: comment.replies.map(reply => {
+                    if (reply.id === parentId) {
+                      return {
+                        ...reply,
+                        replies: (reply.replies || []).map(r => 
+                          r.id === optimisticComment.id ? data.comment : r
+                        ),
+                      };
+                    }
+                    return reply;
+                  }),
+                };
+              }
+              return comment;
+            });
+          } else {
+            return prevComments.map(comment => 
+              comment.id === optimisticComment.id ? data.comment : comment
+            );
+          }
+        });
+      } else {
+        // Rollback on error
+        setNewReply(replyContent);
+        setReplyingTo(previousReplyingTo);
+        // Remove optimistic comment
+        setComments(prevComments => {
+          if (parentId) {
+            return prevComments.map(comment => {
+              if (comment.id === parentId) {
+                return {
+                  ...comment,
+                  replies: (comment.replies || []).filter(r => r.id !== optimisticComment.id),
+                };
+              }
+              if (comment.replies && comment.replies.length > 0) {
+                return {
+                  ...comment,
+                  replies: comment.replies.map(reply => {
+                    if (reply.id === parentId) {
+                      return {
+                        ...reply,
+                        replies: (reply.replies || []).filter(r => r.id !== optimisticComment.id),
+                      };
+                    }
+                    return reply;
+                  }),
+                };
+              }
+              return comment;
+            });
+          } else {
+            return prevComments.filter(c => c.id !== optimisticComment.id);
+          }
+        });
+        alert('Failed to post reply. Please try again.');
       }
     } catch (err) {
+      // Rollback on error
+      setNewReply(replyContent);
+      setReplyingTo(previousReplyingTo);
+      setComments(prevComments => {
+        if (parentId) {
+          return prevComments.map(comment => {
+            if (comment.id === parentId) {
+              return {
+                ...comment,
+                replies: (comment.replies || []).filter(r => r.id !== optimisticComment.id),
+              };
+            }
+            if (comment.replies && comment.replies.length > 0) {
+              return {
+                ...comment,
+                replies: comment.replies.map(reply => {
+                  if (reply.id === parentId) {
+                    return {
+                      ...reply,
+                      replies: (reply.replies || []).filter(r => r.id !== optimisticComment.id),
+                    };
+                  }
+                  return reply;
+                }),
+              };
+            }
+            return comment;
+          });
+        } else {
+          return prevComments.filter(c => c.id !== optimisticComment.id);
+        }
+      });
       console.error('Error submitting reply:', err);
+      alert('Failed to post reply. Please try again.');
     }
   };
 
@@ -202,15 +496,24 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
                     ))}
                   </div>
                 </div>
-                {thread.is_author && (
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
+                  {thread.is_author && (
                     <Link href={`/community/threads/${thread.id}/edit`}>
                       <Button variant="outline" size="sm">
                         <Edit className="h-4 w-4" />
                       </Button>
                     </Link>
-                  </div>
-                )}
+                  )}
+                  {isModerator && (
+                    <ThreadModerationActions
+                      threadId={thread.id}
+                      isPinned={thread.is_pinned}
+                      isLocked={thread.is_locked}
+                      moderationStatus={thread.moderation_status}
+                      onActionComplete={() => window.location.reload()}
+                    />
+                  )}
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -250,10 +553,12 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
                       <Share2 className="h-4 w-4 mr-1" />
                       Share
                     </Button>
-                    <Button variant="ghost" size="sm">
-                      <Flag className="h-4 w-4 mr-1" />
-                      Report
-                    </Button>
+                    <ReportButton
+                      content_type="thread"
+                      content_id={thread.id}
+                      variant="ghost"
+                      size="sm"
+                    />
                     <div className="flex items-center gap-1 text-sm text-muted-foreground ml-auto">
                       <Eye className="h-4 w-4" />
                       <span>{thread.view_count} views</span>
@@ -290,6 +595,7 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
                     onLike={() => handleCommentLike(comment.id)}
                     onReply={() => setReplyingTo(comment.id)}
                     threadAuthorId={thread.author_id}
+                    isModerator={isModerator || false}
                   />
                 ))}
               </div>
@@ -341,11 +647,13 @@ function CommentCard({
   onLike,
   onReply,
   threadAuthorId,
+  isModerator = false,
 }: {
   comment: ThreadComment;
   onLike: () => void;
   onReply: () => void;
   threadAuthorId: string;
+  isModerator?: boolean;
 }) {
   return (
     <Card className="bg-card border-border">
@@ -356,7 +664,7 @@ function CommentCard({
             <AvatarFallback>{comment.author.display_name[0]}</AvatarFallback>
           </Avatar>
           <div className="flex-1 space-y-3">
-            <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="font-semibold">{comment.author.display_name}</span>
                 {comment.is_answer && (
@@ -374,9 +682,20 @@ function CommentCard({
                   {formatRelativeTime(comment.created_at)}
                 </span>
               </div>
-              <Button variant="ghost" size="sm" onClick={onReply}>
-                <Reply className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" onClick={onReply}>
+                  <Reply className="h-4 w-4" />
+                </Button>
+                {isModerator && (
+                  <CommentModerationActions
+                    commentId={comment.id}
+                    isHidden={comment.is_hidden}
+                    isPinned={comment.is_pinned}
+                    moderationStatus={comment.moderation_status}
+                    onActionComplete={() => window.location.reload()}
+                  />
+                )}
+              </div>
             </div>
             <p className="text-foreground leading-relaxed whitespace-pre-wrap">{comment.content}</p>
             <div className="flex items-center gap-4">
@@ -393,6 +712,12 @@ function CommentCard({
                 <Reply className="h-4 w-4 mr-1" />
                 Reply
               </Button>
+              <ReportButton
+                content_type="thread_comment"
+                content_id={comment.id}
+                variant="ghost"
+                size="sm"
+              />
             </div>
             {/* Nested Replies */}
             {comment.replies && comment.replies.length > 0 && (
@@ -404,6 +729,7 @@ function CommentCard({
                     onLike={() => {}}
                     onReply={onReply}
                     threadAuthorId={threadAuthorId}
+                    isModerator={isModerator}
                   />
                 ))}
               </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
+import { notifyThreadLiked } from '@/lib/notificationHelpers';
 
 /**
  * POST /api/community/threads/[id]/like
@@ -38,7 +39,7 @@ export async function POST(
     // Check if thread exists
     const { data: thread, error: threadError } = await supabaseAdmin
       .from('community_threads')
-      .select('id, status')
+      .select('id, title, author_id, status')
       .eq('id', threadId)
       .single();
 
@@ -89,6 +90,30 @@ export async function POST(
       }
 
       liked = true;
+
+      // Send notification when thread is liked (only for 'like' reaction type)
+      if (reactionType === 'like') {
+        try {
+          const { data: userProfile } = await supabaseAdmin
+            .from('profiles')
+            .select('display_name')
+            .eq('id', user.id)
+            .single();
+
+          const likerName = userProfile?.display_name || 'Someone';
+
+          await notifyThreadLiked(
+            thread.author_id,
+            user.id,
+            threadId,
+            thread.title,
+            likerName
+          );
+        } catch (notifError) {
+          console.error('Error sending like notification:', notifError);
+          // Don't fail the request if notification fails
+        }
+      }
     }
 
     // Get updated reaction count for this thread

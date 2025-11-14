@@ -82,12 +82,20 @@ export default function CommunityPage() {
               <h1 className="text-3xl font-bold">Community</h1>
               <p className="text-muted-foreground">Connect, learn, and share with fellow 3D creators</p>
             </div>
-            <Link href="/community/threads/new">
-              <Button className="bg-gradient-main text-primary-foreground glow-hover">
-                <Plus className="h-4 w-4 mr-2" />
-                New Post
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href="/community/search">
+                <Button variant="outline">
+                  <Search className="h-4 w-4 mr-2" />
+                  Advanced Search
+                </Button>
+              </Link>
+              <Link href="/community/threads/new">
+                <Button className="bg-gradient-main text-primary-foreground glow-hover">
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Post
+                </Button>
+              </Link>
+            </div>
           </div>
 
           {/* Community Tabs */}

@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
 import { signAvatarPaths } from '@/lib/avatarSignedUrl';
 import { z } from 'zod';
+import { notifyThreadReply, notifyCommentReply } from '@/lib/notificationHelpers';
 
 // Validation schema
 const CreateCommentSchema = z.object({
@@ -66,6 +67,8 @@ export async function GET(
         content,
         is_pinned,
         is_answer,
+        is_hidden,
+        moderation_status,
         like_count,
         helpful_count,
         is_deleted,
@@ -110,6 +113,9 @@ export async function GET(
             id,
             content,
             is_answer,
+            is_hidden,
+            moderation_status,
+            is_pinned,
             like_count,
             helpful_count,
             is_deleted,
@@ -195,6 +201,8 @@ export async function GET(
         id: comment.id,
         content: comment.content,
         is_pinned: comment.is_pinned,
+        is_hidden: comment.is_hidden || false,
+        moderation_status: comment.moderation_status || 'approved',
         is_answer: comment.is_answer,
         like_count: comment.like_count,
         helpful_count: comment.helpful_count,
@@ -216,6 +224,9 @@ export async function GET(
             id: reply.id,
             content: reply.content,
             is_answer: reply.is_answer,
+            is_hidden: reply.is_hidden || false,
+            moderation_status: reply.moderation_status || 'approved',
+            is_pinned: reply.is_pinned || false,
             like_count: reply.like_count,
             helpful_count: reply.helpful_count,
             created_at: reply.created_at,
@@ -296,7 +307,7 @@ export async function POST(
     // Verify thread exists and is not locked
     const { data: thread, error: threadError } = await supabaseAdmin
       .from('community_threads')
-      .select('id, is_locked, status')
+      .select('id, title, author_id, is_locked, status')
       .eq('id', threadId)
       .single();
 
@@ -309,20 +320,23 @@ export async function POST(
     }
 
     // If replying to a comment, verify parent exists and check nesting depth
+    let parentComment: any = null;
     if (parent_comment_id) {
-      const { data: parentComment, error: parentError } = await supabaseAdmin
+      const { data: pc, error: parentError } = await supabaseAdmin
         .from('thread_comments')
-        .select('id, thread_id, parent_comment_id')
+        .select('id, thread_id, parent_comment_id, author_id')
         .eq('id', parent_comment_id)
         .eq('thread_id', threadId)
         .single();
+      
+      parentComment = pc;
 
       if (parentError || !parentComment) {
         return NextResponse.json({ error: 'Parent comment not found' }, { status: 404 });
       }
 
       // Check nesting depth (max 5 levels)
-      if (parentComment.parent_comment_id) {
+      if (parentComment?.parent_comment_id) {
         // Get depth of parent
         let depth = 1;
         let currentParentId = parentComment.parent_comment_id;
@@ -377,6 +391,43 @@ export async function POST(
     if (commentError) {
       console.error('Comment creation error:', commentError);
       return NextResponse.json({ error: 'Failed to create comment' }, { status: 500 });
+    }
+
+    // Send notifications
+    try {
+      // Get current user's display name
+      const { data: userProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('display_name')
+        .eq('id', user.id)
+        .single();
+
+      const replierName = userProfile?.display_name || 'Someone';
+
+      if (parent_comment_id && parentComment) {
+        // Reply to comment - notify comment author
+        await notifyCommentReply(
+          parentComment.author_id,
+          user.id,
+          threadId,
+          parent_comment_id,
+          replierName,
+          sanitizedContent.substring(0, 200)
+        );
+      } else {
+        // Reply to thread - notify thread author
+        await notifyThreadReply(
+          thread.author_id,
+          user.id,
+          threadId,
+          thread.title,
+          replierName,
+          sanitizedContent.substring(0, 200)
+        );
+      }
+    } catch (notifError) {
+      console.error('Error sending notification:', notifError);
+      // Don't fail the request if notification fails
     }
 
     return NextResponse.json({

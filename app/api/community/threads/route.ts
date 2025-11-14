@@ -4,6 +4,9 @@ import { getUserFromRequest } from '@/lib/authServer';
 // Permission checks handled via RLS and explicit checks
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { getCacheOptions, getRevalidatePaths } from '@/lib/cache';
+import { revalidatePath } from 'next/cache';
+import { trackPerformance, trackError } from '@/lib/monitoring';
 
 // Validation schemas
 const CreateThreadSchema = z.object({
@@ -160,7 +163,7 @@ export async function GET(req: NextRequest) {
       };
     }));
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       threads: threadsWithData,
       pagination: {
         page,
@@ -169,6 +172,12 @@ export async function GET(req: NextRequest) {
         totalPages: Math.ceil((count || 0) / limit),
       },
     });
+
+    // Add cache headers
+    const cacheOptions = getCacheOptions('threads');
+    response.headers.set('Cache-Control', `public, s-maxage=${cacheOptions.revalidate || 60}, stale-while-revalidate=120`);
+
+    return response;
   } catch (error: any) {
     console.error('GET /api/community/threads exception:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -261,6 +270,16 @@ export async function POST(req: NextRequest) {
         }
       }
     }
+
+    // Revalidate cache
+    const paths = getRevalidatePaths('thread');
+    paths.forEach(path => {
+      try {
+        revalidatePath(path);
+      } catch (e) {
+        // Ignore revalidation errors
+      }
+    });
 
     return NextResponse.json(
       { id: thread.id, message: 'Thread created successfully' },

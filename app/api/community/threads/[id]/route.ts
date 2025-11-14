@@ -4,6 +4,8 @@ import { getUserFromRequest } from '@/lib/authServer';
 import { isAdmin } from '@/lib/permissions';
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { getCacheOptions, getRevalidatePaths } from '@/lib/cache';
+import { revalidatePath } from 'next/cache';
 
 // Validation schemas
 const UpdateThreadSchema = z.object({
@@ -39,6 +41,7 @@ export async function GET(
         is_pinned,
         is_locked,
         is_answered,
+        moderation_status,
         view_count,
         reply_count,
         like_count,
@@ -96,7 +99,7 @@ export async function GET(
       userBookmarked = !!bookmark;
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       id: thread.id,
       title: thread.title,
       content: thread.content,
@@ -105,6 +108,7 @@ export async function GET(
       is_pinned: thread.is_pinned,
       is_locked: thread.is_locked,
       is_answered: thread.is_answered,
+      moderation_status: thread.moderation_status,
       view_count: thread.view_count,
       reply_count: thread.reply_count,
       like_count: thread.like_count,
@@ -121,6 +125,12 @@ export async function GET(
       user_bookmarked: userBookmarked,
       is_author: user ? user.id === thread.author_id : false,
     });
+
+    // Add cache headers
+    const cacheOptions = getCacheOptions('thread', id);
+    response.headers.set('Cache-Control', `public, s-maxage=${cacheOptions.revalidate || 30}, stale-while-revalidate=60`);
+
+    return response;
   } catch (error: any) {
     console.error('GET /api/community/threads/[id] exception:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -227,6 +237,18 @@ export async function PATCH(
       .select('id, title, updated_at')
       .single();
 
+    // Revalidate cache
+    if (!updateError && updatedThread) {
+      const paths = getRevalidatePaths('thread', id);
+      paths.forEach(path => {
+        try {
+          revalidatePath(path);
+        } catch (e) {
+          // Ignore revalidation errors
+        }
+      });
+    }
+
     if (updateError) {
       console.error('Thread update error:', updateError);
       return NextResponse.json({ error: 'Failed to update thread' }, { status: 500 });
@@ -295,6 +317,18 @@ export async function DELETE(
       .from('community_threads')
       .delete()
       .eq('id', id);
+
+    // Revalidate cache
+    if (!deleteError) {
+      const paths = getRevalidatePaths('thread', id);
+      paths.forEach(path => {
+        try {
+          revalidatePath(path);
+        } catch (e) {
+          // Ignore revalidation errors
+        }
+      });
+    }
 
     if (deleteError) {
       console.error('Thread delete error:', deleteError);

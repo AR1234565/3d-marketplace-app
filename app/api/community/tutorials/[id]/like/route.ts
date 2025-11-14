@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
+import { notifyTutorialLiked } from '@/lib/notificationHelpers';
 
 /**
  * POST /api/community/tutorials/[id]/like
@@ -24,7 +25,7 @@ export async function POST(
     // Check if tutorial exists
     const { data: tutorial, error: tutorialError } = await supabaseAdmin
       .from('tutorials')
-      .select('id, author_id, moderation_status')
+      .select('id, title, author_id, moderation_status')
       .eq('id', tutorialId)
       .single();
 
@@ -80,6 +81,28 @@ export async function POST(
       }
 
       liked = true;
+
+      // Send notification when tutorial is liked
+      try {
+        const { data: userProfile } = await supabaseAdmin
+          .from('profiles')
+          .select('display_name')
+          .eq('id', user.id)
+          .single();
+
+        const likerName = userProfile?.display_name || 'Someone';
+
+        await notifyTutorialLiked(
+          tutorial.author_id,
+          user.id,
+          tutorialId,
+          tutorial.title,
+          likerName
+        );
+      } catch (notifError) {
+        console.error('Error sending like notification:', notifError);
+        // Don't fail the request if notification fails
+      }
     }
 
     // Get updated tutorial like_count from database (trigger should have updated it)

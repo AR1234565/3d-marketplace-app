@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
+import { notifyBlogLiked } from '@/lib/notificationHelpers';
 
 /**
  * POST /api/community/blogs/[id]/like
@@ -24,7 +25,7 @@ export async function POST(
     // Check if blog exists
     const { data: blog, error: blogError } = await supabaseAdmin
       .from('community_blogs')
-      .select('id, author_id, status, moderation_status')
+      .select('id, title, author_id, status, moderation_status')
       .eq('id', blogId)
       .single();
 
@@ -80,6 +81,28 @@ export async function POST(
       }
 
       liked = true;
+
+      // Send notification when blog is liked
+      try {
+        const { data: userProfile } = await supabaseAdmin
+          .from('profiles')
+          .select('display_name')
+          .eq('id', user.id)
+          .single();
+
+        const likerName = userProfile?.display_name || 'Someone';
+
+        await notifyBlogLiked(
+          blog.author_id,
+          user.id,
+          blogId,
+          blog.title,
+          likerName
+        );
+      } catch (notifError) {
+        console.error('Error sending like notification:', notifError);
+        // Don't fail the request if notification fails
+      }
     }
 
     // Get updated blog like_count from database (trigger should have updated it)

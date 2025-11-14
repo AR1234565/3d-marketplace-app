@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
+import { notifyCommentLiked } from '@/lib/notificationHelpers';
 
 /**
  * POST /api/community/comments/[id]/like
@@ -38,7 +39,7 @@ export async function POST(
     // Check if comment exists
     const { data: comment, error: commentError } = await supabaseAdmin
       .from('thread_comments')
-      .select('id, thread_id, is_deleted')
+      .select('id, thread_id, author_id, is_deleted')
       .eq('id', commentId)
       .single();
 
@@ -93,6 +94,30 @@ export async function POST(
       }
 
       liked = true;
+
+      // Send notification when comment is liked (only for 'like' reaction type)
+      if (reactionType === 'like') {
+        try {
+          const { data: userProfile } = await supabaseAdmin
+            .from('profiles')
+            .select('display_name')
+            .eq('id', user.id)
+            .single();
+
+          const likerName = userProfile?.display_name || 'Someone';
+
+          await notifyCommentLiked(
+            comment.author_id,
+            user.id,
+            comment.thread_id,
+            commentId,
+            likerName
+          );
+        } catch (notifError) {
+          console.error('Error sending like notification:', notifError);
+          // Don't fail the request if notification fails
+        }
+      }
     }
 
     // Get updated reaction count for this comment

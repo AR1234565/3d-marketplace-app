@@ -12,6 +12,7 @@ import Link from "next/link"
 import { useTutorial, useThreadComments } from "@/lib/hooks/useCommunity"
 import { authedFetch } from "@/lib/authedFetch"
 import { useRouter } from "next/navigation"
+import { ReportButton } from "@/components/community/ReportButton"
 
 // Helper function to format relative time
 function formatRelativeTime(dateString: string): string {
@@ -291,10 +292,12 @@ export default function TutorialDetailPage({ params }: { params: { id: string } 
                     <Share2 className="h-4 w-4 mr-1" />
                     Share
                   </Button>
-                  <Button variant="ghost" size="sm">
-                    <Flag className="h-4 w-4 mr-1" />
-                    Report
-                  </Button>
+                  <ReportButton
+                    content_type="tutorial"
+                    content_id={tutorial.id}
+                    variant="ghost"
+                    size="sm"
+                  />
                   <div className="flex items-center gap-4 text-sm text-muted-foreground ml-auto">
                     <div className="flex items-center gap-1">
                       <Eye className="h-4 w-4" />
