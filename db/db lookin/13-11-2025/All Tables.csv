@@ -233,6 +233,15 @@ extensions,pg_stat_statements,stats_since,timestamp with time zone,YES,null
 extensions,pg_stat_statements,minmax_stats_since,timestamp with time zone,YES,null
 extensions,pg_stat_statements_info,dealloc,bigint,YES,null
 extensions,pg_stat_statements_info,stats_reset,timestamp with time zone,YES,null
+public,achievements,id,uuid,NO,gen_random_uuid()
+public,achievements,achievement_type,text,NO,null
+public,achievements,name,text,NO,null
+public,achievements,description,text,YES,null
+public,achievements,icon_url,text,YES,null
+public,achievements,points,integer,YES,0
+public,achievements,requirements,jsonb,YES,'{}'::jsonb
+public,achievements,created_at,timestamp with time zone,YES,now()
+public,achievements,metadata,jsonb,YES,'{}'::jsonb
 public,admin_logs,id,uuid,NO,gen_random_uuid()
 public,admin_logs,action,text,NO,null
 public,admin_logs,performed_by,uuid,NO,null
@@ -253,6 +262,12 @@ public,admin_roles,can_demote_from,ARRAY,YES,'{}'::text[]
 public,admin_roles,is_immutable,boolean,YES,false
 public,admin_roles,created_at,timestamp with time zone,YES,now()
 public,admin_roles,updated_at,timestamp with time zone,YES,now()
+public,blog_bookmarks,id,uuid,NO,gen_random_uuid()
+public,blog_bookmarks,blog_id,uuid,NO,null
+public,blog_bookmarks,user_id,uuid,NO,null
+public,blog_bookmarks,created_at,timestamp with time zone,YES,now()
+public,blog_tags,blog_id,uuid,NO,null
+public,blog_tags,tag,text,NO,null
 public,bulk_operations,id,uuid,NO,gen_random_uuid()
 public,bulk_operations,moderator_id,uuid,NO,null
 public,bulk_operations,operation,text,NO,null
@@ -281,6 +296,29 @@ public,comment_likes,model_id,uuid,YES,null
 public,comment_likes,reaction_type,text,NO,'like'::text
 public,comment_likes,thread_id,uuid,YES,null
 public,comment_likes,thread_comment_id,uuid,YES,null
+public,comment_likes,blog_id,uuid,YES,null
+public,comment_likes,tutorial_id,uuid,YES,null
+public,community_blogs,id,uuid,NO,gen_random_uuid()
+public,community_blogs,author_id,uuid,NO,null
+public,community_blogs,title,text,NO,null
+public,community_blogs,content,text,NO,null
+public,community_blogs,excerpt,text,YES,null
+public,community_blogs,video_url,text,YES,null
+public,community_blogs,video_duration,integer,YES,null
+public,community_blogs,has_video,boolean,YES,false
+public,community_blogs,status,text,NO,'draft'::text
+public,community_blogs,published_at,timestamp with time zone,YES,null
+public,community_blogs,category,text,YES,null
+public,community_blogs,thumbnail_url,text,YES,null
+public,community_blogs,read_time_minutes,integer,YES,null
+public,community_blogs,view_count,integer,YES,0
+public,community_blogs,like_count,integer,YES,0
+public,community_blogs,moderation_status,text,YES,'approved'::text
+public,community_blogs,moderated_by,uuid,YES,null
+public,community_blogs,moderated_at,timestamp with time zone,YES,null
+public,community_blogs,created_at,timestamp with time zone,YES,now()
+public,community_blogs,updated_at,timestamp with time zone,YES,now()
+public,community_blogs,metadata,jsonb,YES,'{}'::jsonb
 public,community_threads,id,uuid,NO,gen_random_uuid()
 public,community_threads,author_id,uuid,NO,null
 public,community_threads,title,text,NO,null
@@ -297,6 +335,9 @@ public,community_threads,created_at,timestamp with time zone,YES,now()
 public,community_threads,updated_at,timestamp with time zone,YES,now()
 public,community_threads,last_activity_at,timestamp with time zone,YES,now()
 public,community_threads,metadata,jsonb,YES,'{}'::jsonb
+public,community_threads,moderation_status,text,YES,'approved'::text
+public,community_threads,moderated_by,uuid,YES,null
+public,community_threads,moderated_at,timestamp with time zone,YES,null
 public,content_flags,id,uuid,NO,gen_random_uuid()
 public,content_flags,content_id,uuid,NO,null
 public,content_flags,content_type,text,NO,null
@@ -351,6 +392,13 @@ public,email_preferences,email_marketing,boolean,NO,false
 public,email_preferences,in_app_enabled,boolean,NO,true
 public,email_preferences,created_at,timestamp with time zone,YES,now()
 public,email_preferences,updated_at,timestamp with time zone,YES,now()
+public,leaderboards,id,uuid,NO,gen_random_uuid()
+public,leaderboards,leaderboard_type,text,NO,null
+public,leaderboards,user_id,uuid,NO,null
+public,leaderboards,score,integer,NO,0
+public,leaderboards,rank,integer,YES,null
+public,leaderboards,period,text,YES,null
+public,leaderboards,calculated_at,timestamp with time zone,YES,now()
 public,license_agreements,id,uuid,NO,gen_random_uuid()
 public,license_agreements,order_item_id,uuid,NO,null
 public,license_agreements,user_id,uuid,NO,null
@@ -602,8 +650,30 @@ public,thread_comments,is_deleted,boolean,YES,false
 public,thread_comments,created_at,timestamp with time zone,YES,now()
 public,thread_comments,updated_at,timestamp with time zone,YES,now()
 public,thread_comments,metadata,jsonb,YES,'{}'::jsonb
+public,thread_comments,moderation_status,text,YES,'approved'::text
+public,thread_comments,moderated_by,uuid,YES,null
+public,thread_comments,moderated_at,timestamp with time zone,YES,null
 public,thread_tags,thread_id,uuid,NO,null
 public,thread_tags,tag,text,NO,null
+public,tournament_entries,id,uuid,NO,gen_random_uuid()
+public,tournament_entries,tournament_id,uuid,NO,null
+public,tournament_entries,user_id,uuid,NO,null
+public,tournament_entries,entry_model_id,uuid,YES,null
+public,tournament_entries,score,integer,YES,0
+public,tournament_entries,rank,integer,YES,null
+public,tournament_entries,entered_at,timestamp with time zone,YES,now()
+public,tournaments,id,uuid,NO,gen_random_uuid()
+public,tournaments,created_by,uuid,NO,null
+public,tournaments,title,text,NO,null
+public,tournaments,description,text,YES,null
+public,tournaments,challenge_type,text,YES,null
+public,tournaments,start_date,timestamp with time zone,NO,null
+public,tournaments,end_date,timestamp with time zone,NO,null
+public,tournaments,status,text,NO,'upcoming'::text
+public,tournaments,rewards,jsonb,YES,'{}'::jsonb
+public,tournaments,created_at,timestamp with time zone,YES,now()
+public,tournaments,updated_at,timestamp with time zone,YES,now()
+public,tournaments,metadata,jsonb,YES,'{}'::jsonb
 public,transactions,id,uuid,NO,gen_random_uuid()
 public,transactions,order_id,uuid,YES,null
 public,transactions,seller_account_id,uuid,YES,null
@@ -619,6 +689,49 @@ public,transactions,completed_at,timestamp with time zone,YES,null
 public,transactions,failed_at,timestamp with time zone,YES,null
 public,transactions,description,text,YES,null
 public,transactions,metadata,jsonb,YES,'{}'::jsonb
+public,tutorial_completions,id,uuid,NO,gen_random_uuid()
+public,tutorial_completions,tutorial_id,uuid,NO,null
+public,tutorial_completions,user_id,uuid,NO,null
+public,tutorial_completions,step_id,uuid,NO,null
+public,tutorial_completions,video_watched_seconds,integer,YES,0
+public,tutorial_completions,is_complete,boolean,YES,false
+public,tutorial_completions,completed_at,timestamp with time zone,YES,null
+public,tutorial_completions,created_at,timestamp with time zone,YES,now()
+public,tutorial_completions,updated_at,timestamp with time zone,YES,now()
+public,tutorial_steps,id,uuid,NO,gen_random_uuid()
+public,tutorial_steps,tutorial_id,uuid,NO,null
+public,tutorial_steps,step_number,integer,NO,null
+public,tutorial_steps,title,text,NO,null
+public,tutorial_steps,content,text,YES,null
+public,tutorial_steps,video_url,text,YES,null
+public,tutorial_steps,video_duration,integer,YES,null
+public,tutorial_steps,step_type,text,NO,null
+public,tutorial_steps,transcript,text,YES,null
+public,tutorial_steps,created_at,timestamp with time zone,YES,now()
+public,tutorial_tags,tutorial_id,uuid,NO,null
+public,tutorial_tags,tag,text,NO,null
+public,tutorials,id,uuid,NO,gen_random_uuid()
+public,tutorials,author_id,uuid,NO,null
+public,tutorials,title,text,NO,null
+public,tutorials,description,text,YES,null
+public,tutorials,tutorial_type,text,NO,null
+public,tutorials,difficulty,text,YES,null
+public,tutorials,thumbnail_url,text,YES,null
+public,tutorials,estimated_duration_minutes,integer,YES,null
+public,tutorials,view_count,integer,YES,0
+public,tutorials,completion_count,integer,YES,0
+public,tutorials,like_count,integer,YES,0
+public,tutorials,status,text,NO,'draft'::text
+public,tutorials,moderation_status,text,YES,'approved'::text
+public,tutorials,moderated_by,uuid,YES,null
+public,tutorials,moderated_at,timestamp with time zone,YES,null
+public,tutorials,created_at,timestamp with time zone,YES,now()
+public,tutorials,updated_at,timestamp with time zone,YES,now()
+public,tutorials,metadata,jsonb,YES,'{}'::jsonb
+public,user_achievements,id,uuid,NO,gen_random_uuid()
+public,user_achievements,user_id,uuid,NO,null
+public,user_achievements,achievement_id,uuid,NO,null
+public,user_achievements,earned_at,timestamp with time zone,YES,now()
 public,user_blocks,id,uuid,NO,gen_random_uuid()
 public,user_blocks,blocker_id,uuid,NO,null
 public,user_blocks,blocked_id,uuid,NO,null
@@ -650,6 +763,8 @@ public,user_reports,created_at,timestamp with time zone,YES,now()
 public,user_reports,updated_at,timestamp with time zone,YES,now()
 public,user_reports,thread_id,uuid,YES,null
 public,user_reports,thread_comment_id,uuid,YES,null
+public,user_reports,blog_id,uuid,YES,null
+public,user_reports,tutorial_id,uuid,YES,null
 realtime,messages,topic,text,NO,null
 realtime,messages,extension,text,NO,null
 realtime,messages,payload,jsonb,YES,null

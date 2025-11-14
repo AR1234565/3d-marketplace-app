@@ -4,12 +4,6 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyOrderEvent, notifyPaymentEvent, notifyLicenseGranted, notifyDownloadAvailable } from '@/lib/notificationHelpers';
 import Stripe from 'stripe';
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
-
 // POST /api/webhooks/stripe - Handle Stripe webhooks
 export async function POST(req: NextRequest) {
   const body = await req.text();
