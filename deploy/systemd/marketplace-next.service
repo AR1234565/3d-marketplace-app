@@ -1,0 +1,17 @@
+[Unit]
+Description=3D Marketplace Next.js Server
+After=network-online.target marketplace-supabase.service
+Wants=network-online.target marketplace-supabase.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/3d-marketplace-app
+Environment=NODE_ENV=production
+# Put your real env file here on the server (do not commit it)
+EnvironmentFile=/opt/3d-marketplace-app/.env.production
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

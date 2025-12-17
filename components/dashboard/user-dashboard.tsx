@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -17,7 +17,9 @@ export function UserDashboard() {
   const { user } = useAuth()
   const [showConfigurator, setShowConfigurator] = useState(false)
   const [selectedModel, setSelectedModel] = useState<Model | null>(null)
-  const [purchasedModels, setPurchasedModels] = useState<Model[]>([])
+
+  type PurchasedModel = Model & { purchased_at?: string; order_id?: string }
+  const [purchasedModels, setPurchasedModels] = useState<PurchasedModel[]>([])
   const [favoriteModels, setFavoriteModels] = useState<ModelCard[]>([])
   const [loading, setLoading] = useState(true)
   const [favoritesLoading, setFavoritesLoading] = useState(false)
@@ -36,7 +38,7 @@ export function UserDashboard() {
         } else {
           // Get all purchased models from completed orders
           const orders = data.orders || []
-          const purchased: Model[] = []
+          const purchased: PurchasedModel[] = []
           
           orders.forEach((order: any) => {
             if (order.status === "completed" && order.order_items) {
@@ -46,7 +48,7 @@ export function UserDashboard() {
                     ...item.model,
                     purchased_at: order.created_at,
                     order_id: order.id
-                  } as Model)
+                  })
                 }
               })
             }

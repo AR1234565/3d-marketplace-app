@@ -1,0 +1,204 @@
+import { NextResponse } from "next/server";
+import { getUserFromRequest } from "@/lib/authServer";
+import { getUserRole } from "@/lib/profiles";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+export async function POST(req: Request) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const role = await getUserRole(user.id);
+    if (role !== "FOUNDER") {
+      return NextResponse.json({ error: "Forbidden - Founder access required" }, { status: 403 });
+    }
+
+    const { dataType, specificId } = await req.json();
+
+    if (!dataType) {
+      return NextResponse.json({ error: "Data type is required" }, { status: 400 });
+    }
+
+    let result;
+    let message = "";
+
+    // Handle specific ID deletion
+    if (specificId) {
+      switch (dataType) {
+        case 'users':
+          // Delete user and all related data through cascade
+          result = await supabaseAdmin
+            .from('profiles')
+            .delete()
+            .eq('id', specificId);
+          message = `User ${specificId} deleted successfully`;
+          break;
+
+        case 'models':
+          result = await supabaseAdmin
+            .from('models')
+            .delete()
+            .eq('id', specificId);
+          message = `Model ${specificId} deleted successfully`;
+          break;
+
+        case 'orders':
+          result = await supabaseAdmin
+            .from('orders')
+            .delete()
+            .eq('id', specificId);
+          message = `Order ${specificId} deleted successfully`;
+          break;
+
+        case 'messages':
+          result = await supabaseAdmin
+            .from('messages')
+            .delete()
+            .eq('id', specificId);
+          message = `Message ${specificId} deleted successfully`;
+          break;
+
+        case 'reviews':
+          result = await supabaseAdmin
+            .from('model_comments')
+            .delete()
+            .eq('id', specificId);
+          message = `Review ${specificId} deleted successfully`;
+          break;
+
+        case 'favorites':
+          result = await supabaseAdmin
+            .from('model_favorites')
+            .delete()
+            .eq('id', specificId);
+          message = `Favorite ${specificId} deleted successfully`;
+          break;
+
+        default:
+          return NextResponse.json({ error: "Invalid data type" }, { status: 400 });
+      }
+
+      if (result.error) {
+        throw result.error;
+      }
+
+      return NextResponse.json({ message, deletedCount: result.count || 1 });
+    }
+
+    // Handle bulk deletion
+    switch (dataType) {
+      case 'users':
+        // Get all user IDs except the current founder
+        const { data: users } = await supabaseAdmin
+          .from('profiles')
+          .select('id')
+          .neq('id', user.id);
+        
+        if (users && users.length > 0) {
+          const userIds = users.map(u => u.id);
+          result = await supabaseAdmin
+            .from('profiles')
+            .delete()
+            .in('id', userIds);
+          message = `Deleted ${users.length} users`;
+        } else {
+          message = "No users to delete";
+        }
+        break;
+
+      case 'models':
+        result = await supabaseAdmin
+          .from('models')
+          .delete()
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        message = `All models deleted successfully`;
+        break;
+
+      case 'orders':
+        result = await supabaseAdmin
+          .from('orders')
+          .delete()
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        message = `All orders deleted successfully`;
+        break;
+
+      case 'messages':
+        result = await supabaseAdmin
+          .from('messages')
+          .delete()
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        message = `All messages deleted successfully`;
+        break;
+
+      case 'reviews':
+        result = await supabaseAdmin
+          .from('model_comments')
+          .delete()
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        message = `All reviews deleted successfully`;
+        break;
+
+      case 'favorites':
+        result = await supabaseAdmin
+          .from('model_favorites')
+          .delete()
+          .neq('user_id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        message = `All favorites deleted successfully`;
+        break;
+
+      case 'all':
+        // Nuclear option - delete everything (except current founder)
+        const tables = [
+          'model_favorites',
+          'model_comments',
+          'messages',
+          'conversations',
+          'orders',
+          'models',
+          'notifications',
+        ];
+
+        for (const table of tables) {
+          await supabaseAdmin
+            .from(table)
+            .delete()
+            .neq('id', '00000000-0000-0000-0000-000000000000');
+        }
+
+        // Delete all users except current founder
+        const { data: allUsers } = await supabaseAdmin
+          .from('profiles')
+          .select('id')
+          .neq('id', user.id);
+        
+        if (allUsers && allUsers.length > 0) {
+          const allUserIds = allUsers.map(u => u.id);
+          await supabaseAdmin
+            .from('profiles')
+            .delete()
+            .in('id', allUserIds);
+        }
+
+        message = `All data deleted successfully (except your founder account)`;
+        break;
+
+      default:
+        return NextResponse.json({ error: "Invalid data type" }, { status: 400 });
+    }
+
+    if (result && result.error) {
+      throw result.error;
+    }
+
+    return NextResponse.json({ message, success: true });
+
+  } catch (error: any) {
+    console.error('Error deleting data:', error);
+    return NextResponse.json(
+      { error: error.message || "Failed to delete data" },
+      { status: 500 }
+    );
+  }
+}

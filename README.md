@@ -167,7 +167,16 @@ npm run start        # Start production server
 # Code Quality
 npm run lint         # Run ESLint
 npm run type-check   # Run TypeScript checks
+
+# Local Supabase (CLI)
+npm run supabase:start
+npm run supabase:stop
+npm run supabase:status
 ```
+
+## 🐧 Linux server deployment (no Supabase Cloud)
+
+See [docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md](docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md).
 
 ## 🎉 Recent Achievements & Fixes
 

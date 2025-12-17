@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { stripe, STRIPE_CONFIG } from '@/lib/stripe';
+import { getStripe, STRIPE_CONFIG } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyOrderEvent, notifyPaymentEvent, notifyLicenseGranted, notifyDownloadAvailable } from '@/lib/notificationHelpers';
 import Stripe from 'stripe';
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 // POST /api/webhooks/stripe - Handle Stripe webhooks
 export async function POST(req: NextRequest) {
+  const stripe = getStripe();
   const body = await req.text();
   const signature = req.headers.get('stripe-signature');
 
@@ -91,9 +89,11 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     }
 
     // Calculate total
-    const totalAmountCents = cartItems.reduce((sum, item: any) => 
-      sum + (item.models.price_cents * item.quantity), 0
-    );
+    const totalAmountCents = cartItems.reduce((sum, item: any) => {
+      const model = Array.isArray(item.models) ? item.models[0] : item.models;
+      const priceCents = model?.price_cents ?? 0;
+      return sum + priceCents * item.quantity;
+    }, 0);
 
     // Create order
     const { data: order, error: orderError } = await supabaseAdmin
@@ -120,18 +120,25 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     }
 
     // Create order items
-    const orderItems = cartItems.map((item: any) => ({
-      order_id: order.id,
-      model_id: item.models.id,
-      model_title: item.models.title,
-      price_cents: item.models.price_cents,
-      quantity: item.quantity,
-      subtotal_cents: item.models.price_cents * item.quantity,
-    }));
+    const orderItemsToInsert = cartItems
+      .map((item: any) => {
+        const model = Array.isArray(item.models) ? item.models[0] : item.models;
+        if (!model) return null;
+        return {
+          order_id: order.id,
+          model_id: model.id,
+          model_title: model.title,
+          price_cents: model.price_cents,
+          quantity: item.quantity,
+          subtotal_cents: model.price_cents * item.quantity,
+        };
+      })
+      .filter(Boolean);
 
-    const { error: itemsError } = await supabaseAdmin
+    const { data: insertedOrderItems, error: itemsError } = await supabaseAdmin
       .from('order_items')
-      .insert(orderItems);
+      .insert(orderItemsToInsert as any)
+      .select('id, model_id');
 
     if (itemsError) {
       console.error('Error creating order items:', itemsError);
@@ -158,11 +165,13 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
     // Create license agreements for each item
     for (const item of cartItems) {
+      const model = Array.isArray((item as any).models) ? (item as any).models[0] : (item as any).models;
+      if (!model) continue;
       await supabaseAdmin
         .from('license_agreements')
         .insert({
           user_id: userId,
-          model_id: item.models.id,
+          model_id: model.id,
           license_type: 'personal', // Default license type
           is_active: true,
           metadata: {
@@ -183,16 +192,19 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
     // Create license notifications for each item
     for (const item of cartItems) {
-      const orderItem = orderItems.find((oi: any) => oi.model_id === item.models.id);
+      const model = Array.isArray((item as any).models) ? (item as any).models[0] : (item as any).models;
+      if (!model) continue;
+
+      const orderItem = (insertedOrderItems || []).find((oi: any) => oi.model_id === model.id);
       if (orderItem) {
         await notifyLicenseGranted(
           userId,
-          item.models.title,
-          item.models.id,
-          orderItem.id,
+          model.title,
+          model.id,
+          (orderItem as any).id,
           'personal'
         );
-        await notifyDownloadAvailable(userId, item.models.title, item.models.id, order.id);
+        await notifyDownloadAvailable(userId, model.title, model.id, order.id);
       }
     }
 

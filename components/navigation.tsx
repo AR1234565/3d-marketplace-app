@@ -13,6 +13,7 @@ import {
   CreditCard,
   LayoutDashboard,
   Package,
+  Database,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -495,6 +496,14 @@ export function Navigation() {
                         <span>Account & Security</span>
                       </Link>
                     </DropdownMenuItem>
+                    {user.role === "FOUNDER" && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/founder/data-management">
+                          <Database className="mr-2 h-4 w-4 text-red-500" />
+                          <span className="text-red-500 font-semibold">Data Management</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={handleAvatarClick} disabled={isUploadingAvatar}>
                       <User className="mr-2 h-4 w-4" />
                       <span>{isUploadingAvatar ? 'Uploading...' : 'Change Avatar'}</span>

@@ -33,12 +33,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     // Then update the model status, then re-enable the trigger
     try {
       // Disable the trigger
-      await supabaseAdmin.rpc('exec_sql', {
-        sql: `ALTER TABLE public.models DISABLE TRIGGER on_model_status_update_for_moderation;`
-      }).catch(() => {
-        // If exec_sql doesn't exist or fails, continue anyway
-        console.warn('Could not disable trigger, continuing with update...');
+      const { error: disableTriggerError } = await supabaseAdmin.rpc('exec_sql', {
+        sql: `ALTER TABLE public.models DISABLE TRIGGER on_model_status_update_for_moderation;`,
       });
+
+      if (disableTriggerError) {
+        // If exec_sql doesn't exist or fails, continue anyway
+        console.warn('Could not disable trigger, continuing with update...', disableTriggerError);
+      }
     } catch (e) {
       // Ignore errors when disabling trigger
       console.warn('Error disabling trigger:', e);
@@ -54,11 +56,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     // Re-enable the trigger
     try {
-      await supabaseAdmin.rpc('exec_sql', {
-        sql: `ALTER TABLE public.models ENABLE TRIGGER on_model_status_update_for_moderation;`
-      }).catch(() => {
-        // Ignore errors
+      const { error: enableTriggerError } = await supabaseAdmin.rpc('exec_sql', {
+        sql: `ALTER TABLE public.models ENABLE TRIGGER on_model_status_update_for_moderation;`,
       });
+
+      if (enableTriggerError) {
+        // Ignore errors
+      }
     } catch (e) {
       // Ignore errors when re-enabling trigger
     }
