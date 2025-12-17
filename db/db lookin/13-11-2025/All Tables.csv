@@ -1,0 +1,919 @@
+table_schema,table_name,column_name,data_type,is_nullable,column_default
+auth,audit_log_entries,instance_id,uuid,YES,null
+auth,audit_log_entries,id,uuid,NO,null
+auth,audit_log_entries,payload,json,YES,null
+auth,audit_log_entries,created_at,timestamp with time zone,YES,null
+auth,audit_log_entries,ip_address,character varying,NO,''::character varying
+auth,flow_state,id,uuid,NO,null
+auth,flow_state,user_id,uuid,YES,null
+auth,flow_state,auth_code,text,NO,null
+auth,flow_state,code_challenge_method,USER-DEFINED,NO,null
+auth,flow_state,code_challenge,text,NO,null
+auth,flow_state,provider_type,text,NO,null
+auth,flow_state,provider_access_token,text,YES,null
+auth,flow_state,provider_refresh_token,text,YES,null
+auth,flow_state,created_at,timestamp with time zone,YES,null
+auth,flow_state,updated_at,timestamp with time zone,YES,null
+auth,flow_state,authentication_method,text,NO,null
+auth,flow_state,auth_code_issued_at,timestamp with time zone,YES,null
+auth,identities,provider_id,text,NO,null
+auth,identities,user_id,uuid,NO,null
+auth,identities,identity_data,jsonb,NO,null
+auth,identities,provider,text,NO,null
+auth,identities,last_sign_in_at,timestamp with time zone,YES,null
+auth,identities,created_at,timestamp with time zone,YES,null
+auth,identities,updated_at,timestamp with time zone,YES,null
+auth,identities,email,text,YES,null
+auth,identities,id,uuid,NO,gen_random_uuid()
+auth,instances,id,uuid,NO,null
+auth,instances,uuid,uuid,YES,null
+auth,instances,raw_base_config,text,YES,null
+auth,instances,created_at,timestamp with time zone,YES,null
+auth,instances,updated_at,timestamp with time zone,YES,null
+auth,mfa_amr_claims,session_id,uuid,NO,null
+auth,mfa_amr_claims,created_at,timestamp with time zone,NO,null
+auth,mfa_amr_claims,updated_at,timestamp with time zone,NO,null
+auth,mfa_amr_claims,authentication_method,text,NO,null
+auth,mfa_amr_claims,id,uuid,NO,null
+auth,mfa_challenges,id,uuid,NO,null
+auth,mfa_challenges,factor_id,uuid,NO,null
+auth,mfa_challenges,created_at,timestamp with time zone,NO,null
+auth,mfa_challenges,verified_at,timestamp with time zone,YES,null
+auth,mfa_challenges,ip_address,inet,NO,null
+auth,mfa_challenges,otp_code,text,YES,null
+auth,mfa_challenges,web_authn_session_data,jsonb,YES,null
+auth,mfa_factors,id,uuid,NO,null
+auth,mfa_factors,user_id,uuid,NO,null
+auth,mfa_factors,friendly_name,text,YES,null
+auth,mfa_factors,factor_type,USER-DEFINED,NO,null
+auth,mfa_factors,status,USER-DEFINED,NO,null
+auth,mfa_factors,created_at,timestamp with time zone,NO,null
+auth,mfa_factors,updated_at,timestamp with time zone,NO,null
+auth,mfa_factors,secret,text,YES,null
+auth,mfa_factors,phone,text,YES,null
+auth,mfa_factors,last_challenged_at,timestamp with time zone,YES,null
+auth,mfa_factors,web_authn_credential,jsonb,YES,null
+auth,mfa_factors,web_authn_aaguid,uuid,YES,null
+auth,mfa_factors,last_webauthn_challenge_data,jsonb,YES,null
+auth,oauth_authorizations,id,uuid,NO,null
+auth,oauth_authorizations,authorization_id,text,NO,null
+auth,oauth_authorizations,client_id,uuid,NO,null
+auth,oauth_authorizations,user_id,uuid,YES,null
+auth,oauth_authorizations,redirect_uri,text,NO,null
+auth,oauth_authorizations,scope,text,NO,null
+auth,oauth_authorizations,state,text,YES,null
+auth,oauth_authorizations,resource,text,YES,null
+auth,oauth_authorizations,code_challenge,text,YES,null
+auth,oauth_authorizations,code_challenge_method,USER-DEFINED,YES,null
+auth,oauth_authorizations,response_type,USER-DEFINED,NO,'code'::auth.oauth_response_type
+auth,oauth_authorizations,status,USER-DEFINED,NO,'pending'::auth.oauth_authorization_status
+auth,oauth_authorizations,authorization_code,text,YES,null
+auth,oauth_authorizations,created_at,timestamp with time zone,NO,now()
+auth,oauth_authorizations,expires_at,timestamp with time zone,NO,(now() + '00:03:00'::interval)
+auth,oauth_authorizations,approved_at,timestamp with time zone,YES,null
+auth,oauth_clients,id,uuid,NO,null
+auth,oauth_clients,client_secret_hash,text,YES,null
+auth,oauth_clients,registration_type,USER-DEFINED,NO,null
+auth,oauth_clients,redirect_uris,text,NO,null
+auth,oauth_clients,grant_types,text,NO,null
+auth,oauth_clients,client_name,text,YES,null
+auth,oauth_clients,client_uri,text,YES,null
+auth,oauth_clients,logo_uri,text,YES,null
+auth,oauth_clients,created_at,timestamp with time zone,NO,now()
+auth,oauth_clients,updated_at,timestamp with time zone,NO,now()
+auth,oauth_clients,deleted_at,timestamp with time zone,YES,null
+auth,oauth_clients,client_type,USER-DEFINED,NO,'confidential'::auth.oauth_client_type
+auth,oauth_consents,id,uuid,NO,null
+auth,oauth_consents,user_id,uuid,NO,null
+auth,oauth_consents,client_id,uuid,NO,null
+auth,oauth_consents,scopes,text,NO,null
+auth,oauth_consents,granted_at,timestamp with time zone,NO,now()
+auth,oauth_consents,revoked_at,timestamp with time zone,YES,null
+auth,one_time_tokens,id,uuid,NO,null
+auth,one_time_tokens,user_id,uuid,NO,null
+auth,one_time_tokens,token_type,USER-DEFINED,NO,null
+auth,one_time_tokens,token_hash,text,NO,null
+auth,one_time_tokens,relates_to,text,NO,null
+auth,one_time_tokens,created_at,timestamp without time zone,NO,now()
+auth,one_time_tokens,updated_at,timestamp without time zone,NO,now()
+auth,refresh_tokens,instance_id,uuid,YES,null
+auth,refresh_tokens,id,bigint,NO,nextval('auth.refresh_tokens_id_seq'::regclass)
+auth,refresh_tokens,token,character varying,YES,null
+auth,refresh_tokens,user_id,character varying,YES,null
+auth,refresh_tokens,revoked,boolean,YES,null
+auth,refresh_tokens,created_at,timestamp with time zone,YES,null
+auth,refresh_tokens,updated_at,timestamp with time zone,YES,null
+auth,refresh_tokens,parent,character varying,YES,null
+auth,refresh_tokens,session_id,uuid,YES,null
+auth,saml_providers,id,uuid,NO,null
+auth,saml_providers,sso_provider_id,uuid,NO,null
+auth,saml_providers,entity_id,text,NO,null
+auth,saml_providers,metadata_xml,text,NO,null
+auth,saml_providers,metadata_url,text,YES,null
+auth,saml_providers,attribute_mapping,jsonb,YES,null
+auth,saml_providers,created_at,timestamp with time zone,YES,null
+auth,saml_providers,updated_at,timestamp with time zone,YES,null
+auth,saml_providers,name_id_format,text,YES,null
+auth,saml_relay_states,id,uuid,NO,null
+auth,saml_relay_states,sso_provider_id,uuid,NO,null
+auth,saml_relay_states,request_id,text,NO,null
+auth,saml_relay_states,for_email,text,YES,null
+auth,saml_relay_states,redirect_to,text,YES,null
+auth,saml_relay_states,created_at,timestamp with time zone,YES,null
+auth,saml_relay_states,updated_at,timestamp with time zone,YES,null
+auth,saml_relay_states,flow_state_id,uuid,YES,null
+auth,schema_migrations,version,character varying,NO,null
+auth,sessions,id,uuid,NO,null
+auth,sessions,user_id,uuid,NO,null
+auth,sessions,created_at,timestamp with time zone,YES,null
+auth,sessions,updated_at,timestamp with time zone,YES,null
+auth,sessions,factor_id,uuid,YES,null
+auth,sessions,aal,USER-DEFINED,YES,null
+auth,sessions,not_after,timestamp with time zone,YES,null
+auth,sessions,refreshed_at,timestamp without time zone,YES,null
+auth,sessions,user_agent,text,YES,null
+auth,sessions,ip,inet,YES,null
+auth,sessions,tag,text,YES,null
+auth,sessions,oauth_client_id,uuid,YES,null
+auth,sessions,refresh_token_hmac_key,text,YES,null
+auth,sessions,refresh_token_counter,bigint,YES,null
+auth,sso_domains,id,uuid,NO,null
+auth,sso_domains,sso_provider_id,uuid,NO,null
+auth,sso_domains,domain,text,NO,null
+auth,sso_domains,created_at,timestamp with time zone,YES,null
+auth,sso_domains,updated_at,timestamp with time zone,YES,null
+auth,sso_providers,id,uuid,NO,null
+auth,sso_providers,resource_id,text,YES,null
+auth,sso_providers,created_at,timestamp with time zone,YES,null
+auth,sso_providers,updated_at,timestamp with time zone,YES,null
+auth,sso_providers,disabled,boolean,YES,null
+auth,users,instance_id,uuid,YES,null
+auth,users,id,uuid,NO,null
+auth,users,aud,character varying,YES,null
+auth,users,role,character varying,YES,null
+auth,users,email,character varying,YES,null
+auth,users,encrypted_password,character varying,YES,null
+auth,users,email_confirmed_at,timestamp with time zone,YES,null
+auth,users,invited_at,timestamp with time zone,YES,null
+auth,users,confirmation_token,character varying,YES,null
+auth,users,confirmation_sent_at,timestamp with time zone,YES,null
+auth,users,recovery_token,character varying,YES,null
+auth,users,recovery_sent_at,timestamp with time zone,YES,null
+auth,users,email_change_token_new,character varying,YES,null
+auth,users,email_change,character varying,YES,null
+auth,users,email_change_sent_at,timestamp with time zone,YES,null
+auth,users,last_sign_in_at,timestamp with time zone,YES,null
+auth,users,raw_app_meta_data,jsonb,YES,null
+auth,users,raw_user_meta_data,jsonb,YES,null
+auth,users,is_super_admin,boolean,YES,null
+auth,users,created_at,timestamp with time zone,YES,null
+auth,users,updated_at,timestamp with time zone,YES,null
+auth,users,phone,text,YES,NULL::character varying
+auth,users,phone_confirmed_at,timestamp with time zone,YES,null
+auth,users,phone_change,text,YES,''::character varying
+auth,users,phone_change_token,character varying,YES,''::character varying
+auth,users,phone_change_sent_at,timestamp with time zone,YES,null
+auth,users,confirmed_at,timestamp with time zone,YES,null
+auth,users,email_change_token_current,character varying,YES,''::character varying
+auth,users,email_change_confirm_status,smallint,YES,0
+auth,users,banned_until,timestamp with time zone,YES,null
+auth,users,reauthentication_token,character varying,YES,''::character varying
+auth,users,reauthentication_sent_at,timestamp with time zone,YES,null
+auth,users,is_sso_user,boolean,NO,false
+auth,users,deleted_at,timestamp with time zone,YES,null
+auth,users,is_anonymous,boolean,NO,false
+extensions,pg_stat_statements,userid,oid,YES,null
+extensions,pg_stat_statements,dbid,oid,YES,null
+extensions,pg_stat_statements,toplevel,boolean,YES,null
+extensions,pg_stat_statements,queryid,bigint,YES,null
+extensions,pg_stat_statements,query,text,YES,null
+extensions,pg_stat_statements,plans,bigint,YES,null
+extensions,pg_stat_statements,total_plan_time,double precision,YES,null
+extensions,pg_stat_statements,min_plan_time,double precision,YES,null
+extensions,pg_stat_statements,max_plan_time,double precision,YES,null
+extensions,pg_stat_statements,mean_plan_time,double precision,YES,null
+extensions,pg_stat_statements,stddev_plan_time,double precision,YES,null
+extensions,pg_stat_statements,calls,bigint,YES,null
+extensions,pg_stat_statements,total_exec_time,double precision,YES,null
+extensions,pg_stat_statements,min_exec_time,double precision,YES,null
+extensions,pg_stat_statements,max_exec_time,double precision,YES,null
+extensions,pg_stat_statements,mean_exec_time,double precision,YES,null
+extensions,pg_stat_statements,stddev_exec_time,double precision,YES,null
+extensions,pg_stat_statements,rows,bigint,YES,null
+extensions,pg_stat_statements,shared_blks_hit,bigint,YES,null
+extensions,pg_stat_statements,shared_blks_read,bigint,YES,null
+extensions,pg_stat_statements,shared_blks_dirtied,bigint,YES,null
+extensions,pg_stat_statements,shared_blks_written,bigint,YES,null
+extensions,pg_stat_statements,local_blks_hit,bigint,YES,null
+extensions,pg_stat_statements,local_blks_read,bigint,YES,null
+extensions,pg_stat_statements,local_blks_dirtied,bigint,YES,null
+extensions,pg_stat_statements,local_blks_written,bigint,YES,null
+extensions,pg_stat_statements,temp_blks_read,bigint,YES,null
+extensions,pg_stat_statements,temp_blks_written,bigint,YES,null
+extensions,pg_stat_statements,shared_blk_read_time,double precision,YES,null
+extensions,pg_stat_statements,shared_blk_write_time,double precision,YES,null
+extensions,pg_stat_statements,local_blk_read_time,double precision,YES,null
+extensions,pg_stat_statements,local_blk_write_time,double precision,YES,null
+extensions,pg_stat_statements,temp_blk_read_time,double precision,YES,null
+extensions,pg_stat_statements,temp_blk_write_time,double precision,YES,null
+extensions,pg_stat_statements,wal_records,bigint,YES,null
+extensions,pg_stat_statements,wal_fpi,bigint,YES,null
+extensions,pg_stat_statements,wal_bytes,numeric,YES,null
+extensions,pg_stat_statements,jit_functions,bigint,YES,null
+extensions,pg_stat_statements,jit_generation_time,double precision,YES,null
+extensions,pg_stat_statements,jit_inlining_count,bigint,YES,null
+extensions,pg_stat_statements,jit_inlining_time,double precision,YES,null
+extensions,pg_stat_statements,jit_optimization_count,bigint,YES,null
+extensions,pg_stat_statements,jit_optimization_time,double precision,YES,null
+extensions,pg_stat_statements,jit_emission_count,bigint,YES,null
+extensions,pg_stat_statements,jit_emission_time,double precision,YES,null
+extensions,pg_stat_statements,jit_deform_count,bigint,YES,null
+extensions,pg_stat_statements,jit_deform_time,double precision,YES,null
+extensions,pg_stat_statements,stats_since,timestamp with time zone,YES,null
+extensions,pg_stat_statements,minmax_stats_since,timestamp with time zone,YES,null
+extensions,pg_stat_statements_info,dealloc,bigint,YES,null
+extensions,pg_stat_statements_info,stats_reset,timestamp with time zone,YES,null
+public,achievements,id,uuid,NO,gen_random_uuid()
+public,achievements,achievement_type,text,NO,null
+public,achievements,name,text,NO,null
+public,achievements,description,text,YES,null
+public,achievements,icon_url,text,YES,null
+public,achievements,points,integer,YES,0
+public,achievements,requirements,jsonb,YES,'{}'::jsonb
+public,achievements,created_at,timestamp with time zone,YES,now()
+public,achievements,metadata,jsonb,YES,'{}'::jsonb
+public,admin_logs,id,uuid,NO,gen_random_uuid()
+public,admin_logs,action,text,NO,null
+public,admin_logs,performed_by,uuid,NO,null
+public,admin_logs,target_type,text,YES,null
+public,admin_logs,target_id,uuid,YES,null
+public,admin_logs,details,jsonb,YES,'{}'::jsonb
+public,admin_logs,ip_address,inet,YES,null
+public,admin_logs,user_agent,text,YES,null
+public,admin_logs,created_at,timestamp with time zone,YES,now()
+public,admin_roles,id,uuid,NO,gen_random_uuid()
+public,admin_roles,name,text,NO,null
+public,admin_roles,display_name,text,NO,null
+public,admin_roles,description,text,YES,null
+public,admin_roles,permissions,jsonb,NO,'{}'::jsonb
+public,admin_roles,hierarchy_level,integer,NO,null
+public,admin_roles,can_promote_to,ARRAY,YES,'{}'::text[]
+public,admin_roles,can_demote_from,ARRAY,YES,'{}'::text[]
+public,admin_roles,is_immutable,boolean,YES,false
+public,admin_roles,created_at,timestamp with time zone,YES,now()
+public,admin_roles,updated_at,timestamp with time zone,YES,now()
+public,blog_bookmarks,id,uuid,NO,gen_random_uuid()
+public,blog_bookmarks,blog_id,uuid,NO,null
+public,blog_bookmarks,user_id,uuid,NO,null
+public,blog_bookmarks,created_at,timestamp with time zone,YES,now()
+public,blog_tags,blog_id,uuid,NO,null
+public,blog_tags,tag,text,NO,null
+public,bulk_operations,id,uuid,NO,gen_random_uuid()
+public,bulk_operations,moderator_id,uuid,NO,null
+public,bulk_operations,operation,text,NO,null
+public,bulk_operations,total_items,integer,NO,null
+public,bulk_operations,success_count,integer,NO,0
+public,bulk_operations,failure_count,integer,NO,0
+public,bulk_operations,reason,text,YES,null
+public,bulk_operations,notes,text,YES,null
+public,bulk_operations,created_at,timestamp with time zone,YES,now()
+public,bulk_operations,item_ids,ARRAY,NO,null
+public,bulk_operations,results,jsonb,YES,'[]'::jsonb
+public,cart_items,id,uuid,NO,gen_random_uuid()
+public,cart_items,cart_id,uuid,NO,null
+public,cart_items,model_id,uuid,NO,null
+public,cart_items,quantity,integer,NO,1
+public,cart_items,created_at,timestamp with time zone,YES,now()
+public,cart_items,updated_at,timestamp with time zone,YES,now()
+public,carts,id,uuid,NO,gen_random_uuid()
+public,carts,user_id,uuid,NO,null
+public,carts,created_at,timestamp with time zone,YES,now()
+public,carts,updated_at,timestamp with time zone,YES,now()
+public,comment_likes,comment_id,uuid,NO,null
+public,comment_likes,user_id,uuid,NO,null
+public,comment_likes,created_at,timestamp with time zone,NO,now()
+public,comment_likes,model_id,uuid,YES,null
+public,comment_likes,reaction_type,text,NO,'like'::text
+public,comment_likes,thread_id,uuid,YES,null
+public,comment_likes,thread_comment_id,uuid,YES,null
+public,comment_likes,blog_id,uuid,YES,null
+public,comment_likes,tutorial_id,uuid,YES,null
+public,community_blogs,id,uuid,NO,gen_random_uuid()
+public,community_blogs,author_id,uuid,NO,null
+public,community_blogs,title,text,NO,null
+public,community_blogs,content,text,NO,null
+public,community_blogs,excerpt,text,YES,null
+public,community_blogs,video_url,text,YES,null
+public,community_blogs,video_duration,integer,YES,null
+public,community_blogs,has_video,boolean,YES,false
+public,community_blogs,status,text,NO,'draft'::text
+public,community_blogs,published_at,timestamp with time zone,YES,null
+public,community_blogs,category,text,YES,null
+public,community_blogs,thumbnail_url,text,YES,null
+public,community_blogs,read_time_minutes,integer,YES,null
+public,community_blogs,view_count,integer,YES,0
+public,community_blogs,like_count,integer,YES,0
+public,community_blogs,moderation_status,text,YES,'approved'::text
+public,community_blogs,moderated_by,uuid,YES,null
+public,community_blogs,moderated_at,timestamp with time zone,YES,null
+public,community_blogs,created_at,timestamp with time zone,YES,now()
+public,community_blogs,updated_at,timestamp with time zone,YES,now()
+public,community_blogs,metadata,jsonb,YES,'{}'::jsonb
+public,community_threads,id,uuid,NO,gen_random_uuid()
+public,community_threads,author_id,uuid,NO,null
+public,community_threads,title,text,NO,null
+public,community_threads,content,text,NO,null
+public,community_threads,category,text,NO,null
+public,community_threads,status,text,NO,'open'::text
+public,community_threads,is_pinned,boolean,YES,false
+public,community_threads,is_locked,boolean,YES,false
+public,community_threads,is_answered,boolean,YES,false
+public,community_threads,view_count,integer,YES,0
+public,community_threads,reply_count,integer,YES,0
+public,community_threads,like_count,integer,YES,0
+public,community_threads,created_at,timestamp with time zone,YES,now()
+public,community_threads,updated_at,timestamp with time zone,YES,now()
+public,community_threads,last_activity_at,timestamp with time zone,YES,now()
+public,community_threads,metadata,jsonb,YES,'{}'::jsonb
+public,community_threads,moderation_status,text,YES,'approved'::text
+public,community_threads,moderated_by,uuid,YES,null
+public,community_threads,moderated_at,timestamp with time zone,YES,null
+public,content_flags,id,uuid,NO,gen_random_uuid()
+public,content_flags,content_id,uuid,NO,null
+public,content_flags,content_type,text,NO,null
+public,content_flags,flag_type,text,NO,null
+public,content_flags,severity,text,NO,'medium'::text
+public,content_flags,description,text,YES,null
+public,content_flags,flagged_by,uuid,YES,null
+public,content_flags,created_at,timestamp with time zone,YES,now()
+public,content_flags,resolved_at,timestamp with time zone,YES,null
+public,content_flags,resolved_by,uuid,YES,null
+public,content_flags,resolution_notes,text,YES,null
+public,content_flags,status,text,NO,'open'::text
+public,content_moderation,id,uuid,NO,gen_random_uuid()
+public,content_moderation,content_type,text,NO,null
+public,content_moderation,content_id,uuid,NO,null
+public,content_moderation,status,text,YES,'pending'::text
+public,content_moderation,priority,text,YES,'normal'::text
+public,content_moderation,assigned_to,uuid,YES,null
+public,content_moderation,assigned_at,timestamp with time zone,YES,null
+public,content_moderation,created_at,timestamp with time zone,YES,now()
+public,content_moderation,updated_at,timestamp with time zone,YES,now()
+public,content_moderation,decision,text,YES,null
+public,content_moderation,decision_reason,text,YES,null
+public,content_moderation,notes,text,YES,null
+public,content_moderation,created_by,uuid,YES,null
+public,content_moderation,reviewed_at,timestamp with time zone,YES,null
+public,conversation_participants,id,uuid,NO,gen_random_uuid()
+public,conversation_participants,conversation_id,uuid,NO,null
+public,conversation_participants,user_id,uuid,NO,null
+public,conversation_participants,joined_at,timestamp with time zone,YES,now()
+public,conversation_participants,left_at,timestamp with time zone,YES,null
+public,conversation_participants,is_active,boolean,YES,true
+public,conversation_participants,last_read_at,timestamp with time zone,YES,null
+public,conversation_participants,notifications_enabled,boolean,YES,true
+public,conversations,id,uuid,NO,gen_random_uuid()
+public,conversations,conversation_type,text,NO,'direct'::text
+public,conversations,user1_id,uuid,YES,null
+public,conversations,user2_id,uuid,YES,null
+public,conversations,subject,text,YES,null
+public,conversations,is_read,boolean,YES,false
+public,conversations,last_message_at,timestamp with time zone,YES,null
+public,conversations,created_at,timestamp with time zone,YES,now()
+public,conversations,updated_at,timestamp with time zone,YES,now()
+public,conversations,metadata,jsonb,YES,'{}'::jsonb
+public,email_preferences,user_id,uuid,NO,null
+public,email_preferences,email_enabled,boolean,NO,true
+public,email_preferences,email_moderation_decisions,boolean,NO,true
+public,email_preferences,email_flag_updates,boolean,NO,true
+public,email_preferences,email_role_changes,boolean,NO,true
+public,email_preferences,email_bulk_operations,boolean,NO,false
+public,email_preferences,email_marketing,boolean,NO,false
+public,email_preferences,in_app_enabled,boolean,NO,true
+public,email_preferences,created_at,timestamp with time zone,YES,now()
+public,email_preferences,updated_at,timestamp with time zone,YES,now()
+public,leaderboards,id,uuid,NO,gen_random_uuid()
+public,leaderboards,leaderboard_type,text,NO,null
+public,leaderboards,user_id,uuid,NO,null
+public,leaderboards,score,integer,NO,0
+public,leaderboards,rank,integer,YES,null
+public,leaderboards,period,text,YES,null
+public,leaderboards,calculated_at,timestamp with time zone,YES,now()
+public,license_agreements,id,uuid,NO,gen_random_uuid()
+public,license_agreements,order_item_id,uuid,NO,null
+public,license_agreements,user_id,uuid,NO,null
+public,license_agreements,model_id,uuid,NO,null
+public,license_agreements,license_type,text,NO,null
+public,license_agreements,license_terms,text,YES,null
+public,license_agreements,usage_rights,jsonb,YES,'{}'::jsonb
+public,license_agreements,created_at,timestamp with time zone,YES,now()
+public,license_agreements,expires_at,timestamp with time zone,YES,null
+public,license_agreements,is_active,boolean,YES,true
+public,message_reports,id,uuid,NO,gen_random_uuid()
+public,message_reports,reporter_id,uuid,NO,null
+public,message_reports,conversation_id,uuid,YES,null
+public,message_reports,message_id,uuid,YES,null
+public,message_reports,reported_user_id,uuid,NO,null
+public,message_reports,report_type,text,NO,null
+public,message_reports,description,text,YES,null
+public,message_reports,status,text,NO,'open'::text
+public,message_reports,assigned_to,uuid,YES,null
+public,message_reports,priority,text,NO,'normal'::text
+public,message_reports,created_at,timestamp with time zone,YES,now()
+public,message_reports,resolved_at,timestamp with time zone,YES,null
+public,message_reports,resolved_by,uuid,YES,null
+public,message_reports,resolution_notes,text,YES,null
+public,message_reports,metadata,jsonb,YES,'{}'::jsonb
+public,messages,id,uuid,NO,gen_random_uuid()
+public,messages,conversation_id,uuid,NO,null
+public,messages,sender_id,uuid,NO,null
+public,messages,content,text,NO,null
+public,messages,message_type,text,NO,'text'::text
+public,messages,attachment_url,text,YES,null
+public,messages,attachment_type,text,YES,null
+public,messages,attachment_size,integer,YES,null
+public,messages,is_read,boolean,YES,false
+public,messages,read_at,timestamp with time zone,YES,null
+public,messages,reply_to_message_id,uuid,YES,null
+public,messages,created_at,timestamp with time zone,YES,now()
+public,messages,metadata,jsonb,YES,'{}'::jsonb
+public,model_comments,id,uuid,NO,gen_random_uuid()
+public,model_comments,model_id,uuid,NO,null
+public,model_comments,user_id,uuid,NO,null
+public,model_comments,parent_comment_id,uuid,YES,null
+public,model_comments,content,text,NO,null
+public,model_comments,is_pinned,boolean,NO,false
+public,model_comments,is_deleted,boolean,NO,false
+public,model_comments,likes_count,integer,NO,0
+public,model_comments,created_at,timestamp with time zone,NO,now()
+public,model_comments,updated_at,timestamp with time zone,NO,now()
+public,model_comments,rating,integer,YES,null
+public,model_comments,title,text,YES,null
+public,model_comments,is_verified_purchase,boolean,YES,false
+public,model_comments,helpful_votes,integer,YES,0
+public,model_download_stats,model_id,uuid,YES,null
+public,model_download_stats,title,text,YES,null
+public,model_download_stats,owner_id,uuid,YES,null
+public,model_download_stats,total_downloads,bigint,YES,null
+public,model_download_stats,full_downloads,bigint,YES,null
+public,model_download_stats,preview_downloads,bigint,YES,null
+public,model_download_stats,authenticated_downloads,bigint,YES,null
+public,model_download_stats,anonymous_downloads,bigint,YES,null
+public,model_download_stats,last_download_at,timestamp with time zone,YES,null
+public,model_download_stats,unique_downloaders,bigint,YES,null
+public,model_downloads,id,uuid,NO,gen_random_uuid()
+public,model_downloads,model_id,uuid,NO,null
+public,model_downloads,user_id,uuid,YES,null
+public,model_downloads,download_type,text,NO,'full'::text
+public,model_downloads,file_type,text,NO,'original'::text
+public,model_downloads,ip_address,inet,YES,null
+public,model_downloads,user_agent,text,YES,null
+public,model_downloads,referrer,text,YES,null
+public,model_downloads,downloaded_at,timestamp with time zone,YES,now()
+public,model_downloads,access_reason,text,YES,null
+public,model_files,id,uuid,NO,gen_random_uuid()
+public,model_files,model_id,uuid,YES,null
+public,model_files,format,text,YES,null
+public,model_files,size_mb,numeric,YES,null
+public,model_files,created_at,timestamp with time zone,YES,now()
+public,model_files,storage_path,text,NO,null
+public,model_files,sha256,text,YES,null
+public,model_files,mime,text,YES,null
+public,model_files,size_bytes,bigint,YES,null
+public,model_files,updated_at,timestamp with time zone,YES,now()
+public,model_files,file_type,USER-DEFINED,NO,null
+public,model_tags,model_id,uuid,YES,null
+public,model_tags,tag,text,NO,null
+public,model_views,id,uuid,NO,gen_random_uuid()
+public,model_views,model_id,uuid,NO,null
+public,model_views,user_id,uuid,YES,null
+public,model_views,ip_address,inet,YES,null
+public,model_views,user_agent,text,YES,null
+public,model_views,viewed_at,timestamp with time zone,NO,now()
+public,models,id,uuid,NO,gen_random_uuid()
+public,models,title,text,NO,null
+public,models,description,text,YES,null
+public,models,price_cents,integer,YES,0
+public,models,status,text,NO,'LIVE'::text
+public,models,created_at,timestamp with time zone,YES,now()
+public,models,owner_id,uuid,YES,null
+public,models,downloads,integer,NO,0
+public,models,polygon_count,integer,NO,0
+public,models,currency,text,NO,'USD'::text
+public,models,price,numeric,YES,null
+public,models,average_rating,numeric,NO,0
+public,models,total_ratings,integer,NO,0
+public,models,total_comments,integer,NO,0
+public,models,view_count,integer,NO,0
+public,models,last_updated,timestamp with time zone,NO,now()
+public,models,favorite_count,integer,NO,0
+public,moderation_decisions,id,uuid,NO,gen_random_uuid()
+public,moderation_decisions,moderation_id,uuid,NO,null
+public,moderation_decisions,moderator_id,uuid,NO,null
+public,moderation_decisions,decision,text,NO,null
+public,moderation_decisions,reason,text,YES,null
+public,moderation_decisions,notes,text,YES,null
+public,moderation_decisions,created_at,timestamp with time zone,YES,now()
+public,moderation_decisions,decision_type,text,YES,null
+public,notifications,id,uuid,NO,gen_random_uuid()
+public,notifications,user_id,uuid,NO,null
+public,notifications,type,text,NO,null
+public,notifications,title,text,NO,null
+public,notifications,message,text,NO,null
+public,notifications,link_url,text,YES,null
+public,notifications,status,text,NO,'unread'::text
+public,notifications,created_at,timestamp with time zone,YES,now()
+public,notifications,read_at,timestamp with time zone,YES,null
+public,notifications,metadata,jsonb,YES,'{}'::jsonb
+public,order_items,id,uuid,NO,gen_random_uuid()
+public,order_items,order_id,uuid,NO,null
+public,order_items,model_id,uuid,NO,null
+public,order_items,model_title,text,NO,null
+public,order_items,price_cents,bigint,NO,null
+public,order_items,quantity,integer,NO,1
+public,order_items,subtotal_cents,bigint,NO,null
+public,order_items,created_at,timestamp with time zone,YES,now()
+public,orders,id,uuid,NO,gen_random_uuid()
+public,orders,user_id,uuid,NO,null
+public,orders,status,text,NO,'pending'::text
+public,orders,total_amount_cents,bigint,NO,null
+public,orders,currency,text,NO,'USD'::text
+public,orders,stripe_checkout_session_id,text,YES,null
+public,orders,stripe_payment_intent_id,text,YES,null
+public,orders,created_at,timestamp with time zone,YES,now()
+public,orders,updated_at,timestamp with time zone,YES,now()
+public,orders,completed_at,timestamp with time zone,YES,null
+public,orders,metadata,jsonb,YES,'{}'::jsonb
+public,payments,id,uuid,NO,gen_random_uuid()
+public,payments,order_id,uuid,NO,null
+public,payments,user_id,uuid,NO,null
+public,payments,amount_cents,bigint,NO,null
+public,payments,currency,text,NO,'USD'::text
+public,payments,stripe_payment_intent_id,text,YES,null
+public,payments,stripe_charge_id,text,YES,null
+public,payments,stripe_currency,text,YES,null
+public,payments,status,text,NO,'pending'::text
+public,payments,payment_method,text,YES,null
+public,payments,created_at,timestamp with time zone,YES,now()
+public,payments,updated_at,timestamp with time zone,YES,now()
+public,payments,succeeded_at,timestamp with time zone,YES,null
+public,payments,failed_at,timestamp with time zone,YES,null
+public,payments,failure_reason,text,YES,null
+public,payments,metadata,jsonb,YES,'{}'::jsonb
+public,payouts,id,uuid,NO,gen_random_uuid()
+public,payouts,seller_account_id,uuid,NO,null
+public,payouts,amount_cents,bigint,NO,null
+public,payouts,currency,text,NO,'USD'::text
+public,payouts,stripe_payout_id,text,YES,null
+public,payouts,status,text,NO,'pending'::text
+public,payouts,created_at,timestamp with time zone,YES,now()
+public,payouts,updated_at,timestamp with time zone,YES,now()
+public,payouts,completed_at,timestamp with time zone,YES,null
+public,payouts,failed_at,timestamp with time zone,YES,null
+public,payouts,failure_reason,text,YES,null
+public,payouts,metadata,jsonb,YES,'{}'::jsonb
+public,profiles,id,uuid,NO,null
+public,profiles,email,text,YES,null
+public,profiles,role,text,NO,'BUYER'::text
+public,profiles,created_at,timestamp with time zone,YES,now()
+public,profiles,updated_at,timestamp with time zone,YES,now()
+public,profiles,display_name,text,NO,null
+public,profiles,company,text,YES,null
+public,profiles,social_links,jsonb,NO,'{}'::jsonb
+public,profiles,verification_status,text,NO,'unverified'::text
+public,profiles,total_models,integer,NO,0
+public,profiles,total_sales,integer,NO,0
+public,profiles,total_earnings,numeric,NO,0
+public,profiles,last_active,timestamp with time zone,NO,now()
+public,profiles,avatar_url,text,YES,null
+public,profiles,display_name_set_during_signup,boolean,YES,false
+public,profiles,admin_role_id,uuid,YES,null
+public,profiles,role_granted_by,uuid,YES,null
+public,profiles,role_granted_at,timestamp with time zone,YES,null
+public,profiles,is_active,boolean,YES,true
+public,profiles,last_active_at,timestamp with time zone,YES,now()
+public,profiles,first_name,text,YES,null
+public,profiles,last_name,text,YES,null
+public,profiles,user_type,text,YES,'user'::text
+public,profiles,bio,text,YES,null
+public,profiles,website,text,YES,null
+public,profiles,location,text,YES,null
+public,report_resolutions,id,uuid,NO,gen_random_uuid()
+public,report_resolutions,report_id,uuid,NO,null
+public,report_resolutions,moderator_id,uuid,NO,null
+public,report_resolutions,resolution,text,NO,null
+public,report_resolutions,action_taken,text,YES,null
+public,report_resolutions,notes,text,YES,null
+public,report_resolutions,created_at,timestamp with time zone,YES,now()
+public,role_invitations,id,uuid,NO,gen_random_uuid()
+public,role_invitations,email,text,NO,null
+public,role_invitations,target_role,text,NO,null
+public,role_invitations,invited_by,uuid,NO,null
+public,role_invitations,status,text,YES,'pending'::text
+public,role_invitations,expires_at,timestamp with time zone,YES,(now() + '7 days'::interval)
+public,role_invitations,created_at,timestamp with time zone,YES,now()
+public,role_invitations,updated_at,timestamp with time zone,YES,now()
+public,role_votes,id,uuid,NO,gen_random_uuid()
+public,role_votes,invitation_id,uuid,NO,null
+public,role_votes,voter_id,uuid,NO,null
+public,role_votes,vote,text,NO,null
+public,role_votes,reason,text,YES,null
+public,role_votes,created_at,timestamp with time zone,YES,now()
+public,seller_accounts,id,uuid,NO,gen_random_uuid()
+public,seller_accounts,user_id,uuid,NO,null
+public,seller_accounts,stripe_account_id,text,YES,null
+public,seller_accounts,stripe_express_account_id,text,YES,null
+public,seller_accounts,stripe_account_status,text,YES,null
+public,seller_accounts,business_type,text,YES,null
+public,seller_accounts,business_name,text,YES,null
+public,seller_accounts,tax_id,text,YES,null
+public,seller_accounts,default_currency,text,YES,'USD'::text
+public,seller_accounts,payout_schedule,text,YES,'manual'::text
+public,seller_accounts,created_at,timestamp with time zone,YES,now()
+public,seller_accounts,updated_at,timestamp with time zone,YES,now()
+public,seller_accounts,verified_at,timestamp with time zone,YES,null
+public,seller_accounts,metadata,jsonb,YES,'{}'::jsonb
+public,thread_bookmarks,id,uuid,NO,gen_random_uuid()
+public,thread_bookmarks,thread_id,uuid,NO,null
+public,thread_bookmarks,user_id,uuid,NO,null
+public,thread_bookmarks,created_at,timestamp with time zone,YES,now()
+public,thread_comments,id,uuid,NO,gen_random_uuid()
+public,thread_comments,thread_id,uuid,NO,null
+public,thread_comments,author_id,uuid,NO,null
+public,thread_comments,content,text,NO,null
+public,thread_comments,parent_comment_id,uuid,YES,null
+public,thread_comments,is_answer,boolean,YES,false
+public,thread_comments,is_pinned,boolean,YES,false
+public,thread_comments,like_count,integer,YES,0
+public,thread_comments,helpful_count,integer,YES,0
+public,thread_comments,is_deleted,boolean,YES,false
+public,thread_comments,created_at,timestamp with time zone,YES,now()
+public,thread_comments,updated_at,timestamp with time zone,YES,now()
+public,thread_comments,metadata,jsonb,YES,'{}'::jsonb
+public,thread_comments,moderation_status,text,YES,'approved'::text
+public,thread_comments,moderated_by,uuid,YES,null
+public,thread_comments,moderated_at,timestamp with time zone,YES,null
+public,thread_tags,thread_id,uuid,NO,null
+public,thread_tags,tag,text,NO,null
+public,tournament_entries,id,uuid,NO,gen_random_uuid()
+public,tournament_entries,tournament_id,uuid,NO,null
+public,tournament_entries,user_id,uuid,NO,null
+public,tournament_entries,entry_model_id,uuid,YES,null
+public,tournament_entries,score,integer,YES,0
+public,tournament_entries,rank,integer,YES,null
+public,tournament_entries,entered_at,timestamp with time zone,YES,now()
+public,tournaments,id,uuid,NO,gen_random_uuid()
+public,tournaments,created_by,uuid,NO,null
+public,tournaments,title,text,NO,null
+public,tournaments,description,text,YES,null
+public,tournaments,challenge_type,text,YES,null
+public,tournaments,start_date,timestamp with time zone,NO,null
+public,tournaments,end_date,timestamp with time zone,NO,null
+public,tournaments,status,text,NO,'upcoming'::text
+public,tournaments,rewards,jsonb,YES,'{}'::jsonb
+public,tournaments,created_at,timestamp with time zone,YES,now()
+public,tournaments,updated_at,timestamp with time zone,YES,now()
+public,tournaments,metadata,jsonb,YES,'{}'::jsonb
+public,transactions,id,uuid,NO,gen_random_uuid()
+public,transactions,order_id,uuid,YES,null
+public,transactions,seller_account_id,uuid,YES,null
+public,transactions,buyer_id,uuid,YES,null
+public,transactions,seller_id,uuid,YES,null
+public,transactions,transaction_type,text,NO,null
+public,transactions,amount_cents,bigint,NO,null
+public,transactions,currency,text,NO,'USD'::text
+public,transactions,stripe_transaction_id,text,YES,null
+public,transactions,status,text,NO,'pending'::text
+public,transactions,created_at,timestamp with time zone,YES,now()
+public,transactions,completed_at,timestamp with time zone,YES,null
+public,transactions,failed_at,timestamp with time zone,YES,null
+public,transactions,description,text,YES,null
+public,transactions,metadata,jsonb,YES,'{}'::jsonb
+public,tutorial_completions,id,uuid,NO,gen_random_uuid()
+public,tutorial_completions,tutorial_id,uuid,NO,null
+public,tutorial_completions,user_id,uuid,NO,null
+public,tutorial_completions,step_id,uuid,NO,null
+public,tutorial_completions,video_watched_seconds,integer,YES,0
+public,tutorial_completions,is_complete,boolean,YES,false
+public,tutorial_completions,completed_at,timestamp with time zone,YES,null
+public,tutorial_completions,created_at,timestamp with time zone,YES,now()
+public,tutorial_completions,updated_at,timestamp with time zone,YES,now()
+public,tutorial_steps,id,uuid,NO,gen_random_uuid()
+public,tutorial_steps,tutorial_id,uuid,NO,null
+public,tutorial_steps,step_number,integer,NO,null
+public,tutorial_steps,title,text,NO,null
+public,tutorial_steps,content,text,YES,null
+public,tutorial_steps,video_url,text,YES,null
+public,tutorial_steps,video_duration,integer,YES,null
+public,tutorial_steps,step_type,text,NO,null
+public,tutorial_steps,transcript,text,YES,null
+public,tutorial_steps,created_at,timestamp with time zone,YES,now()
+public,tutorial_tags,tutorial_id,uuid,NO,null
+public,tutorial_tags,tag,text,NO,null
+public,tutorials,id,uuid,NO,gen_random_uuid()
+public,tutorials,author_id,uuid,NO,null
+public,tutorials,title,text,NO,null
+public,tutorials,description,text,YES,null
+public,tutorials,tutorial_type,text,NO,null
+public,tutorials,difficulty,text,YES,null
+public,tutorials,thumbnail_url,text,YES,null
+public,tutorials,estimated_duration_minutes,integer,YES,null
+public,tutorials,view_count,integer,YES,0
+public,tutorials,completion_count,integer,YES,0
+public,tutorials,like_count,integer,YES,0
+public,tutorials,status,text,NO,'draft'::text
+public,tutorials,moderation_status,text,YES,'approved'::text
+public,tutorials,moderated_by,uuid,YES,null
+public,tutorials,moderated_at,timestamp with time zone,YES,null
+public,tutorials,created_at,timestamp with time zone,YES,now()
+public,tutorials,updated_at,timestamp with time zone,YES,now()
+public,tutorials,metadata,jsonb,YES,'{}'::jsonb
+public,user_achievements,id,uuid,NO,gen_random_uuid()
+public,user_achievements,user_id,uuid,NO,null
+public,user_achievements,achievement_id,uuid,NO,null
+public,user_achievements,earned_at,timestamp with time zone,YES,now()
+public,user_blocks,id,uuid,NO,gen_random_uuid()
+public,user_blocks,blocker_id,uuid,NO,null
+public,user_blocks,blocked_id,uuid,NO,null
+public,user_blocks,reason,text,YES,null
+public,user_blocks,created_at,timestamp with time zone,YES,now()
+public,user_contacts,id,uuid,NO,gen_random_uuid()
+public,user_contacts,user_id,uuid,NO,null
+public,user_contacts,contact_id,uuid,NO,null
+public,user_contacts,is_favorite,boolean,YES,false
+public,user_contacts,notes,text,YES,null
+public,user_contacts,created_at,timestamp with time zone,YES,now()
+public,user_download_history,user_id,uuid,YES,null
+public,user_download_history,model_id,uuid,YES,null
+public,user_download_history,model_title,text,YES,null
+public,user_download_history,download_type,text,YES,null
+public,user_download_history,file_type,text,YES,null
+public,user_download_history,downloaded_at,timestamp with time zone,YES,null
+public,user_download_history,model_owner,text,YES,null
+public,user_reports,id,uuid,NO,gen_random_uuid()
+public,user_reports,reporter_id,uuid,NO,null
+public,user_reports,content_type,text,NO,null
+public,user_reports,content_id,uuid,NO,null
+public,user_reports,category,text,NO,null
+public,user_reports,description,text,YES,null
+public,user_reports,status,text,YES,'pending'::text
+public,user_reports,priority,text,YES,'normal'::text
+public,user_reports,assigned_to,uuid,YES,null
+public,user_reports,created_at,timestamp with time zone,YES,now()
+public,user_reports,updated_at,timestamp with time zone,YES,now()
+public,user_reports,thread_id,uuid,YES,null
+public,user_reports,thread_comment_id,uuid,YES,null
+public,user_reports,blog_id,uuid,YES,null
+public,user_reports,tutorial_id,uuid,YES,null
+realtime,messages,topic,text,NO,null
+realtime,messages,extension,text,NO,null
+realtime,messages,payload,jsonb,YES,null
+realtime,messages,event,text,YES,null
+realtime,messages,private,boolean,YES,false
+realtime,messages,updated_at,timestamp without time zone,NO,now()
+realtime,messages,inserted_at,timestamp without time zone,NO,now()
+realtime,messages,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_10_27,topic,text,NO,null
+realtime,messages_2025_10_27,extension,text,NO,null
+realtime,messages_2025_10_27,payload,jsonb,YES,null
+realtime,messages_2025_10_27,event,text,YES,null
+realtime,messages_2025_10_27,private,boolean,YES,false
+realtime,messages_2025_10_27,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_27,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_27,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_10_28,topic,text,NO,null
+realtime,messages_2025_10_28,extension,text,NO,null
+realtime,messages_2025_10_28,payload,jsonb,YES,null
+realtime,messages_2025_10_28,event,text,YES,null
+realtime,messages_2025_10_28,private,boolean,YES,false
+realtime,messages_2025_10_28,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_28,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_28,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_10_29,topic,text,NO,null
+realtime,messages_2025_10_29,extension,text,NO,null
+realtime,messages_2025_10_29,payload,jsonb,YES,null
+realtime,messages_2025_10_29,event,text,YES,null
+realtime,messages_2025_10_29,private,boolean,YES,false
+realtime,messages_2025_10_29,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_29,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_29,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_10_30,topic,text,NO,null
+realtime,messages_2025_10_30,extension,text,NO,null
+realtime,messages_2025_10_30,payload,jsonb,YES,null
+realtime,messages_2025_10_30,event,text,YES,null
+realtime,messages_2025_10_30,private,boolean,YES,false
+realtime,messages_2025_10_30,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_30,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_30,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_10_31,topic,text,NO,null
+realtime,messages_2025_10_31,extension,text,NO,null
+realtime,messages_2025_10_31,payload,jsonb,YES,null
+realtime,messages_2025_10_31,event,text,YES,null
+realtime,messages_2025_10_31,private,boolean,YES,false
+realtime,messages_2025_10_31,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_31,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_10_31,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_11_01,topic,text,NO,null
+realtime,messages_2025_11_01,extension,text,NO,null
+realtime,messages_2025_11_01,payload,jsonb,YES,null
+realtime,messages_2025_11_01,event,text,YES,null
+realtime,messages_2025_11_01,private,boolean,YES,false
+realtime,messages_2025_11_01,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_11_01,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_11_01,id,uuid,NO,gen_random_uuid()
+realtime,messages_2025_11_02,topic,text,NO,null
+realtime,messages_2025_11_02,extension,text,NO,null
+realtime,messages_2025_11_02,payload,jsonb,YES,null
+realtime,messages_2025_11_02,event,text,YES,null
+realtime,messages_2025_11_02,private,boolean,YES,false
+realtime,messages_2025_11_02,updated_at,timestamp without time zone,NO,now()
+realtime,messages_2025_11_02,inserted_at,timestamp without time zone,NO,now()
+realtime,messages_2025_11_02,id,uuid,NO,gen_random_uuid()
+realtime,schema_migrations,version,bigint,NO,null
+realtime,schema_migrations,inserted_at,timestamp without time zone,YES,null
+realtime,subscription,id,bigint,NO,null
+realtime,subscription,subscription_id,uuid,NO,null
+realtime,subscription,entity,regclass,NO,null
+realtime,subscription,filters,ARRAY,NO,'{}'::realtime.user_defined_filter[]
+realtime,subscription,claims,jsonb,NO,null
+realtime,subscription,claims_role,regrole,NO,null
+realtime,subscription,created_at,timestamp without time zone,NO,"timezone('utc'::text, now())"
+storage,buckets,id,text,NO,null
+storage,buckets,name,text,NO,null
+storage,buckets,owner,uuid,YES,null
+storage,buckets,created_at,timestamp with time zone,YES,now()
+storage,buckets,updated_at,timestamp with time zone,YES,now()
+storage,buckets,public,boolean,YES,false
+storage,buckets,avif_autodetection,boolean,YES,false
+storage,buckets,file_size_limit,bigint,YES,null
+storage,buckets,allowed_mime_types,ARRAY,YES,null
+storage,buckets,owner_id,text,YES,null
+storage,buckets,type,USER-DEFINED,NO,'STANDARD'::storage.buckettype
+storage,buckets_analytics,id,text,NO,null
+storage,buckets_analytics,type,USER-DEFINED,NO,'ANALYTICS'::storage.buckettype
+storage,buckets_analytics,format,text,NO,'ICEBERG'::text
+storage,buckets_analytics,created_at,timestamp with time zone,NO,now()
+storage,buckets_analytics,updated_at,timestamp with time zone,NO,now()
+storage,migrations,id,integer,NO,null
+storage,migrations,name,character varying,NO,null
+storage,migrations,hash,character varying,NO,null
+storage,migrations,executed_at,timestamp without time zone,YES,CURRENT_TIMESTAMP
+storage,objects,id,uuid,NO,gen_random_uuid()
+storage,objects,bucket_id,text,YES,null
+storage,objects,name,text,YES,null
+storage,objects,owner,uuid,YES,null
+storage,objects,created_at,timestamp with time zone,YES,now()
+storage,objects,updated_at,timestamp with time zone,YES,now()
+storage,objects,last_accessed_at,timestamp with time zone,YES,now()
+storage,objects,metadata,jsonb,YES,null
+storage,objects,path_tokens,ARRAY,YES,null
+storage,objects,version,text,YES,null
+storage,objects,owner_id,text,YES,null
+storage,objects,user_metadata,jsonb,YES,null
+storage,objects,level,integer,YES,null
+storage,prefixes,bucket_id,text,NO,null
+storage,prefixes,name,text,NO,null
+storage,prefixes,level,integer,NO,null
+storage,prefixes,created_at,timestamp with time zone,YES,now()
+storage,prefixes,updated_at,timestamp with time zone,YES,now()
+storage,s3_multipart_uploads,id,text,NO,null
+storage,s3_multipart_uploads,in_progress_size,bigint,NO,0
+storage,s3_multipart_uploads,upload_signature,text,NO,null
+storage,s3_multipart_uploads,bucket_id,text,NO,null
+storage,s3_multipart_uploads,key,text,NO,null
+storage,s3_multipart_uploads,version,text,NO,null
+storage,s3_multipart_uploads,owner_id,text,YES,null
+storage,s3_multipart_uploads,created_at,timestamp with time zone,NO,now()
+storage,s3_multipart_uploads,user_metadata,jsonb,YES,null
+storage,s3_multipart_uploads_parts,id,uuid,NO,gen_random_uuid()
+storage,s3_multipart_uploads_parts,upload_id,text,NO,null
+storage,s3_multipart_uploads_parts,size,bigint,NO,0
+storage,s3_multipart_uploads_parts,part_number,integer,NO,null
+storage,s3_multipart_uploads_parts,bucket_id,text,NO,null
+storage,s3_multipart_uploads_parts,key,text,NO,null
+storage,s3_multipart_uploads_parts,etag,text,NO,null
+storage,s3_multipart_uploads_parts,owner_id,text,YES,null
+storage,s3_multipart_uploads_parts,version,text,NO,null
+storage,s3_multipart_uploads_parts,created_at,timestamp with time zone,NO,now()
+supabase_migrations,schema_migrations,version,text,NO,null
+supabase_migrations,schema_migrations,statements,ARRAY,YES,null
+supabase_migrations,schema_migrations,name,text,YES,null
+supabase_migrations,seed_files,path,text,NO,null
+supabase_migrations,seed_files,hash,text,NO,null
+vault,decrypted_secrets,id,uuid,YES,null
+vault,decrypted_secrets,name,text,YES,null
+vault,decrypted_secrets,description,text,YES,null
+vault,decrypted_secrets,secret,text,YES,null
+vault,decrypted_secrets,decrypted_secret,text,YES,null
+vault,decrypted_secrets,key_id,uuid,YES,null
+vault,decrypted_secrets,nonce,bytea,YES,null
+vault,decrypted_secrets,created_at,timestamp with time zone,YES,null
+vault,decrypted_secrets,updated_at,timestamp with time zone,YES,null
+vault,secrets,id,uuid,NO,gen_random_uuid()
+vault,secrets,name,text,YES,null
+vault,secrets,description,text,NO,''::text
+vault,secrets,secret,text,NO,null
+vault,secrets,key_id,uuid,YES,null
+vault,secrets,nonce,bytea,YES,vault._crypto_aead_det_noncegen()
+vault,secrets,created_at,timestamp with time zone,NO,CURRENT_TIMESTAMP
+vault,secrets,updated_at,timestamp with time zone,NO,CURRENT_TIMESTAMP

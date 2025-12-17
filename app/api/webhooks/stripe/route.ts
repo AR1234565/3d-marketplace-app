@@ -4,9 +4,6 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyOrderEvent, notifyPaymentEvent, notifyLicenseGranted, notifyDownloadAvailable } from '@/lib/notificationHelpers';
 import Stripe from 'stripe';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-
 // POST /api/webhooks/stripe - Handle Stripe webhooks
 export async function POST(req: NextRequest) {
   const stripe = getStripe();
