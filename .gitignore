@@ -21,6 +21,15 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+!.env.local.example
+!.env.production.example
+
+# database dumps
+/supabase_sync/
+
+# supabase cli temp/state
+/supabase/.temp/
 
 # vercel
 .vercel

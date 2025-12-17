@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -16,7 +16,10 @@ import { fetchJSON, formatPrice, formatDate } from "@/lib/apiUtils"
 export function UserDashboard() {
   const { user } = useAuth()
   const [showConfigurator, setShowConfigurator] = useState(false)
-  const [purchasedModels, setPurchasedModels] = useState<Model[]>([])
+  const [selectedModel, setSelectedModel] = useState<Model | null>(null)
+
+  type PurchasedModel = Model & { purchased_at?: string; order_id?: string }
+  const [purchasedModels, setPurchasedModels] = useState<PurchasedModel[]>([])
   const [favoriteModels, setFavoriteModels] = useState<ModelCard[]>([])
   const [loading, setLoading] = useState(true)
   const [favoritesLoading, setFavoritesLoading] = useState(false)
@@ -35,7 +38,7 @@ export function UserDashboard() {
         } else {
           // Get all purchased models from completed orders
           const orders = data.orders || []
-          const purchased: Model[] = []
+          const purchased: PurchasedModel[] = []
           
           orders.forEach((order: any) => {
             if (order.status === "completed" && order.order_items) {
@@ -45,7 +48,7 @@ export function UserDashboard() {
                     ...item.model,
                     purchased_at: order.created_at,
                     order_id: order.id
-                  } as Model)
+                  })
                 }
               })
             }
@@ -123,13 +126,6 @@ export function UserDashboard() {
 
       {/* Quick Actions */}
       <div className="flex flex-col sm:flex-row gap-4">
-        <Button
-          onClick={() => setShowConfigurator(!showConfigurator)}
-          className="bg-gradient-main text-primary-foreground glow-hover"
-        >
-          <Palette className="h-4 w-4 mr-2" />
-          Open Configurator
-        </Button>
         <Button 
           variant="outline" 
           className="bg-transparent border-border"
@@ -141,7 +137,15 @@ export function UserDashboard() {
       </div>
 
       {/* Configurator Panel */}
-      {showConfigurator && <ConfiguratorPanel onClose={() => setShowConfigurator(false)} />}
+      {showConfigurator && selectedModel && (
+        <ConfiguratorPanel 
+          onClose={() => {
+            setShowConfigurator(false)
+            setSelectedModel(null)
+          }} 
+          model={selectedModel}
+        />
+      )}
 
       {/* User Content */}
       <Tabs defaultValue="purchases" className="w-full">
@@ -212,18 +216,21 @@ export function UserDashboard() {
                               variant="default"
                               size="sm"
                               className="flex-1 bg-gradient-main"
-                              onClick={() => window.location.href = `/api/download/${model.id}`}
+                              onClick={() => {
+                                setSelectedModel(model)
+                                setShowConfigurator(true)
+                              }}
                             >
-                              <Download className="h-4 w-4 mr-1" />
-                              Download
+                              <Eye className="h-4 w-4 mr-1" />
+                              View in Configurator
                             </Button>
                             <Button 
                               variant="outline" 
                               size="sm" 
                               className="bg-transparent"
-                              onClick={() => window.location.href = `/marketplace/product/${model.id}`}
+                              onClick={() => window.location.href = `/api/download/${model.id}`}
                             >
-                              <Eye className="h-4 w-4" />
+                              <Download className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>

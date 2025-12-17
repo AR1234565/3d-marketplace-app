@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ConfiguratorPanel } from "@/components/dashboard/configurator-panel"
-import { DollarSign, Download, Eye, TrendingUp, Package, Users, Share2, Edit } from "lucide-react"
+import { DollarSign, Download, Eye, TrendingUp, Package, Users, Share2, Edit, Globe, EyeOff } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
@@ -14,6 +14,7 @@ import { Model } from "@/lib/types"
 export function CreatorDashboard() {
   const { user } = useAuth()
   const [showConfigurator, setShowConfigurator] = useState(false)
+  const [selectedModel, setSelectedModel] = useState<Model | null>(null)
   const [models, setModels] = useState<Model[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -90,18 +91,18 @@ export function CreatorDashboard() {
           <Package className="h-4 w-4 mr-2" />
           Manage My Models
         </Button>
-        <Button
-          onClick={() => setShowConfigurator(!showConfigurator)}
-          variant="outline"
-          className="bg-transparent border-border"
-        >
-          <Package className="h-4 w-4 mr-2" />
-          Open Configurator
-        </Button>
       </div>
 
       {/* Configurator Panel */}
-      {showConfigurator && <ConfiguratorPanel onClose={() => setShowConfigurator(false)} />}
+      {showConfigurator && selectedModel && (
+        <ConfiguratorPanel 
+          onClose={() => {
+            setShowConfigurator(false)
+            setSelectedModel(null)
+          }} 
+          model={selectedModel}
+        />
+      )}
 
       {/* My Models */}
       <Tabs defaultValue="models" className="w-full">
@@ -147,8 +148,11 @@ export function CreatorDashboard() {
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute top-2 right-2">
-                            <Badge variant="default">
-                              Available
+                            <Badge 
+                              variant={model.status === 'LIVE' ? "default" : "secondary"}
+                              className={model.status === 'LIVE' ? "bg-green-500" : ""}
+                            >
+                              {model.status === 'LIVE' ? 'Live' : 'Draft'}
                             </Badge>
                           </div>
                         </div>
@@ -174,18 +178,55 @@ export function CreatorDashboard() {
                               variant="outline" 
                               size="sm" 
                               className="flex-1 bg-transparent"
-                              onClick={() => window.location.href = `/marketplace/product/${model.id}`}
+                              onClick={() => {
+                                setSelectedModel(model)
+                                setShowConfigurator(true)
+                              }}
                             >
                               <Eye className="h-4 w-4 mr-1" />
-                              View
+                              View in Configurator
                             </Button>
                             <Button 
-                              variant="outline" 
+                              variant={model.status === 'LIVE' ? "outline" : "default"}
                               size="sm" 
-                              className="bg-transparent"
-                              onClick={() => window.location.href = `/api/download/${model.id}`}
+                              className={model.status === 'LIVE' ? "bg-transparent" : "bg-gradient-main text-primary-foreground"}
+                              onClick={async () => {
+                                try {
+                                  const newStatus = model.status === 'LIVE' ? 'DRAFT' : 'LIVE';
+                                  const endpoint = newStatus === 'LIVE' ? 'publish' : 'unpublish';
+                                  
+                                  const response = await authedFetch(`/api/models/${model.id}/${endpoint}`, {
+                                    method: "POST",
+                                  });
+                                  
+                                  const data = await response.json();
+                                  if (data.error) {
+                                    throw new Error(data.error);
+                                  }
+                                  
+                                  // Refresh models list
+                                  const refreshResponse = await authedFetch("/api/models?scope=mine", { cache: "no-store" });
+                                  const refreshData = await refreshResponse.json();
+                                  if (!refreshData.error) {
+                                    setModels(refreshData.data || []);
+                                  }
+                                } catch (err: any) {
+                                  console.error('Failed to toggle publish status:', err);
+                                  alert(err.message || "Failed to update model status");
+                                }
+                              }}
                             >
-                              <Download className="h-4 w-4" />
+                              {model.status === 'LIVE' ? (
+                                <>
+                                  <EyeOff className="h-4 w-4 mr-1" />
+                                  Unpublish
+                                </>
+                              ) : (
+                                <>
+                                  <Globe className="h-4 w-4 mr-1" />
+                                  Publish
+                                </>
+                              )}
                             </Button>
                           </div>
                         </div>

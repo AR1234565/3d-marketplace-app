@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { FavoriteButton } from "@/components/FavoriteButton"
 import { FlagContent } from "@/components/ui/FlagContent"
+import { ConfiguratorPanel } from "@/components/dashboard/configurator-panel"
 import { Search, Grid3X3, List, Star, Heart, Download, Eye, Flag } from "lucide-react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
@@ -37,19 +38,29 @@ export default function MarketplacePage() {
   const [modelFlags, setModelFlags] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [showConfigurator, setShowConfigurator] = useState(false)
+  const [selectedModel, setSelectedModel] = useState<Model | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalModels, setTotalModels] = useState(0)
+  const itemsPerPage = 12
 
   // Fetch models from API
   useEffect(() => {
     const fetchModels = async () => {
       try {
         setLoading(true)
-        const response = await authedFetch("/api/models?scope=live", { cache: "no-store" })
+        const response = await authedFetch(`/api/models?scope=live&page=${currentPage}&limit=${itemsPerPage}`, { cache: "no-store" })
         const data = await response.json()
         
         if (data.error) {
           setError(data.error)
         } else {
           setModels(data.data || [])
+          // Calculate totalPages from API response or fallback to 1 if we have models
+          const calculatedTotalPages = data.totalPages || (data.data && data.data.length > 0 ? 1 : 0)
+          setTotalPages(calculatedTotalPages)
+          setTotalModels(data.total || (data.data ? data.data.length : 0))
         }
       } catch (err) {
         setError("Failed to load models")
@@ -59,7 +70,7 @@ export default function MarketplacePage() {
     }
 
     fetchModels()
-  }, [])
+  }, [currentPage])
 
   // Fetch user's favorites and flagged models
   useEffect(() => {
@@ -378,17 +389,30 @@ export default function MarketplacePage() {
                               {/* Action Buttons */}
                               <div className="flex gap-2 pt-2">
                                 <Button 
+                                  variant="default" 
+                                  size="sm" 
+                                  className="flex-1 bg-gradient-main text-primary-foreground"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setSelectedModel(model);
+                                    setShowConfigurator(true);
+                                  }}
+                                >
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  View in Configurator
+                                </Button>
+                                <Button 
                                   variant="outline" 
                                   size="sm" 
-                                  className="flex-1 bg-transparent"
+                                  className="bg-transparent"
                                   onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
                                     window.location.href = `/marketplace/product/${model.id}`;
                                   }}
                                 >
-                                  <Eye className="h-4 w-4 mr-1" />
-                                  View
+                                  Details
                                 </Button>
                                 {user && user.id !== model.owner_id && (
                                   <FlagContent
@@ -461,6 +485,20 @@ export default function MarketplacePage() {
                                 </div>
                                 <div className="flex gap-2">
                                   <Button 
+                                    variant="default" 
+                                    size="sm" 
+                                    className="bg-gradient-main text-primary-foreground"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setSelectedModel(model);
+                                      setShowConfigurator(true);
+                                    }}
+                                  >
+                                    <Eye className="h-4 w-4 mr-1" />
+                                    View in Configurator
+                                  </Button>
+                                  <Button 
                                     variant="outline" 
                                     size="sm" 
                                     className="bg-transparent"
@@ -470,8 +508,7 @@ export default function MarketplacePage() {
                                       window.location.href = `/marketplace/product/${model.id}`;
                                     }}
                                   >
-                                    <Eye className="h-4 w-4 mr-1" />
-                                    View
+                                    Details
                                   </Button>
                                   {user && user.id !== model.owner_id && (
                                     <FlagContent
@@ -511,27 +548,71 @@ export default function MarketplacePage() {
               )}
 
               {/* Pagination */}
-              <div className="flex justify-center items-center gap-2 pt-8">
-                <Button variant="outline" disabled className="interactive-scale bg-transparent">
-                  Previous
-                </Button>
-                <Button variant="default" className="bg-gradient-main interactive-scale">
-                  1
-                </Button>
-                <Button variant="outline" className="interactive-scale bg-transparent">
-                  2
-                </Button>
-                <Button variant="outline" className="interactive-scale bg-transparent">
-                  3
-                </Button>
-                <Button variant="outline" className="interactive-scale bg-transparent">
-                  Next
-                </Button>
-              </div>
+              {!loading && models.length > 0 && (
+                <div className="flex justify-center items-center gap-2 pt-8">
+                  <Button 
+                    variant="outline" 
+                    disabled={currentPage === 1} 
+                    className="interactive-scale bg-transparent"
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  >
+                    Previous
+                  </Button>
+                  
+                  {/* Page number buttons - show up to 5 pages */}
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum: number;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={currentPage === pageNum ? "default" : "outline"}
+                        className={currentPage === pageNum ? "bg-gradient-main interactive-scale" : "interactive-scale bg-transparent"}
+                        onClick={() => setCurrentPage(pageNum)}
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  })}
+                  
+                  <Button 
+                    variant="outline" 
+                    disabled={currentPage === totalPages || totalPages === 0} 
+                    className="interactive-scale bg-transparent"
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </main>
+
+      {/* Configurator Panel */}
+      {showConfigurator && selectedModel && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-6xl max-h-[90vh] overflow-auto">
+            <ConfiguratorPanel 
+              onClose={() => {
+                setShowConfigurator(false)
+                setSelectedModel(null)
+              }} 
+              model={selectedModel}
+            />
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

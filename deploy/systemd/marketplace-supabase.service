@@ -1,0 +1,14 @@
+[Unit]
+Description=Local Supabase (Docker) for 3D Marketplace
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/3d-marketplace-app
+ExecStart=/usr/local/bin/supabase start
+ExecStop=/usr/local/bin/supabase stop
+
+[Install]
+WantedBy=multi-user.target
