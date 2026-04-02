@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/authServer';
 import { isAdmin } from '@/lib/permissions';
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { normalizeEmbeddedProfile } from '@/lib/embeddedProfile';
 
 // Validation schema
 const UpdateTournamentSchema = z.object({
@@ -55,9 +56,10 @@ export async function GET(
       return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });
     }
 
+    const creatorProfile = normalizeEmbeddedProfile(tournament.profiles);
     // Get author avatar
-    const avatarUrl = tournament.profiles?.avatar_url
-      ? await signAvatarPath(tournament.profiles.avatar_url)
+    const avatarUrl = creatorProfile?.avatar_url
+      ? await signAvatarPath(creatorProfile.avatar_url)
       : null;
 
     // Get entry count
@@ -79,8 +81,8 @@ export async function GET(
       updated_at: tournament.updated_at,
       entry_count: entryCount || 0,
       created_by: {
-        id: tournament.profiles?.id || tournament.created_by,
-        display_name: tournament.profiles?.display_name || 'Unknown',
+        id: creatorProfile?.id || tournament.created_by,
+        display_name: creatorProfile?.display_name || 'Unknown',
         avatar_url: avatarUrl,
       },
     });

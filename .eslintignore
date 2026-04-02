@@ -1,0 +1,4 @@
+# Legacy Node scripts (CommonJS); not part of the Next.js app bundle
+sync_data.js
+test-all-role-scenarios.js
+db/archive/*.js

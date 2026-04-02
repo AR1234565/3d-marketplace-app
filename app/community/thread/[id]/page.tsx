@@ -54,9 +54,10 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
 
   // Realtime updates for new comments
   useRealtimeComments(params.id, (newComment) => {
+    const nc = newComment as { id?: string };
     // Check if comment already exists (avoid duplicates)
-    const exists = comments.some(c => c.id === newComment.id) ||
-      comments.some(c => c.replies?.some(r => r.id === newComment.id));
+    const exists = comments.some(c => c.id === nc.id) ||
+      comments.some(c => c.replies?.some(r => r.id === nc.id));
     
     if (!exists) {
       // Fetch full comment data with author info
@@ -247,8 +248,11 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
       author_id: user.id,
       author: {
         id: user.id,
-        display_name: user.display_name || user.email?.split('@')[0] || 'You',
-        avatar_url: user.avatar_url || null,
+        display_name:
+          [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
+          user.email?.split('@')[0] ||
+          'You',
+        avatar_url: user.avatar ?? null,
       },
       user_liked: false,
       is_author: true,
@@ -594,7 +598,7 @@ export default function ThreadDetailPage({ params }: { params: { id: string } })
                     comment={comment}
                     onLike={() => handleCommentLike(comment.id)}
                     onReply={() => setReplyingTo(comment.id)}
-                    threadAuthorId={thread.author_id}
+                    threadAuthorId={thread.author.id}
                     isModerator={isModerator || false}
                   />
                 ))}

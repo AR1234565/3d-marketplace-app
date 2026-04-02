@@ -28,7 +28,7 @@ export async function GET(req: Request) {
       case 'users':
         const { data: users, error: usersError } = await supabaseAdmin
           .from('profiles')
-          .select('id, display_name, full_name, created_at')
+          .select('id, display_name, first_name, last_name, email, created_at')
           .order('created_at', { ascending: false })
           .limit(100);
 
@@ -39,10 +39,17 @@ export async function GET(req: Request) {
           );
         }
         
-        items = (users || []).map(u => ({
-          id: u.id,
-          label: `${u.display_name || u.full_name || 'Unnamed user'} - ${u.id.slice(0, 8)}...`
-        }));
+        items = (users || []).map(u => {
+          const name =
+            u.display_name?.trim() ||
+            [u.first_name, u.last_name].filter(Boolean).join(' ').trim() ||
+            u.email ||
+            'Unnamed user';
+          return {
+            id: u.id,
+            label: `${name} - ${u.id.slice(0, 8)}...`,
+          };
+        });
         break;
 
       case 'models':
@@ -68,7 +75,7 @@ export async function GET(req: Request) {
       case 'orders':
         const { data: orders, error: ordersError } = await supabaseAdmin
           .from('orders')
-          .select('id, buyer_id, total_amount, created_at')
+          .select('id, user_id, total_amount_cents, created_at')
           .order('created_at', { ascending: false })
           .limit(100);
 
@@ -81,7 +88,7 @@ export async function GET(req: Request) {
         
         items = (orders || []).map(o => ({
           id: o.id,
-          label: `Order $${o.total_amount || 0} - ${new Date(o.created_at).toLocaleDateString()} - ${o.id.slice(0, 8)}...`
+          label: `Order $${Number(o.total_amount_cents ?? 0) / 100} - ${new Date(o.created_at).toLocaleDateString()} - ${o.id.slice(0, 8)}...`
         }));
         break;
 

@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/authServer';
 import { isAdmin } from '@/lib/permissions';
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { normalizeEmbeddedProfile } from '@/lib/embeddedProfile';
 import { getCacheOptions, getRevalidatePaths } from '@/lib/cache';
 import { revalidatePath } from 'next/cache';
 
@@ -68,9 +69,10 @@ export async function GET(
       .select('tag')
       .eq('thread_id', id);
 
+    const authorProfile = normalizeEmbeddedProfile(thread.profiles);
     // Get author avatar
-    const avatarUrl = thread.profiles?.avatar_url
-      ? await signAvatarPath(thread.profiles.avatar_url)
+    const avatarUrl = authorProfile?.avatar_url
+      ? await signAvatarPath(authorProfile.avatar_url)
       : null;
 
     // Check if current user has liked this thread
@@ -116,8 +118,8 @@ export async function GET(
       updated_at: thread.updated_at,
       last_activity_at: thread.last_activity_at,
       author: {
-        id: thread.profiles?.id || thread.author_id,
-        display_name: thread.profiles?.display_name || 'Unknown',
+        id: authorProfile?.id || thread.author_id,
+        display_name: authorProfile?.display_name || 'Unknown',
         avatar_url: avatarUrl,
       },
       tags: tags?.map(t => t.tag) || [],

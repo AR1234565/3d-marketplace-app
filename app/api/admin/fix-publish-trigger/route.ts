@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
 
 export async function POST(req: NextRequest) {
   try {
+    const maintenanceBlock = guardAdminMaintenanceOrNull();
+    if (maintenanceBlock) return maintenanceBlock;
+
     // SECURITY: Require SUPER or ADMIN role authentication
     const user = await getUserFromRequest(req);
     if (!user) {

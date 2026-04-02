@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { apiJsonError } from '@/lib/api/response';
+import {
+  attachDownloadUrls,
+  toOrderContract,
+  toOrderItemContracts,
+  type RawOrderItemRow,
+} from '@/lib/api/orderContract';
 
 interface RouteParams {
   params: {
@@ -8,15 +15,32 @@ interface RouteParams {
   };
 }
 
+const ORDER_ITEM_SELECT = `
+  id,
+  order_id,
+  model_id,
+  model_title,
+  quantity,
+  price_cents,
+  subtotal_cents,
+  models:model_id (
+    id,
+    title,
+    description,
+    owner_id,
+    model_files!left ( storage_path, file_type ),
+    profiles:owner_id ( id, display_name, first_name, last_name )
+  )
+`;
+
 // GET /api/orders/[id] - Get order details
 export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return apiJsonError('Unauthorized', 401, 'UNAUTHORIZED');
     }
 
-    // Get order
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .select('*')
@@ -25,58 +49,38 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       .single();
 
     if (orderError || !order) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+      return apiJsonError('Order not found', 404, 'ORDER_NOT_FOUND');
     }
 
-    // Get order items with model details
     const { data: orderItems, error: itemsError } = await supabaseAdmin
       .from('order_items')
-      .select(`
-        *,
-        models:model_id (
-          id,
-          title,
-          description,
-          model_files!left (
-            storage_path,
-            file_type
-          )
-        )
-      `)
+      .select(ORDER_ITEM_SELECT)
       .eq('order_id', params.id);
 
     if (itemsError) {
       console.error('Error fetching order items:', itemsError);
-      return NextResponse.json({ error: 'Failed to fetch order items' }, { status: 500 });
+      return apiJsonError('Failed to fetch order items', 500, 'ORDER_ITEMS_FAILED');
     }
 
-    // Add signed URLs for downloadable files
-    const itemsWithUrls = await Promise.all((orderItems || []).map(async (item: any) => {
-      const model = item.models;
-      const downloadFile = model.model_files?.find((f: any) => f.file_type === 'original');
-      let downloadUrl = null;
+    const withDownloads = await attachDownloadUrls((orderItems || []) as RawOrderItemRow[]);
+    const order_items = await toOrderItemContracts(withDownloads);
 
-      if (downloadFile?.storage_path) {
-        const { data } = await supabaseAdmin
-          .storage
-          .from('models')
-          .createSignedUrl(downloadFile.storage_path, 3600);
-        downloadUrl = data?.signedUrl;
-      }
+    const payload = toOrderContract(
+      {
+        id: order.id,
+        user_id: order.user_id,
+        status: order.status,
+        currency: order.currency,
+        total_amount_cents: order.total_amount_cents,
+        created_at: order.created_at,
+        updated_at: order.updated_at,
+      },
+      order_items
+    );
 
-      return {
-        ...item,
-        downloadUrl,
-      };
-    }));
-
-    return NextResponse.json({
-      ...order,
-      items: itemsWithUrls,
-    });
+    return NextResponse.json({ order: payload });
   } catch (error) {
     console.error('Order GET error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return apiJsonError('Internal server error', 500, 'INTERNAL');
   }
 }
-

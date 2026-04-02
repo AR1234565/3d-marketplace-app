@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const maintenanceBlock = guardAdminMaintenanceOrNull();
+    if (maintenanceBlock) return maintenanceBlock;
+
     // Check authentication
     const user = await getUserFromRequest(req);
     if (!user) {

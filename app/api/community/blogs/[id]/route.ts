@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/authServer';
 import { isAdmin } from '@/lib/permissions';
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { normalizeEmbeddedProfile } from '@/lib/embeddedProfile';
 
 // Validation schemas
 const UpdateBlogSchema = z.object({
@@ -90,9 +91,10 @@ export async function GET(
       .select('tag')
       .eq('blog_id', id);
 
+    const authorProfile = normalizeEmbeddedProfile(blog.profiles);
     // Get author avatar
-    const avatarUrl = blog.profiles?.avatar_url
-      ? await signAvatarPath(blog.profiles.avatar_url)
+    const avatarUrl = authorProfile?.avatar_url
+      ? await signAvatarPath(authorProfile.avatar_url)
       : null;
 
     // Check if current user has liked this blog
@@ -138,8 +140,8 @@ export async function GET(
       created_at: blog.created_at,
       updated_at: blog.updated_at,
       author: {
-        id: blog.profiles?.id || blog.author_id,
-        display_name: blog.profiles?.display_name || 'Unknown',
+        id: authorProfile?.id || blog.author_id,
+        display_name: authorProfile?.display_name || 'Unknown',
         avatar_url: avatarUrl,
       },
       tags: tags?.map(t => t.tag) || [],
@@ -172,7 +174,7 @@ export async function PATCH(
     // Get blog to check ownership
     const { data: blog, error: blogError } = await supabaseAdmin
       .from('community_blogs')
-      .select('id, author_id, status')
+      .select('id, author_id, status, published_at')
       .eq('id', id)
       .single();
 

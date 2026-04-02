@@ -2,21 +2,60 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { supabaseClient } from '@/lib/supabaseClient';
+import type {
+  RealtimePostgresChangesFilter,
+  RealtimePostgresChangesPayload,
+  RealtimePostgresInsertPayload,
+} from '@supabase/realtime-js';
 
 interface RealtimeSubscription {
-  channel: any;
+  channel: ReturnType<typeof supabaseClient.channel>;
   unsubscribe: () => void;
 }
 
+type PgEvent = 'INSERT' | 'UPDATE' | 'DELETE' | '*';
+
+function pgInsertFilter(table: string, filter?: string): RealtimePostgresChangesFilter<'INSERT'> {
+  return {
+    event: 'INSERT',
+    schema: 'public',
+    table,
+    ...(filter ? { filter } : {}),
+  };
+}
+
+function pgWildcardFilter(table: string, filter?: string): RealtimePostgresChangesFilter<'*'> {
+  return {
+    event: '*',
+    schema: 'public',
+    table,
+    ...(filter ? { filter } : {}),
+  };
+}
+
+/** Variable-event subscriptions: runtime matches PostgREST; assert to `*` filter for overload resolution. */
+function pgEventFilter(
+  event: PgEvent,
+  table: string,
+  filter?: string
+): RealtimePostgresChangesFilter<'*'> {
+  return {
+    event,
+    schema: 'public',
+    table,
+    ...(filter ? { filter } : {}),
+  } as RealtimePostgresChangesFilter<'*'>;
+}
+
 /**
- * Hook for Supabase realtime subscriptions
- * Manages channel subscriptions and cleanup
+ * Hook for Supabase realtime subscriptions (generic row watch).
  */
-export function useRealtime<T>(
+export function useRealtime<T extends Record<string, unknown>>(
   channelName: string,
-  event: 'INSERT' | 'UPDATE' | 'DELETE' | '*',
-  filter?: string,
-  callback?: (payload: any) => void
+  tableName: string,
+  event: PgEvent,
+  filter: string | undefined,
+  callback?: (payload: RealtimePostgresChangesPayload<T>) => void
 ) {
   const [data, setData] = useState<T | null>(null);
   const subscriptionRef = useRef<RealtimeSubscription | null>(null);
@@ -26,15 +65,11 @@ export function useRealtime<T>(
       .channel(channelName)
       .on(
         'postgres_changes',
-        {
-          event,
-          schema: 'public',
-          filter: filter,
-        },
-        (payload) => {
+        pgEventFilter(event, tableName, filter),
+        (payload: RealtimePostgresChangesPayload<T>) => {
           if (callback) {
             callback(payload);
-          } else {
+          } else if (payload.new && typeof payload.new === 'object') {
             setData(payload.new as T);
           }
         }
@@ -53,7 +88,7 @@ export function useRealtime<T>(
         subscriptionRef.current.unsubscribe();
       }
     };
-  }, [channelName, event, filter, callback]);
+  }, [channelName, tableName, event, filter, callback]);
 
   return { data, subscription: subscriptionRef.current };
 }
@@ -62,8 +97,8 @@ export function useRealtime<T>(
  * Hook for realtime thread comments
  * Subscribes to new comments on a thread
  */
-export function useRealtimeComments(threadId: string, onNewComment?: (comment: any) => void) {
-  const [newComments, setNewComments] = useState<any[]>([]);
+export function useRealtimeComments(threadId: string, onNewComment?: (comment: unknown) => void) {
+  const [newComments, setNewComments] = useState<unknown[]>([]);
 
   useEffect(() => {
     if (!threadId) return;
@@ -72,13 +107,8 @@ export function useRealtimeComments(threadId: string, onNewComment?: (comment: a
       .channel(`thread-comments-${threadId}`)
       .on(
         'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'thread_comments',
-          filter: `thread_id=eq.${threadId}`,
-        },
-        (payload) => {
+        pgInsertFilter('thread_comments', `thread_id=eq.${threadId}`),
+        (payload: RealtimePostgresInsertPayload<Record<string, unknown>>) => {
           const newComment = payload.new;
           if (onNewComment) {
             onNewComment(newComment);
@@ -126,18 +156,10 @@ export function useRealtimeLikes(
       .channel(`likes-${contentType}-${contentId}`)
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'comment_likes',
-          filter: filter,
-        },
+        pgWildcardFilter('comment_likes', filter),
         async () => {
-          // Fetch updated count
-          // Note: This is a simplified version - you might want to count in real-time
           if (onLikeUpdate) {
-            // Callback will handle fetching the count
-            onLikeUpdate(0); // Placeholder
+            onLikeUpdate(0); // Placeholder; caller may refetch counts
           }
         }
       )
@@ -150,4 +172,3 @@ export function useRealtimeLikes(
 
   return { likeCount };
 }
-

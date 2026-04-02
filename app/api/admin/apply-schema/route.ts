@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
 import fs from 'fs';
 import path from 'path';
 
 export async function POST(req: Request) {
   try {
+    const maintenanceBlock = guardAdminMaintenanceOrNull();
+    if (maintenanceBlock) return maintenanceBlock;
+
     // SECURITY: Require SUPER role authentication
     const user = await getUserFromRequest(req);
     if (!user) {
@@ -16,11 +20,6 @@ export async function POST(req: Request) {
     const role = await getUserRole(user.id);
     if (role !== "SUPER") {
       return NextResponse.json({ error: "Insufficient permissions. SUPER role required." }, { status: 403 });
-    }
-
-    // SECURITY: Only allow in development environment
-    if (process.env.NODE_ENV === "production") {
-      return NextResponse.json({ error: "Schema application not available in production" }, { status: 403 });
     }
 
     // Read the SQL file

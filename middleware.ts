@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { isDevTestRoutesAllowed } from '@/lib/routeGuards';
 
 export async function middleware(req: NextRequest) {
+  const pathname = req.nextUrl.pathname;
+  if (!isDevTestRoutesAllowed()) {
+    if (pathname.startsWith('/test-') || pathname.startsWith('/api/test-')) {
+      return new NextResponse(null, { status: 404 });
+    }
+  }
+
   let response = NextResponse.next({
     request: {
       headers: req.headers,

@@ -12,6 +12,7 @@ import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
 import { Model, ModelCard } from "@/lib/types"
 import { fetchJSON, formatPrice, formatDate } from "@/lib/apiUtils"
+import type { OrderContract } from "@/lib/api/orderContract"
 
 export function UserDashboard() {
   const { user } = useAuth()
@@ -37,18 +38,22 @@ export function UserDashboard() {
           setError(data.error)
         } else {
           // Get all purchased models from completed orders
-          const orders = data.orders || []
+          const orders = (data.orders || []) as OrderContract[]
           const purchased: PurchasedModel[] = []
           
-          orders.forEach((order: any) => {
-            if (order.status === "completed" && order.order_items) {
-              order.order_items.forEach((item: any) => {
+          orders.forEach((order) => {
+            if (order.status === "completed" && order.order_items?.length) {
+              order.order_items.forEach((item) => {
                 if (item.model) {
                   purchased.push({
                     ...item.model,
+                    creator_id: item.model.owner.id,
+                    files: [],
+                    tags: [],
+                    thumbnail_signed_url: item.model.thumbnail_url ?? undefined,
                     purchased_at: order.created_at,
-                    order_id: order.id
-                  })
+                    order_id: order.id,
+                  } as PurchasedModel)
                 }
               })
             }

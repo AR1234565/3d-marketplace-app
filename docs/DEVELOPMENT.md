@@ -2,8 +2,8 @@
 
 ## Test Pages & Debug Components
 
-### Test Pages (Remove Before Production)
-The following test pages are available for development and should be removed before production deployment:
+### Test Pages (gated in production)
+These routes exist for local/staging QA. In **production**, they return **404** unless the server sets `ALLOW_DEV_TEST_ROUTES=true` (see `.env.example`). Middleware also blocks `/api/test-*` the same way.
 
 - **`/test-authedfetch`** - Tests authenticated API calls and token handling
 - **`/test-cookies`** - Tests cookie management and session persistence  
@@ -19,11 +19,11 @@ Located in `components/dev/`:
   - Test like/unlike actions on comments
   - Display API responses and errors
 
-### Development API Routes (Remove Before Production)
-The following API routes are for development/testing and should be removed:
+### High-risk admin maintenance APIs
+Dangerous `/api/admin/*` maintenance and bootstrap handlers require `ALLOW_ADMIN_MAINTENANCE=true` in **production** (in addition to existing role checks). See `lib/routeGuards.ts`.
 
-- **`/api/debug/`** - Debug endpoints for testing
-- **`/api/test-*`** - Various test endpoints
+### Legacy note
+- **`/api/debug/`**, **`/api/test-*`** - Blocked in production by middleware when paths exist; prefer not adding new test APIs under `/api/test-*`.
 
 ### Archived Files
 The following files have been archived in `db/archive/`:

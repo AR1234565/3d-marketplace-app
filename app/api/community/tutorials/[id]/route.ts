@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/authServer';
 import { isAdmin } from '@/lib/permissions';
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { normalizeEmbeddedProfile } from '@/lib/embeddedProfile';
 
 // Validation schemas
 const UpdateTutorialSchema = z.object({
@@ -72,9 +73,10 @@ export async function GET(
       .select('tag')
       .eq('tutorial_id', id);
 
+    const authorProfile = normalizeEmbeddedProfile(tutorial.profiles);
     // Get author avatar
-    const avatarUrl = tutorial.profiles?.avatar_url
-      ? await signAvatarPath(tutorial.profiles.avatar_url)
+    const avatarUrl = authorProfile?.avatar_url
+      ? await signAvatarPath(authorProfile.avatar_url)
       : null;
 
     // Check if current user has liked this tutorial
@@ -105,8 +107,8 @@ export async function GET(
       created_at: tutorial.created_at,
       updated_at: tutorial.updated_at,
       author: {
-        id: tutorial.profiles?.id || tutorial.author_id,
-        display_name: tutorial.profiles?.display_name || 'Unknown',
+        id: authorProfile?.id || tutorial.author_id,
+        display_name: authorProfile?.display_name || 'Unknown',
         avatar_url: avatarUrl,
       },
       tags: tags?.map(t => t.tag) || [],

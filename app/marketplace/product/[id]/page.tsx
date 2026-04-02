@@ -12,6 +12,10 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { authedFetch } from "@/lib/authedFetch";
 import { Model } from "@/lib/types";
+import {
+  isBuyerPurchasedState,
+  parseOrdersListBody,
+} from "@/lib/purchaseState";
 import { ModelEditModal } from "@/components/model-edit-modal";
 import { ModelReviews } from "@/components/model-reviews";
 import { ModelComments } from "@/components/model-comments";
@@ -62,8 +66,14 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
     }
   };
 
-  // Check if user has purchased this model
-  const checkPurchaseStatus = async (modelId: string) => {
+  /**
+   * Buyer purchase flag: completed order line matching this model_id, canonical /api/orders contract.
+   * Listing owners never count as "purchased" for buyer UI (buy / purchased affordances).
+   */
+  const checkPurchaseStatus = async (
+    modelId: string,
+    modelOwnerId: string | null | undefined
+  ) => {
     if (!user) {
       setHasPurchased(false);
       return;
@@ -71,20 +81,28 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
 
     try {
       const response = await authedFetch("/api/orders");
-      if (response.ok) {
-        const data = await response.json();
-        const orders = data.orders || [];
-        
-        // Check if any completed order contains this model
-        const purchased = orders.some((order: any) => 
-          order.status === "completed" &&
-          order.order_items?.some((item: any) => item.model_id === modelId)
-        );
-        
-        setHasPurchased(purchased);
+      if (!response.ok) {
+        setHasPurchased(false);
+        return;
       }
+
+      const data: unknown = await response.json();
+      const orders = parseOrdersListBody(data);
+      if (!orders) {
+        setHasPurchased(false);
+        return;
+      }
+
+      const purchased = isBuyerPurchasedState({
+        userId: user.id,
+        modelOwnerId,
+        orders,
+        modelId,
+      });
+
+      setHasPurchased(purchased);
     } catch (error) {
-      console.error('Failed to check purchase status:', error);
+      console.error("Failed to check purchase status:", error);
       setHasPurchased(false);
     }
   };
@@ -102,23 +120,12 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
         } else {
           setModel(data);
           setFavoriteCount(data.favorite_count || 0);
-          
-          // Debug logging
-          console.log('Model data received:', {
-            id: data.id,
-            title: data.title,
-            status: data.status,
-            files: data.files,
-            filesLength: data.files?.length,
-            owner_id: data.owner_id,
-            favorite_count: data.favorite_count
-          });
-          
+
           // Fetch user's favorite state
           await fetchUserFavoriteState(params.id);
-          
-          // Check if user has purchased this model
-          await checkPurchaseStatus(params.id);
+
+          // Buyer purchase detection (owners excluded in checkPurchaseStatus)
+          await checkPurchaseStatus(params.id, data.owner_id ?? null);
           
           // Track view
           try {
@@ -194,17 +201,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
   const modelPrice = model ? ((model.price_cents || 0) / 100) : 0;
   const hasPrice = modelPrice > 0;
   const canDownload = model && (isOwner || hasPurchased || (!hasPrice && isPublicModel && hasFiles));
+  /** Logged-in buyer who completed checkout for this model (not the listing owner). */
   const showPurchaseButtons = !isOwner && hasPrice && !hasPurchased;
 
-  // Debug logging for download logic
-  console.log('Download logic debug:', {
-    user: user ? { id: user.id, role: user.role } : null,
-    model: model ? { id: model.id, status: model.status, owner_id: model.owner_id, filesLength: model.files?.length } : null,
-    isOwner,
-    isPublicModel,
-    hasFiles,
-    canDownload
-  });
   const is3DModel = Boolean(model?.viewer_signed_url) || Boolean(model?.files?.some(f => ['glb','gltf'].includes((f.format ?? '').toLowerCase()) && ['original','optimized'].includes(f.file_type)));
 
   const handleModelUpdate = (updatedModel: Model) => {

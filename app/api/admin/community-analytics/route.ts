@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const accessCheck = await checkAccess(user.id, { requiredPermissions: ['moderateContent'] });
     if (!accessCheck.hasAccess) {
       // Additional check: must be ADMIN or higher (not just MODERATOR)
-      const isAdmin = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN'].includes(user.role);
+      const isAdmin = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN'].includes(user.role ?? '');
       if (!isAdmin) {
         return NextResponse.json({ error: 'Insufficient permissions. ADMIN+ required.' }, { status: 403 });
       }

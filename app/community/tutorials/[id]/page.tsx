@@ -45,11 +45,12 @@ export default function TutorialDetailPage({ params }: { params: { id: string } 
 
   // Fetch steps
   useEffect(() => {
-    if (tutorial?.id) {
+    const tutorialId = tutorial?.id;
+    if (tutorialId) {
       async function fetchSteps() {
         try {
           setLoadingSteps(true);
-          const response = await authedFetch(`/api/community/tutorials/${tutorial.id}/steps`);
+          const response = await authedFetch(`/api/community/tutorials/${tutorialId}/steps`);
           if (response.ok) {
             const data = await response.json();
             setSteps(data.steps || []);
@@ -66,10 +67,11 @@ export default function TutorialDetailPage({ params }: { params: { id: string } 
 
   // Fetch progress
   useEffect(() => {
-    if (tutorial?.id) {
+    const tutorialId = tutorial?.id;
+    if (tutorialId) {
       async function fetchProgress() {
         try {
-          const response = await authedFetch(`/api/community/tutorials/${tutorial.id}/progress`);
+          const response = await authedFetch(`/api/community/tutorials/${tutorialId}/progress`);
           if (response.ok) {
             const data = await response.json();
             setProgress(data);

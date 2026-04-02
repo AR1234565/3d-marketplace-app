@@ -115,15 +115,13 @@ A modern, full-stack 3D marketplace built with Next.js 14, TypeScript, and Supab
 
 ## 🧪 Development & Testing
 
-### Test Pages (Development Only)
-The following test pages are available for development and debugging:
+### Test Pages (development / staging)
+Test routes are **disabled in production** by default (404). To enable on a server, set `ALLOW_DEV_TEST_ROUTES=true` (see `.env.example`).
 
 - `/test-authedfetch` - Test authenticated API calls
 - `/test-cookies` - Test cookie handling
 - `/test-phase1` - Test Phase 1 features (favorites, likes)
 - `/test-phase3` - Test Phase 3 features
-
-**Note**: These test pages should be removed before production deployment.
 
 ### Debug Components
 Development components are located in `components/dev/`:

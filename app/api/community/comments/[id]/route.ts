@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/authServer';
 import { isAdmin } from '@/lib/permissions';
 import { z } from 'zod';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
+import { normalizeEmbeddedProfile } from '@/lib/embeddedProfile';
 
 // Validation schema
 const UpdateCommentSchema = z.object({
@@ -51,9 +52,10 @@ export async function GET(
       return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
     }
 
+    const authorProfile = normalizeEmbeddedProfile(comment.profiles);
     // Get author avatar
-    const avatarUrl = comment.profiles?.avatar_url
-      ? await signAvatarPath(comment.profiles.avatar_url)
+    const avatarUrl = authorProfile?.avatar_url
+      ? await signAvatarPath(authorProfile.avatar_url)
       : null;
 
     // Check if current user has liked this comment
@@ -82,8 +84,8 @@ export async function GET(
       parent_comment_id: comment.parent_comment_id,
       thread_id: comment.thread_id,
       author: {
-        id: comment.profiles?.id || comment.author_id,
-        display_name: comment.profiles?.display_name || 'Unknown',
+        id: authorProfile?.id || comment.author_id,
+        display_name: authorProfile?.display_name || 'Unknown',
         avatar_url: avatarUrl,
       },
       user_liked: userLiked,

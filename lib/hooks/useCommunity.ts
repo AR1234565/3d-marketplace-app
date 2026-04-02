@@ -63,6 +63,8 @@ export interface Tutorial {
   description: string | null;
   tutorial_type: string;
   difficulty: string | null;
+  /** Present when tutorial includes video content (e.g. header embed). */
+  video_url?: string | null;
   thumbnail_url: string | null;
   estimated_duration_minutes: number | null;
   view_count: number;

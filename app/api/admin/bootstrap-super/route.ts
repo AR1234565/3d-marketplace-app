@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
 
 export const runtime = "nodejs";
 
@@ -9,6 +10,9 @@ export const runtime = "nodejs";
  * After one SUPER exists, further calls return 403.
  */
 export async function POST(req: NextRequest) {
+  const maintenanceBlock = guardAdminMaintenanceOrNull();
+  if (maintenanceBlock) return maintenanceBlock;
+
   const user = await getUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
