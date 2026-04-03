@@ -1,5 +1,7 @@
 # Development Guide
 
+See also **[`DEVELOPER_HANDBOOK.md`](./DEVELOPER_HANDBOOK.md)** and **[`API_FEATURE_INDEX.md`](./API_FEATURE_INDEX.md)**.
+
 ## Test Pages & Debug Components
 
 ### Test Pages (gated in production)

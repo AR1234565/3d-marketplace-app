@@ -1,5 +1,8 @@
 // Server-side only module - do not import in client components
 import { getUserRole } from "@/lib/profiles";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("permissions");
 
 // Prevent client-side usage
 if (typeof window !== 'undefined') {
@@ -215,7 +218,9 @@ export async function checkAccess(
 
     return { hasAccess: true };
   } catch (error) {
-    console.error("Permission check error:", error);
+    log.error("check_access_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return { hasAccess: false, reason: "Permission check failed" };
   }
 }
@@ -241,7 +246,9 @@ export async function canPromoteTo(
 
     return { canPromote: true };
   } catch (error) {
-    console.error("Promotion check error:", error);
+    log.error("can_promote_check_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return { canPromote: false, reason: "Promotion check failed" };
   }
 }
@@ -267,7 +274,9 @@ export async function canDemoteFrom(
 
     return { canDemote: true };
   } catch (error) {
-    console.error("Demotion check error:", error);
+    log.error("can_demote_check_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return { canDemote: false, reason: "Demotion check failed" };
   }
 }
@@ -280,7 +289,9 @@ export async function getUserPermissions(userId: string): Promise<typeof ROLE_PE
     const userRole = await getUserRole(userId);
     return ROLE_PERMISSIONS[userRole as Role] as any || null;
   } catch (error) {
-    console.error("Get permissions error:", error);
+    log.error("get_permissions_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return null;
   }
 }
@@ -293,7 +304,9 @@ export async function isAdmin(userId: string): Promise<boolean> {
     const userRole = await getUserRole(userId);
     return ['FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(userRole);
   } catch (error) {
-    console.error("Admin check error:", error);
+    log.error("is_admin_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return false;
   }
 }
@@ -306,7 +319,9 @@ export async function isSuperAdmin(userId: string): Promise<boolean> {
     const userRole = await getUserRole(userId);
     return ['FOUNDER', 'SUPER_ADMIN'].includes(userRole);
   } catch (error) {
-    console.error("Super admin check error:", error);
+    log.error("is_super_admin_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return false;
   }
 }
@@ -334,7 +349,9 @@ export async function getPromotableRoles(userId: string): Promise<Role[]> {
     const permissions = ROLE_PERMISSIONS[userRole as Role];
     return (permissions?.canPromoteTo as unknown as Role[]) || [];
   } catch (error) {
-    console.error("Get promotable roles error:", error);
+    log.error("get_promotable_roles_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return [];
   }
 }
@@ -348,7 +365,9 @@ export async function getDemotableRoles(userId: string): Promise<Role[]> {
     const permissions = ROLE_PERMISSIONS[userRole as Role];
     return (permissions?.canDemoteFrom as unknown as Role[]) || [];
   } catch (error) {
-    console.error("Get demotable roles error:", error);
+    log.error("get_demotable_roles_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return [];
   }
 }

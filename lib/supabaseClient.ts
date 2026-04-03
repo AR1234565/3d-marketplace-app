@@ -1,5 +1,6 @@
 // lib/supabaseClient.ts
 import { createClient } from "@supabase/supabase-js";
+import { getPublicEnv } from "@/lib/env/publicEnv";
 
 // Custom storage that uses cookies instead of localStorage
 const cookieStorage = {
@@ -23,9 +24,10 @@ const cookieStorage = {
   }
 };
 
+const publicEnv = getPublicEnv();
 export const supabaseClient = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+  publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   {
     auth: {
       persistSession: true,

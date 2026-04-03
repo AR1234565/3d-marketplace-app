@@ -3,8 +3,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
+import { createRequestLogger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.fix-publish-trigger");
   try {
     const maintenanceBlock = guardAdminMaintenanceOrNull();
     if (maintenanceBlock) return maintenanceBlock;
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
       }, { status: 403 });
     }
 
-    console.log('Fixing publish trigger...');
+    log.info("publish_trigger_fix_start");
     
     // Execute the SQL fix directly
     // First, drop and recreate the trigger function with proper error handling
@@ -116,7 +118,7 @@ export async function POST(req: NextRequest) {
       });
       
       if (error) {
-        console.error('Error executing SQL via RPC:', error);
+        log.error("exec_sql_failed", { err: error.message });
         return NextResponse.json({ 
           error: 'Failed to execute SQL fix',
           details: error.message,
@@ -129,8 +131,10 @@ export async function POST(req: NextRequest) {
         message: 'Publish trigger fixed successfully!'
       });
       
-    } catch (rpcError: any) {
-      console.error('RPC exec_sql not available:', rpcError);
+    } catch (rpcError: unknown) {
+      log.error("exec_sql_unavailable", {
+        err: rpcError instanceof Error ? rpcError.message : "unknown",
+      });
       return NextResponse.json({ 
         error: 'Cannot execute SQL automatically',
         details: 'The exec_sql RPC function is not available in your database.',
@@ -139,10 +143,12 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
     
-  } catch (error: any) {
-    console.error("Error fixing publish trigger:", error);
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to fix publish trigger";
+    log.error("publish_trigger_fix_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message || "Failed to fix publish trigger",
+      error: message || "Failed to fix publish trigger",
       instruction: 'Please run the SQL script manually in Supabase SQL Editor. The script is located at: db/sql/fix_publish_trigger.sql'
     }, { status: 500 });
   }

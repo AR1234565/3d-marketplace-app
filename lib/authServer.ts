@@ -1,9 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
+import { getPublicEnv } from "@/lib/env/publicEnv";
+import { createLogger } from "@/lib/logger";
 
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const log = createLogger("authServer");
+
+const publicEnv = getPublicEnv();
+const URL = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
+const ANON = publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /**
  * NEW: Cookie-based authentication (preferred method)
@@ -17,7 +22,9 @@ export async function getUserFromCookies() {
     if (error || !user) return null;
     return user;
   } catch (error) {
-    console.error('Cookie auth error:', error);
+    log.error("cookie_auth_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     return null;
   }
 }
@@ -47,17 +54,14 @@ export async function getUserFromRequest(req: Request) {
   // Try cookie-based authentication first
   const cookieUser = await getUserFromCookies();
   if (cookieUser) {
-    console.log('✅ Authentication via cookies successful');
     return cookieUser;
   }
 
   // Fallback to token-based authentication
   const tokenUser = await getUserFromToken(req);
   if (tokenUser) {
-    console.log('✅ Authentication via Bearer token successful');
     return tokenUser;
   }
 
-  console.log('❌ No valid authentication found');
   return null;
 }

@@ -1,5 +1,7 @@
 # Quick Start Guide
 
+After you are running, use **[`docs/README.md`](docs/README.md)** (index) and **[`docs/DEVELOPER_HANDBOOK.md`](docs/DEVELOPER_HANDBOOK.md)** (architecture).
+
 ## Prerequisites
 - Node.js 20+ (check with: `node --version`)
 - npm (comes with Node.js)
@@ -79,7 +81,7 @@ The app will start at: **http://localhost:3000**
 ## Linux server (self-hosted)
 
 If you want to run this on a Linux server without Supabase Cloud, see:
-[docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md](docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md)
+[`docs/setup/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md`](docs/setup/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md)
 
 ### Database Setup
 If you need to set up the database, check the SQL files in `db/sql/` directory and run them in your Supabase SQL editor.

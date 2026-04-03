@@ -26,6 +26,9 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { authedFetch } from "@/lib/authedFetch"
+import { createLogger } from "@/lib/logger"
+
+const modLog = createLogger("ModerationDashboard")
 
 interface ModerationItem {
   id: string
@@ -135,30 +138,23 @@ export function ModerationDashboard() {
     try {
       setLoading(true)
       
-      console.log("🔍 [DEBUG] ModerationDashboard: Starting to load moderation data")
-      console.log("🔍 [DEBUG] ModerationDashboard: User:", user?.id, user?.role)
-      
       // Load moderation queue
-      console.log("🔍 [DEBUG] ModerationDashboard: Calling moderation queue API")
       const moderationResponse = await authedFetch(`/api/admin/moderation/queue?status=${statusFilter}&limit=50`)
-      console.log("🔍 [DEBUG] ModerationDashboard: Moderation queue response status:", moderationResponse.status)
       const moderationData = await moderationResponse.json()
-      console.log("🔍 [DEBUG] ModerationDashboard: Moderation queue data:", moderationData)
       if (moderationData.success) {
         setModerationItems(moderationData.items)
       }
 
       // Load content flags
-      console.log("🔍 [DEBUG] ModerationDashboard: Calling content flags API")
       const flagsResponse = await authedFetch("/api/admin/moderation/flags?status=open&limit=50")
-      console.log("🔍 [DEBUG] ModerationDashboard: Content flags response status:", flagsResponse.status)
       const flagsData = await flagsResponse.json()
-      console.log("🔍 [DEBUG] ModerationDashboard: Content flags data:", flagsData)
       if (flagsData.success) {
         setContentFlags(flagsData.flags)
       }
     } catch (error) {
-      console.error("Error loading moderation data:", error)
+      modLog.error("load_moderation_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      })
     } finally {
       setLoading(false)
     }
@@ -181,7 +177,9 @@ export function ModerationDashboard() {
         loadModerationData()
       }
     } catch (error) {
-      console.error("Error making moderation decision:", error)
+      modLog.error("moderation_decision_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      })
     }
   }
 

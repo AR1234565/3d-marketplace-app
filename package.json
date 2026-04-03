@@ -13,6 +13,7 @@
     "start": "next start",
     "type-check": "tsc --noEmit",
     "test:purchase": "vitest run lib/purchaseState.test.ts",
+    "test:smoke": "vitest run lib/purchaseState.test.ts lib/smoke",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status"

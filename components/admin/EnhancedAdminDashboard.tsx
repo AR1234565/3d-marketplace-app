@@ -31,6 +31,9 @@ import { RoleManagementPanel } from "@/components/admin/RoleManagementPanel"
 import { InvitationModal } from "@/components/admin/InvitationModal"
 import { VotingInterface } from "@/components/admin/VotingInterface"
 import { ModerationDashboard } from "@/components/admin/ModerationDashboard"
+import { createLogger } from "@/lib/logger"
+
+const adminDashLog = createLogger("EnhancedAdminDashboard")
 
 interface PendingInvitation {
   id: string
@@ -92,7 +95,6 @@ export function EnhancedAdminDashboard() {
         // Load pending invitations
         const invitationsResponse = await authedFetch("/api/admin/roles/pending")
         const invitationsData = await invitationsResponse.json()
-        console.log("🔍 [DEBUG] Invitations response:", invitationsData)
         if (invitationsData.invitations) {
           setPendingInvitations(invitationsData.invitations)
         }
@@ -105,7 +107,9 @@ export function EnhancedAdminDashboard() {
             setFlagCount(flagsData.total || 0)
           }
         } catch (flagError) {
-          console.error("Error loading flag count:", flagError)
+          adminDashLog.error("flag_count_failed", {
+            err: flagError instanceof Error ? flagError.message : "unknown",
+          })
           setFlagCount(0)
         }
       } catch (err: any) {

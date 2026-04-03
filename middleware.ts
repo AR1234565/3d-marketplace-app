@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { isDevTestRoutesAllowed } from '@/lib/routeGuards';
+import { getPublicEnv } from '@/lib/env/publicEnv';
 
 export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
@@ -11,15 +12,24 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  const requestId =
+    req.headers.get('x-request-id')?.trim() ||
+    req.headers.get('x-correlation-id')?.trim() ||
+    crypto.randomUUID();
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-request-id', requestId);
+
   let response = NextResponse.next({
     request: {
-      headers: req.headers,
+      headers: requestHeaders,
     },
   });
+  response.headers.set('x-request-id', requestId);
 
+  const env = getPublicEnv();
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookies: {
         get(name: string) {

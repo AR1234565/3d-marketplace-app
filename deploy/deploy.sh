@@ -25,6 +25,9 @@ if [ -f .env.production ]; then
   # shellcheck disable=SC1091
   . ./.env.production
   set +a
+elif [ "${DEPLOY_REQUIRE_ENV_FILE:-}" = "1" ]; then
+  echo "[deploy] ERROR: .env.production not found (DEPLOY_REQUIRE_ENV_FILE=1)." >&2
+  exit 1
 else
   echo "[deploy] WARNING: .env.production not found; building with current environment."
 fi

@@ -1,4 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('notifications');
 
 // Notification type definitions for TypeScript
 export type NotificationType = 
@@ -47,14 +50,15 @@ export async function createNotification(params: CreateNotificationParams): Prom
       });
 
     if (error) {
-      console.error(`[Notification] Failed to create ${type} notification for user ${userId}:`, error);
+      log.error('create_failed', { type, err: error.message });
       return false;
     }
 
-    console.log(`[Notification] Created ${type} notification for user ${userId}`);
     return true;
   } catch (error) {
-    console.error('[Notification] Unexpected error creating notification:', error);
+    log.error('create_unexpected', {
+      err: error instanceof Error ? error.message : 'unknown',
+    });
     return false;
   }
 }
@@ -225,13 +229,15 @@ export async function createBulkNotifications(
       .insert(notifications);
 
     if (error) {
-      console.error('[Notification] Bulk notification failed:', error);
+      log.error('bulk_insert_failed', { err: error.message });
       failed = userIds.length;
     } else {
       success = userIds.length;
     }
   } catch (error) {
-    console.error('[Notification] Bulk notification error:', error);
+    log.error('bulk_insert_unexpected', {
+      err: error instanceof Error ? error.message : 'unknown',
+    });
     failed = userIds.length;
   }
 

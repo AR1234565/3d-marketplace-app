@@ -1,14 +1,16 @@
 // lib/supabaseServer.ts
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { getPublicEnv } from "@/lib/env/publicEnv";
 
 // Server-side Supabase client for API routes and server components
 export function createSupabaseServerClient() {
   const cookieStore = cookies();
+  const env = getPublicEnv();
 
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookies: {
         get(name: string) {

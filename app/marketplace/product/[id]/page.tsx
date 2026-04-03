@@ -16,6 +16,9 @@ import {
   isBuyerPurchasedState,
   parseOrdersListBody,
 } from "@/lib/purchaseState";
+import { createLogger } from "@/lib/logger";
+
+const pageLog = createLogger("productPage");
 import { ModelEditModal } from "@/components/model-edit-modal";
 import { ModelReviews } from "@/components/model-reviews";
 import { ModelComments } from "@/components/model-comments";
@@ -61,7 +64,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
         setUserFavorited(data.favorited || false);
       }
     } catch (error) {
-      console.error('Failed to fetch favorite state:', error);
+      pageLog.error("favorite_state_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      });
       setUserFavorited(false);
     }
   };
@@ -102,7 +107,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
 
       setHasPurchased(purchased);
     } catch (error) {
-      console.error("Failed to check purchase status:", error);
+      pageLog.error("purchase_check_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      });
       setHasPurchased(false);
     }
   };
@@ -131,7 +138,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
           try {
             await fetch(`/api/models/${params.id}/view`, { method: 'POST' });
           } catch (viewError) {
-            console.error('Failed to track view:', viewError);
+            pageLog.warn("view_track_failed", {
+              err: viewError instanceof Error ? viewError.message : "unknown",
+            });
           }
         }
       } catch (err) {
@@ -156,7 +165,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
         fileType: 'original' 
       });
     } catch (err) {
-      console.error("Download failed:", err);
+      pageLog.error("download_failed", {
+        err: err instanceof Error ? err.message : "unknown",
+      });
     } finally {
       setIsDownloading(false);
     }
@@ -188,7 +199,9 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
         alert(data.error || "Failed to add to cart");
       }
     } catch (error) {
-      console.error("Error adding to cart:", error);
+      pageLog.error("add_to_cart_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      });
       alert("Failed to add to cart. Please try again.");
     } finally {
       setIsAddingToCart(false);

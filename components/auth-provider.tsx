@@ -3,6 +3,9 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 import { supabaseClient } from "@/lib/supabaseClient"
 import type { Session } from "@supabase/supabase-js"
+import { createLogger } from "@/lib/logger"
+
+const log = createLogger("AuthProvider")
 
 interface User {
   id: string
@@ -46,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     supabaseClient.auth.getSession().then(({ data, error }) => {
       if (error) {
-        console.error('Auth Provider - Session error:', error);
+        log.error("session_get_failed", { err: error.message });
         setSession(null);
         setUser(null);
         setIsLoading(false);
@@ -55,28 +58,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Defensive programming: ensure session is valid
       if (data.session && typeof data.session === 'object' && data.session.user) {
-        console.log('Auth Provider - Session check:', { 
-          hasSession: !!data.session, 
-          userId: data.session?.user?.id,
-          expiresAt: data.session?.expires_at 
-        });
         setSession(data.session);
       } else {
-        console.log('Auth Provider - Invalid session, clearing');
         setSession(null);
         setUser(null);
       }
       setIsLoading(false);
     })
 
-    const { data: sub } = supabaseClient.auth.onAuthStateChange((event, s) => {
-      console.log('Auth Provider - Auth state change:', { event, hasSession: !!s });
-      
+    const { data: sub } = supabaseClient.auth.onAuthStateChange((_event, s) => {
       // Defensive programming: validate session before setting
       if (s && typeof s === 'object' && s.user) {
         setSession(s);
       } else {
-        console.log('Auth Provider - Invalid session in state change, clearing');
         setSession(null);
         setUser(null);
       }
@@ -110,11 +104,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           setUser(authUser)
         } else {
-          console.error("Error fetching user profile:", data.error)
+          log.error("profile_fetch_failed", { err: String(data.error) })
           setUser(null)
         }
       } catch (error) {
-        console.error("Error in fetchUserProfile:", error)
+        log.error("profile_fetch_exception", {
+          err: error instanceof Error ? error.message : "unknown",
+        })
         setUser(null)
       }
     }
@@ -147,7 +143,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabaseClient.auth.signOut()
       setUser(null)
     } catch (error) {
-      console.error("Error during logout:", error)
+      log.error("logout_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      })
     }
   }
 
@@ -188,19 +186,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const adminRoles = ["FOUNDER", "SUPER_ADMIN", "ADMIN", "MODERATOR"]
     
     if (adminRoles.includes(role)) {
-      console.error("Security violation: Users cannot self-promote to admin roles")
-      console.error("Admin roles must be assigned through the invitation/voting system")
+      log.warn("self_promote_admin_blocked")
       return
     }
 
     if (!allowedRoles.includes(role)) {
-      console.error("Invalid role for self-switching:", role)
+      log.warn("invalid_self_switch_role")
       return
     }
 
     // Additional security: Check if user is trying to switch to a role they already have
     if (user.role === role) {
-      console.log("User already has this role:", role)
       return
     }
 
@@ -212,15 +208,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("id", user.id)
 
       if (error) {
-        console.error("Error updating role:", error)
+        log.error("role_update_failed", { err: error.message })
         return
       }
 
       // Update local user state
       setUser(prev => prev ? { ...prev, role } : null)
-      console.log(`Role switched from ${user.role} to ${role}`)
     } catch (error) {
-      console.error("Error in switchRole:", error)
+      log.error("switch_role_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      })
     }
   }
 

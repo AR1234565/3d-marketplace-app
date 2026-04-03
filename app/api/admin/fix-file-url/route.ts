@@ -3,8 +3,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
+import { createRequestLogger } from "@/lib/logger";
 
 export async function POST(req: Request) {
+  const log = createRequestLogger(req, "api.admin.fix-file-url");
   try {
     const maintenanceBlock = guardAdminMaintenanceOrNull();
     if (maintenanceBlock) return maintenanceBlock;
@@ -20,23 +22,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Insufficient permissions. SUPER role required." }, { status: 403 });
     }
 
-    console.log('Fixing file_url column issue...');
+    log.info("file_url_fix_start");
     
-    // Check if file_url column exists
-    const { data: columns, error: columnError } = await supabaseAdmin.rpc('exec_sql', {
-      sql: `
-        SELECT column_name 
-        FROM information_schema.columns 
-        WHERE table_name = 'model_files' 
-        AND table_schema = 'public'
-        AND column_name IN ('file_url', 'storage_path');
-      `
-    });
-    
-    console.log('Current columns:', columns);
-    
-    // If file_url doesn't exist but storage_path does, we need to update the queries
-    // For now, let's just add the file_url column if it doesn't exist
     const { error: addColumnError } = await supabaseAdmin.rpc('exec_sql', {
       sql: `
         ALTER TABLE public.model_files 
@@ -45,7 +32,7 @@ export async function POST(req: Request) {
     });
     
     if (addColumnError) {
-      console.error('Error adding file_url column:', addColumnError);
+      log.error("add_file_url_column_failed", { err: addColumnError.message });
     }
     
     // Update existing records to populate file_url from storage_path
@@ -58,7 +45,7 @@ export async function POST(req: Request) {
     });
     
     if (updateError) {
-      console.error('Error updating file_url values:', updateError);
+      log.error("update_file_url_values_failed", { err: updateError.message });
     }
     
     return NextResponse.json({ 
@@ -67,10 +54,11 @@ export async function POST(req: Request) {
       updatedRecords: !updateError
     });
     
-  } catch (error: any) {
-    console.error("Error fixing file_url column:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "fix_failed";
+    log.error("file_url_fix_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message 
+      error: message 
     }, { status: 500 });
   }
 }

@@ -1,5 +1,23 @@
 // authedFetch.ts
 import { supabaseClient } from "@/lib/supabaseClient";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("authedFetch");
+
+function safeRequestTarget(input: RequestInfo | URL): string {
+  try {
+    if (typeof input === "string") {
+      if (input.startsWith("http://") || input.startsWith("https://")) {
+        return new URL(input).pathname;
+      }
+      return input.split("?")[0] || input;
+    }
+    if (input instanceof URL) return input.pathname;
+    return "request";
+  } catch {
+    return "request";
+  }
+}
 
 /**
  * Fetch helper that always:
@@ -22,7 +40,6 @@ export async function authedFetch(
       headers.set("Content-Type", "application/json");
     }
     body = JSON.stringify(init.jsonBody);
-    console.log('authedFetch - Serializing jsonBody:', init.jsonBody, '→', body);
   } else if (body && typeof body === "object" && !(body instanceof FormData) && !(body instanceof Blob)) {
     // Convenience: if a plain object was put directly in `body`, stringify it
     // Only set Content-Type if not already set and not FormData/Blob
@@ -30,34 +47,20 @@ export async function authedFetch(
       headers.set("Content-Type", "application/json");
     }
     body = JSON.stringify(body);
-    console.log('authedFetch - Serializing body:', body);
-  }
-  
-  // Log FormData/Blob handling for debugging
-  if (body instanceof FormData) {
-    console.log('authedFetch - FormData detected, preserving multipart/form-data');
-  } else if (body instanceof Blob) {
-    console.log('authedFetch - Blob detected, preserving original content-type');
   }
 
   // Try to attach a Bearer token (harmless if no session yet)
   try {
     const { data } = await supabaseClient.auth.getSession();
     const token = data.session?.access_token;
-    console.log('authedFetch - Session check:', { 
-      hasSession: !!data.session, 
-      hasToken: !!token,
-      tokenLength: token?.length,
-      url: input
-    });
     if (token && !headers.has("Authorization")) {
       headers.set("Authorization", `Bearer ${token}`);
-      console.log('authedFetch - Added Bearer token for:', input);
-    } else {
-      console.log('authedFetch - No token available for:', input);
     }
   } catch (error) {
-    console.log('authedFetch - Session error:', error, 'for URL:', input);
+    log.warn("session_unavailable", {
+      path: safeRequestTarget(input),
+      err: error instanceof Error ? error.message : "unknown",
+    });
   }
 
   return fetch(input, {

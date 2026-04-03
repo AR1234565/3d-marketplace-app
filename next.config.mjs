@@ -1,7 +1,10 @@
-﻿const nextConfig = {
+const nextConfig = {
   // Re-enable default Next.js behavior (no Cloudflare/standalone overrides)
   eslint: { ignoreDuringBuilds: false },
   typescript: { ignoreBuildErrors: false },
+  experimental: {
+    instrumentationHook: true,
+  },
   async headers() {
     return [{
       source: '/:path*',

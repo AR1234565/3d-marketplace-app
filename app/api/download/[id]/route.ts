@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { SIGNED_URL_TTL, STORAGE_PATHS } from "@/lib/file-types";
+import { getPublicEnv } from "@/lib/env/publicEnv";
+import { createRequestLogger } from "@/lib/logger";
+import { signedStorageUrlMatchesProject } from "@/lib/storageSignedUrlHost";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +12,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const log = createRequestLogger(req, "api.download");
   try {
     const user = await getUserFromRequest(req);
     const url = new URL(req.url);
@@ -63,7 +67,7 @@ export async function GET(
     });
 
     if (rpcError) {
-      console.error("Failed to increment download count:", rpcError);
+      log.warn("increment_download_count_failed", { err: rpcError.message });
       // Continue with download even if count update fails
     }
 
@@ -79,10 +83,8 @@ export async function GET(
     }
 
     // Validate redirect target is our Supabase storage domain (no open redirect)
-    const redirectUrl = new URL(signedUrlData.signedUrl);
-    const expectedDomain = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
-    
-    if (redirectUrl.hostname !== expectedDomain) {
+    const publicUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
+    if (!signedStorageUrlMatchesProject(signedUrlData.signedUrl, publicUrl)) {
       return NextResponse.json({ 
         error: "Invalid redirect target" 
       }, { status: 400 });
@@ -91,10 +93,12 @@ export async function GET(
     // Redirect to the signed URL
     return NextResponse.redirect(signedUrlData.signedUrl);
 
-  } catch (error: any) {
-    console.error("Download error:", error);
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to process download";
+    log.error("download_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message || "Failed to process download" 
+      error: message 
     }, { status: 500 });
   }
 }

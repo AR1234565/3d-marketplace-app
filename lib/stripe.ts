@@ -1,4 +1,7 @@
 import Stripe from 'stripe';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('stripe');
 
 let stripeClient: Stripe | null = null;
 
@@ -48,7 +51,9 @@ export async function createCheckoutSession(params: {
 
     return session;
   } catch (error) {
-    console.error('Stripe checkout session error:', error);
+    log.error('checkout_session_create_failed', {
+      err: error instanceof Error ? error.message : 'unknown',
+    });
     throw error;
   }
 }
@@ -60,7 +65,9 @@ export async function getCheckoutSession(sessionId: string) {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     return session;
   } catch (error) {
-    console.error('Stripe checkout retrieve error:', error);
+    log.error('checkout_session_retrieve_failed', {
+      err: error instanceof Error ? error.message : 'unknown',
+    });
     throw error;
   }
 }

@@ -1,5 +1,8 @@
 // lib/hooks/useAvatarRefresh.ts
 import { useState, useEffect, useCallback } from 'react';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('useAvatarRefresh');
 
 interface AvatarRefreshOptions {
   refreshInterval?: number; // in milliseconds, default 50 minutes
@@ -28,7 +31,9 @@ export function useAvatarRefresh(
         onRefresh?.(data.user.avatar);
       }
     } catch (error) {
-      console.warn('Failed to refresh avatar URL:', error);
+      log.warn('refresh_failed', {
+        err: error instanceof Error ? error.message : 'unknown',
+      });
     } finally {
       setIsRefreshing(false);
     }
@@ -47,7 +52,7 @@ export function useAvatarRefresh(
 
   // Handle image load errors by refreshing
   const handleImageError = useCallback(() => {
-    console.log('Avatar image failed to load, attempting refresh...');
+    log.debug('image_load_error_retry');
     refreshAvatar();
   }, [refreshAvatar]);
 

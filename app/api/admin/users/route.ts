@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { signPath } from "@/lib/signedUrl";
+import { createRequestLogger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -10,16 +11,12 @@ export const runtime = "nodejs";
  * Query params: ?limit=50&offset=0&role=all
  */
 export async function GET(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.users");
   try {
-    console.log("🔍 [DEBUG] Starting get users request");
-    
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
-
-    console.log("✅ [DEBUG] User found:", user.id);
 
     // Check if caller has permission to view users
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -29,28 +26,21 @@ export async function GET(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] User role:", profile.role);
 
     const callerRole = profile.role;
     const canViewUsers = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN'].includes(callerRole);
     
     if (!canViewUsers) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
-
-    console.log("✅ [DEBUG] User has permission to view users");
 
     const { searchParams } = new URL(req.url);
     const limit = parseInt(searchParams.get('limit') || '50');
     const offset = parseInt(searchParams.get('offset') || '0');
     const roleFilter = searchParams.get('role') || 'all';
-
-    console.log("🔍 [DEBUG] Query params:", { limit, offset, roleFilter });
 
     let query = supabaseAdmin
       .from("profiles")
@@ -75,11 +65,9 @@ export async function GET(req: NextRequest) {
     const { data: users, error: usersError } = await query;
 
     if (usersError) {
-      console.log("❌ [DEBUG] Users query error:", usersError.message);
+      log.error("users_query_failed", { err: usersError.message });
       return NextResponse.json({ error: usersError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Found users:", users?.length || 0);
 
     // Get total count
     let countQuery = supabaseAdmin
@@ -93,11 +81,9 @@ export async function GET(req: NextRequest) {
     const { count, error: countError } = await countQuery;
 
     if (countError) {
-      console.log("❌ [DEBUG] Count query error:", countError.message);
+      log.error("users_count_failed", { err: countError.message });
       return NextResponse.json({ error: countError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Total count:", count);
 
     // Format response with signed avatar URLs
     const formattedUsers = await Promise.all(users.map(async user => {
@@ -107,8 +93,7 @@ export async function GET(req: NextRequest) {
       if (user.avatar_url) {
         try {
           signedAvatarUrl = await signPath(user.avatar_url);
-        } catch (error) {
-          console.log(`⚠️ [DEBUG] Failed to sign avatar URL for user ${user.id}:`, error);
+        } catch {
           // Continue without avatar - not critical
         }
       }
@@ -134,10 +119,10 @@ export async function GET(req: NextRequest) {
       offset
     };
 
-    console.log("✅ [DEBUG] Returning response with", formattedUsers.length, "users");
     return NextResponse.json(response);
-  } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
-    return NextResponse.json({ error: e.message || "Failed to fetch users" }, { status: 500 });
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : "Failed to fetch users";
+    log.error("unexpected_error", { err: message });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

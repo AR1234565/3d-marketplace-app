@@ -3,8 +3,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
+import { createRequestLogger } from "@/lib/logger";
 
 export async function GET(req: Request) {
+  const log = createRequestLogger(req, "api.admin.check-profiles");
   try {
     const maintenanceBlock = guardAdminMaintenanceOrNull();
     if (maintenanceBlock) return maintenanceBlock;
@@ -20,7 +22,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Insufficient permissions. SUPER role required." }, { status: 403 });
     }
 
-    console.log('Checking profiles table structure...');
+    log.info("profiles_check_start");
     
     // Get the current profiles table structure
     const { data: profiles, error: profilesError } = await supabaseAdmin
@@ -29,7 +31,7 @@ export async function GET(req: Request) {
       .limit(1);
     
     if (profilesError) {
-      console.error('Error fetching profiles:', profilesError);
+      log.error("profiles_fetch_failed", { err: profilesError.message });
       return NextResponse.json({ error: profilesError.message }, { status: 500 });
     }
     
@@ -49,16 +51,21 @@ export async function GET(req: Request) {
       columns: profiles?.[0] ? Object.keys(profiles[0]) : []
     });
     
-  } catch (error: any) {
-    console.error("Error checking profiles table:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "check_failed";
+    log.error("profiles_check_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message 
+      error: message 
     }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
+  const log = createRequestLogger(req, "api.admin.check-profiles");
   try {
+    const maintenanceBlock = guardAdminMaintenanceOrNull();
+    if (maintenanceBlock) return maintenanceBlock;
+
     // SECURITY: Require SUPER role authentication
     const user = await getUserFromRequest(req);
     if (!user) {
@@ -70,12 +77,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Insufficient permissions. SUPER role required." }, { status: 403 });
     }
 
-    // SECURITY: Only allow in development environment
-    if (process.env.NODE_ENV === "production") {
-      return NextResponse.json({ error: "Schema modification not available in production" }, { status: 403 });
-    }
-
-    console.log('Adding avatar_url column to profiles table...');
+    log.info("add_avatar_column_start");
     
     // Try to add the avatar_url column
     const { error: addColumnError } = await supabaseAdmin.rpc('exec_sql', {
@@ -83,7 +85,7 @@ export async function POST(req: Request) {
     });
     
     if (addColumnError) {
-      console.error('Error adding avatar_url column:', addColumnError);
+      log.error("add_avatar_column_failed", { err: addColumnError.message });
       return NextResponse.json({ error: addColumnError.message }, { status: 500 });
     }
     
@@ -92,10 +94,11 @@ export async function POST(req: Request) {
       success: true
     });
     
-  } catch (error: any) {
-    console.error("Error adding avatar_url column:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "add_column_failed";
+    log.error("add_avatar_column_exception", { err: message });
     return NextResponse.json({ 
-      error: error.message 
+      error: message 
     }, { status: 500 });
   }
 }

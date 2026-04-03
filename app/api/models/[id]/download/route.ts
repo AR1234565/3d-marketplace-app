@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { getPublicEnv } from "@/lib/env/publicEnv";
+import { createRequestLogger } from "@/lib/logger";
+import { signedStorageUrlMatchesProject } from "@/lib/storageSignedUrlHost";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +13,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const log = createRequestLogger(req, "api.models.download");
   try {
     const user = await getUserFromRequest(req);
     const url = new URL(req.url);
@@ -51,7 +55,7 @@ export async function POST(
       .single();
 
     if (modelError) {
-      console.error('Model fetch error:', modelError);
+      log.error("model_fetch_failed", { err: modelError.message });
       return NextResponse.json({ error: "Model not found" }, { status: 404 });
     }
 
@@ -125,7 +129,7 @@ export async function POST(
       .insert(downloadRecord);
 
     if (downloadError) {
-      console.error("Failed to track download:", downloadError);
+      log.warn("download_track_insert_failed", { err: downloadError.message });
       // Continue with download even if tracking fails
     }
 
@@ -142,10 +146,8 @@ export async function POST(
     }
 
     // Security: Validate redirect target
-    const redirectUrl = new URL(signedUrlData.signedUrl);
-    const expectedDomain = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
-    
-    if (redirectUrl.hostname !== expectedDomain) {
+    const publicUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
+    if (!signedStorageUrlMatchesProject(signedUrlData.signedUrl, publicUrl)) {
       return NextResponse.json({ 
         error: "Invalid redirect target" 
       }, { status: 400 });
@@ -169,10 +171,12 @@ export async function POST(
       }
     });
 
-  } catch (error: any) {
-    console.error("Download tracking error:", error);
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to process download";
+    log.error("download_post_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message || "Failed to process download" 
+      error: message 
     }, { status: 500 });
   }
 }
@@ -182,6 +186,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const log = createRequestLogger(req, "api.models.download.legacy");
   try {
     const user = await getUserFromRequest(req);
     const url = new URL(req.url);
@@ -253,13 +258,19 @@ export async function GET(
       }, { status: 500 });
     }
 
-    // Redirect to signed URL
+    const publicUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
+    if (!signedStorageUrlMatchesProject(signedUrlData.signedUrl, publicUrl)) {
+      return NextResponse.json({ error: "Invalid redirect target" }, { status: 400 });
+    }
+
     return NextResponse.redirect(signedUrlData.signedUrl);
 
-  } catch (error: any) {
-    console.error("Legacy download error:", error);
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to process download";
+    log.error("legacy_download_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message || "Failed to process download" 
+      error: message 
     }, { status: 500 });
   }
 }

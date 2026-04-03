@@ -2,6 +2,10 @@
  * Performance monitoring and error tracking utilities
  */
 
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("monitoring");
+
 interface PerformanceMetric {
   endpoint: string;
   method: string;
@@ -52,7 +56,7 @@ export function trackPerformance(
 
   // Log slow queries (> 1 second)
   if (duration > 1000) {
-    console.warn(`[Performance] Slow API call: ${method} ${endpoint} took ${duration}ms`);
+    log.warn("slow_api", { method, endpoint, durationMs: duration });
   }
 }
 
@@ -81,8 +85,11 @@ export function trackError(
     errorLogs.shift();
   }
 
-  // Log to console
-  console.error(`[Error] ${method} ${endpoint}:`, error);
+  log.error("tracked_error", {
+    method,
+    endpoint,
+    err: error instanceof Error ? error.message : String(error),
+  });
 }
 
 /**

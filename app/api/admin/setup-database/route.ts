@@ -3,10 +3,12 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
+import { createRequestLogger } from "@/lib/logger";
 import fs from 'fs';
 import path from 'path';
 
 export async function POST(req: Request) {
+  const log = createRequestLogger(req, "api.admin.setup-database");
   try {
     const maintenanceBlock = guardAdminMaintenanceOrNull();
     if (maintenanceBlock) return maintenanceBlock;
@@ -22,8 +24,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Insufficient permissions. SUPER role required." }, { status: 403 });
     }
 
-    console.log('Setting up database schema...');
-    
     // Read the SQL file
     const sqlPath = path.join(process.cwd(), 'db/sql/add_missing_columns.sql');
     const sqlContent = fs.readFileSync(sqlPath, 'utf8');
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0 && !stmt.startsWith('--'));
     
-    console.log(`Executing ${statements.length} SQL statements...`);
+    log.info("setup_start", { statementCount: statements.length });
     
     const results = [];
     
@@ -42,22 +42,21 @@ export async function POST(req: Request) {
     for (let i = 0; i < statements.length; i++) {
       const statement = statements[i];
       if (statement.trim()) {
-        console.log(`Executing statement ${i + 1}: ${statement.substring(0, 50)}...`);
-        
         try {
-          const { data, error } = await supabaseAdmin.rpc('exec_sql', { 
+          const { error } = await supabaseAdmin.rpc('exec_sql', { 
             sql: statement + ';' 
           });
           
           if (error) {
-            console.error(`Error in statement ${i + 1}:`, error);
+            log.error("statement_failed", { index: i + 1, err: error.message });
             results.push({ statement: i + 1, error: error.message });
           } else {
             results.push({ statement: i + 1, success: true });
           }
-        } catch (err: any) {
-          console.error(`Exception in statement ${i + 1}:`, err);
-          results.push({ statement: i + 1, error: err.message });
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : "unknown";
+          log.error("statement_exception", { index: i + 1, err: msg });
+          results.push({ statement: i + 1, error: msg });
         }
       }
     }
@@ -72,10 +71,11 @@ export async function POST(req: Request) {
       errorCount
     });
     
-  } catch (error: any) {
-    console.error("Error setting up database:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "setup_failed";
+    log.error("setup_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message 
+      error: message 
     }, { status: 500 });
   }
 }

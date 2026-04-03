@@ -40,7 +40,7 @@ A modern, full-stack 3D marketplace built with Next.js 14, TypeScript, and Supab
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+ 
+- Node.js 20+ 
 - npm or pnpm
 - Supabase account
 
@@ -174,7 +174,7 @@ npm run supabase:status
 
 ## 🐧 Linux server deployment (no Supabase Cloud)
 
-See [docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md](docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md).
+See [docs/setup/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md](docs/setup/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md).
 
 ## 🎉 Recent Achievements & Fixes
 
@@ -206,10 +206,12 @@ See [docs/LINUX_SERVER_DEPLOYMENT_LOCAL_SUPABASE.md](docs/LINUX_SERVER_DEPLOYMEN
 
 ## 📚 Documentation
 
-- **[Complete Technical Documentation](./COMPLETE_TECHNICAL_DOCUMENTATION.md)** - Comprehensive technical reference
-- **[Version Log](./VERSION_LOG.md)** - Detailed changelog of all features and fixes
-- **[Database Schema](./docs/DATABASE_SCHEMA_FIX.md)** - Database design and fixes
-- **[Download Tracking](./docs/DOWNLOAD_TRACKING.md)** - Download analytics implementation
+- **[Documentation index](./docs/README.md)** — onboarding, APIs, env, ops
+- **[Quick Start](./QUICK_START.md)** — install and run locally
+- **[Developer handbook](./docs/DEVELOPER_HANDBOOK.md)** — architecture and where to start
+- **[API & feature index](./docs/API_FEATURE_INDEX.md)** — routes and endpoints by domain
+
+Historical docs (status snapshots, old plans) live under [`docs/archive/`](./docs/archive/).
 
 ## 🛠️ Tech Stack
 
@@ -275,8 +277,7 @@ This project is licensed under the MIT License.
 ## 🆘 Support
 
 For support and questions:
-- Check the [Complete Technical Documentation](./COMPLETE_TECHNICAL_DOCUMENTATION.md)
-- Review the [Database Schema](./docs/DATABASE_SCHEMA_FIX.md)
+- See [docs/README.md](./docs/README.md) and [docs/DEVELOPER_HANDBOOK.md](./docs/DEVELOPER_HANDBOOK.md)
 - Open an issue for bugs or feature requests
 
 ---

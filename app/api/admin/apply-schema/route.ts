@@ -3,10 +3,12 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { guardAdminMaintenanceOrNull } from "@/lib/routeGuards";
+import { createRequestLogger } from "@/lib/logger";
 import fs from 'fs';
 import path from 'path';
 
 export async function POST(req: Request) {
+  const log = createRequestLogger(req, "api.admin.apply-schema");
   try {
     const maintenanceBlock = guardAdminMaintenanceOrNull();
     if (maintenanceBlock) return maintenanceBlock;
@@ -32,20 +34,18 @@ export async function POST(req: Request) {
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0 && !stmt.startsWith('--'));
     
-    console.log(`Executing ${statements.length} SQL statements...`);
+    log.info("schema_apply_start", { statementCount: statements.length });
     
     // Execute each statement
     for (let i = 0; i < statements.length; i++) {
       const statement = statements[i];
       if (statement.trim()) {
-        console.log(`Executing statement ${i + 1}: ${statement.substring(0, 50)}...`);
-        
         const { error } = await supabaseAdmin.rpc('exec_sql', { 
           sql: statement + ';' 
         });
         
         if (error) {
-          console.error(`Error in statement ${i + 1}:`, error);
+          log.error("statement_failed", { index: i + 1, err: error.message });
           // Continue with other statements even if one fails
         }
       }
@@ -56,10 +56,11 @@ export async function POST(req: Request) {
       statementsExecuted: statements.length 
     });
     
-  } catch (error: any) {
-    console.error("Error applying schema:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "apply_schema_failed";
+    log.error("apply_schema_failed", { err: message });
     return NextResponse.json({ 
-      error: error.message 
+      error: message 
     }, { status: 500 });
   }
 }

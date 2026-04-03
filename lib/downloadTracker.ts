@@ -1,5 +1,8 @@
 // Enterprise download tracking utilities
 import { authedFetch } from "./authedFetch";
+import { createLogger } from "./logger";
+
+const log = createLogger("downloadTracker");
 
 export interface DownloadOptions {
   fileId?: string;
@@ -101,7 +104,9 @@ export async function trackDownload(
 
     return await response.json();
   } catch (error) {
-    console.error('Download tracking error:', error);
+    log.error("track_download_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     throw error;
   }
 }
@@ -127,10 +132,10 @@ export async function downloadModel(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
-    console.log('Download initiated:', downloadData.analytics);
   } catch (error) {
-    console.error('Download failed:', error);
+    log.error("download_open_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     throw error;
   }
 }
@@ -167,7 +172,9 @@ export async function getModelAnalytics(
     const data = await response.json();
     return data.analytics;
   } catch (error) {
-    console.error('Analytics fetch error:', error);
+    log.error("analytics_fetch_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     throw error;
   }
 }
@@ -183,7 +190,9 @@ export async function legacyDownload(modelId: string, fileId?: string): Promise<
     // Open in new tab for legacy behavior
     window.open(url, '_blank');
   } catch (error) {
-    console.error('Legacy download failed:', error);
+    log.error("legacy_download_failed", {
+      err: error instanceof Error ? error.message : "unknown",
+    });
     throw error;
   }
 }

@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
+import {
+  isAllowAdminMaintenance,
+  isAllowDevTestRoutes,
+} from "@/lib/env/flags";
 
 /**
  * Dev/test UI routes (`/test-*`): off in production unless explicitly enabled.
  * Set `ALLOW_DEV_TEST_ROUTES=true` on the server (e.g. staging) to expose them.
  */
 export function isDevTestRoutesAllowed(): boolean {
-  if (process.env.NODE_ENV !== "production") return true;
-  return process.env.ALLOW_DEV_TEST_ROUTES === "true";
+  return isAllowDevTestRoutes();
 }
 
 /**
@@ -14,8 +17,7 @@ export function isDevTestRoutesAllowed(): boolean {
  * Development: allowed (subject to per-route role checks).
  */
 export function isAdminMaintenanceAllowed(): boolean {
-  if (process.env.NODE_ENV !== "production") return true;
-  return process.env.ALLOW_ADMIN_MAINTENANCE === "true";
+  return isAllowAdminMaintenance();
 }
 
 /**
