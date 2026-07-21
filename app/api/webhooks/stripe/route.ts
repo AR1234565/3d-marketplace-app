@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getStripe, STRIPE_CONFIG } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyOrderEvent, notifyPaymentEvent, notifyLicenseGranted, notifyDownloadAvailable } from '@/lib/notificationHelpers';
+import { createLogger } from '@/lib/logger';
 import Stripe from 'stripe';
+
+const log = createLogger('api.webhooks.stripe');
 
 // POST /api/webhooks/stripe - Handle Stripe webhooks
 export async function POST(req: NextRequest) {
@@ -23,11 +26,11 @@ export async function POST(req: NextRequest) {
       STRIPE_CONFIG.webhookSecret
     );
   } catch (err: any) {
-    console.error('Webhook signature verification failed:', err.message);
+    log.error('signature_verification_failed', { err: err?.message });
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
-  console.log('Stripe webhook received:', event.type);
+  log.debug('webhook_received', { eventType: event.type, eventId: event.id });
 
   try {
     switch (event.type) {
@@ -44,30 +47,30 @@ export async function POST(req: NextRequest) {
         break;
 
       default:
-        console.log('Unhandled webhook event type:', event.type);
+        log.debug('unhandled_event_type', { eventType: event.type });
     }
 
     return NextResponse.json({ received: true });
   } catch (error: any) {
-    console.error('Webhook handler error:', error);
+    log.error('webhook_handler_failed', { err: error?.message, eventType: event.type });
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
 // Handle successful checkout
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
-  console.log('Processing checkout completion:', session.id);
+  log.debug('processing_checkout_completion', { sessionId: session.id });
 
   const userId = session.metadata?.user_id;
   const cartId = session.metadata?.cart_id;
 
   if (!userId || !cartId) {
-    console.error('Missing metadata in checkout session');
+    log.error('checkout_missing_metadata', { sessionId: session.id });
     return;
   }
 
   try {
-    // Get cart items
+    // Get cart items (read-only; the RPC below does all the writes atomically)
     const { data: cartItems } = await supabaseAdmin
       .from('cart_items')
       .select(`
@@ -81,139 +84,83 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       .eq('cart_id', cartId);
 
     if (!cartItems || cartItems.length === 0) {
-      console.error('No items found in cart');
+      log.error('checkout_no_cart_items', { sessionId: session.id, cartId });
       return;
     }
 
-    // Calculate total
-    const totalAmountCents = cartItems.reduce((sum, item: any) => {
-      const model = Array.isArray(item.models) ? item.models[0] : item.models;
-      const priceCents = model?.price_cents ?? 0;
-      return sum + priceCents * item.quantity;
-    }, 0);
-
-    // Create order
-    const { data: order, error: orderError } = await supabaseAdmin
-      .from('orders')
-      .insert({
-        user_id: userId,
-        status: 'completed',
-        total_amount_cents: totalAmountCents,
-        currency: 'USD',
-        stripe_checkout_session_id: session.id,
-        stripe_payment_intent_id: session.payment_intent as string,
-        completed_at: new Date().toISOString(),
-        metadata: {
-          session_id: session.id,
-          customer_email: session.customer_email,
-        },
-      })
-      .select('id')
-      .single();
-
-    if (orderError) {
-      console.error('Error creating order:', orderError);
-      return;
-    }
-
-    // Create order items
-    const orderItemsToInsert = cartItems
+    const items = cartItems
       .map((item: any) => {
         const model = Array.isArray(item.models) ? item.models[0] : item.models;
         if (!model) return null;
         return {
-          order_id: order.id,
           model_id: model.id,
           model_title: model.title,
           price_cents: model.price_cents,
           quantity: item.quantity,
-          subtotal_cents: model.price_cents * item.quantity,
         };
       })
       .filter(Boolean);
 
-    const { data: insertedOrderItems, error: itemsError } = await supabaseAdmin
-      .from('order_items')
-      .insert(orderItemsToInsert as any)
-      .select('id, model_id');
+    const totalAmountCents = items.reduce(
+      (sum, item: any) => sum + item.price_cents * item.quantity,
+      0
+    );
 
-    if (itemsError) {
-      console.error('Error creating order items:', itemsError);
+    // Atomic + idempotent: order, order_items, payment, license_agreements, cart
+    // clear all happen inside one Postgres function. Safe to retry on Stripe's
+    // automatic webhook redelivery — same session.id returns the existing order.
+    const { data: result, error: rpcError } = await supabaseAdmin.rpc(
+      'complete_stripe_checkout',
+      {
+        p_user_id: userId,
+        p_cart_id: cartId,
+        p_session_id: session.id,
+        p_payment_intent_id: (session.payment_intent as string) || null,
+        p_customer_email: session.customer_email || null,
+        p_items: items,
+      }
+    );
+
+    if (rpcError || !result) {
+      log.error('checkout_rpc_failed', { err: rpcError?.message, sessionId: session.id });
+      return;
     }
 
-    // Create payment record
-    if (session.payment_intent) {
-      await supabaseAdmin
-        .from('payments')
-        .insert({
-          order_id: order.id,
-          user_id: userId,
-          amount_cents: totalAmountCents,
-          currency: 'USD',
-          stripe_payment_intent_id: session.payment_intent as string,
-          status: 'succeeded',
-          succeeded_at: new Date().toISOString(),
-          payment_method: 'card',
-          metadata: {
-            session_id: session.id,
-          },
-        });
-    }
+    const orderId: string = result.order_id;
+    const alreadyExisted: boolean = result.already_existed;
+    const insertedOrderItems: Array<{ id: string; model_id: string; model_title: string }> =
+      result.order_items || [];
 
-    // Create license agreements for each item
-    for (const item of cartItems) {
-      const model = Array.isArray((item as any).models) ? (item as any).models[0] : (item as any).models;
-      if (!model) continue;
-      await supabaseAdmin
-        .from('license_agreements')
-        .insert({
-          user_id: userId,
-          model_id: model.id,
-          license_type: 'personal', // Default license type
-          is_active: true,
-          metadata: {
-            order_id: order.id,
-          },
-        });
+    if (alreadyExisted) {
+      log.debug('checkout_idempotent_noop', { sessionId: session.id, orderId });
+      return;
     }
-
-    // Clear cart
-    await supabaseAdmin
-      .from('cart_items')
-      .delete()
-      .eq('cart_id', cartId);
 
     // Create notifications for order completion
-    await notifyOrderEvent(userId, order.id, 'completed', { sessionId: session.id });
+    await notifyOrderEvent(userId, orderId, 'completed', { sessionId: session.id });
     await notifyPaymentEvent(userId, session.payment_intent as string, 'succeeded', totalAmountCents);
 
     // Create license notifications for each item
-    for (const item of cartItems) {
-      const model = Array.isArray((item as any).models) ? (item as any).models[0] : (item as any).models;
-      if (!model) continue;
-
-      const orderItem = (insertedOrderItems || []).find((oi: any) => oi.model_id === model.id);
-      if (orderItem) {
-        await notifyLicenseGranted(
-          userId,
-          model.title,
-          model.id,
-          (orderItem as any).id,
-          'personal'
-        );
-        await notifyDownloadAvailable(userId, model.title, model.id, order.id);
-      }
+    for (const orderItem of insertedOrderItems) {
+      await notifyLicenseGranted(
+        userId,
+        orderItem.model_title,
+        orderItem.model_id,
+        orderItem.id,
+        'personal'
+      );
+      await notifyDownloadAvailable(userId, orderItem.model_title, orderItem.model_id, orderId);
     }
 
-    console.log('Checkout processed successfully:', order.id);
-  } catch (error) {
-    console.error('Error processing checkout:', error);
+    log.debug('checkout_processed_successfully', { orderId });
+  } catch (error: any) {
+    log.error('checkout_processing_exception', { err: error?.message, sessionId: session.id });
   }
 }
 
 // Handle successful payment
 async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
-  console.log('Payment succeeded:', paymentIntent.id);
+  log.debug('payment_succeeded', { paymentIntentId: paymentIntent.id });
 
   try {
     // Update payment status
@@ -225,14 +172,14 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent) {
         stripe_charge_id: paymentIntent.latest_charge as string,
       })
       .eq('stripe_payment_intent_id', paymentIntent.id);
-  } catch (error) {
-    console.error('Error updating payment status:', error);
+  } catch (error: any) {
+    log.error('payment_status_update_failed', { err: error?.message, paymentIntentId: paymentIntent.id });
   }
 }
 
 // Handle failed payment
 async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
-  console.log('Payment failed:', paymentIntent.id);
+  log.debug('payment_failed', { paymentIntentId: paymentIntent.id });
 
   try {
     // Update payment status
@@ -257,12 +204,11 @@ async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent) {
         .from('orders')
         .update({ status: 'failed' })
         .eq('id', failedOrder.id);
-      
+
       // Notify user of failed payment
       await notifyOrderEvent(failedOrder.user_id, failedOrder.id, 'failed');
     }
-  } catch (error) {
-    console.error('Error updating failed payment:', error);
+  } catch (error: any) {
+    log.error('failed_payment_update_exception', { err: error?.message, paymentIntentId: paymentIntent.id });
   }
 }
-

@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 
 export const runtime = "nodejs";
+
+const DemoteSchema = z.object({
+  userId: z.string().uuid(),
+  newRole: z.enum(['BUYER', 'CREATOR']),
+  reason: z.string().min(1),
+});
 
 interface DemoteRequest {
   userId: string;
@@ -32,16 +39,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    const { userId, newRole, reason }: DemoteRequest = await req.json();
-    
-    // Validate input
-    if (!userId || !newRole || !reason) {
+    const parsed = DemoteSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "User ID, new role, and reason are required" }, { status: 400 });
     }
-
-    if (!['BUYER', 'CREATOR'].includes(newRole)) {
-      return NextResponse.json({ error: "Invalid role for demotion" }, { status: 400 });
-    }
+    const { userId, newRole, reason }: DemoteRequest = parsed.data;
 
     // Check if caller has permission to demote users
     const callerRole = await getUserRole(user.id);

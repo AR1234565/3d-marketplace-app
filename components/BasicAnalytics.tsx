@@ -1,47 +1,79 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import { authedFetch } from "@/lib/authedFetch";
+import { formatPrice } from "@/lib/apiUtils";
 
-// Mock data for now - replace with real API calls later
-const mockAnalyticsData = {
-  dailyViews: [
-    { date: "2024-01-01", views: 120 },
-    { date: "2024-01-02", views: 150 },
-    { date: "2024-01-03", views: 180 },
-    { date: "2024-01-04", views: 200 },
-    { date: "2024-01-05", views: 160 },
-    { date: "2024-01-06", views: 220 },
-    { date: "2024-01-07", views: 190 },
-  ],
-  dailyDownloads: [
-    { date: "2024-01-01", downloads: 45 },
-    { date: "2024-01-02", downloads: 52 },
-    { date: "2024-01-03", downloads: 68 },
-    { date: "2024-01-04", downloads: 75 },
-    { date: "2024-01-05", downloads: 58 },
-    { date: "2024-01-06", downloads: 82 },
-    { date: "2024-01-07", downloads: 71 },
-  ],
+interface AnalyticsData {
   summary: {
-    totalViews: 1220,
-    totalDownloads: 451,
-    totalFavorites: 89,
-    totalComments: 156,
-  }
-};
+    totalViews: number;
+    totalDownloads: number;
+    totalFavorites: number;
+    totalComments: number;
+    totalRevenueCents: number;
+    modelCount: number;
+  };
+  dailyViews: { date: string; views: number }[];
+  dailyDownloads: { date: string; downloads: number }[];
+}
 
 export function BasicAnalytics() {
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await authedFetch("/api/creator/analytics");
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || "Failed to load analytics");
+        }
+        const json = await res.json();
+        if (!cancelled) setData(json);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load analytics");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="text-center py-12 text-muted-foreground">Loading analytics…</div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <Card className="bg-card border-border">
+        <CardContent className="p-6 text-center text-muted-foreground">
+          {error || "No analytics available yet."}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const { summary, dailyViews, dailyDownloads } = data;
+
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <Card className="bg-card border-border">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Views</p>
-                <p className="text-2xl font-bold">{mockAnalyticsData.summary.totalViews.toLocaleString()}</p>
+                <p className="text-2xl font-bold">{summary.totalViews.toLocaleString()}</p>
               </div>
               <div className="h-8 w-8 bg-blue-500 rounded-lg flex items-center justify-center">
                 <span className="text-white text-sm">👁</span>
@@ -55,7 +87,7 @@ export function BasicAnalytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Downloads</p>
-                <p className="text-2xl font-bold">{mockAnalyticsData.summary.totalDownloads.toLocaleString()}</p>
+                <p className="text-2xl font-bold">{summary.totalDownloads.toLocaleString()}</p>
               </div>
               <div className="h-8 w-8 bg-green-500 rounded-lg flex items-center justify-center">
                 <span className="text-white text-sm">⬇</span>
@@ -69,7 +101,7 @@ export function BasicAnalytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Favorites</p>
-                <p className="text-2xl font-bold">{mockAnalyticsData.summary.totalFavorites.toLocaleString()}</p>
+                <p className="text-2xl font-bold">{summary.totalFavorites.toLocaleString()}</p>
               </div>
               <div className="h-8 w-8 bg-red-500 rounded-lg flex items-center justify-center">
                 <span className="text-white text-sm">❤</span>
@@ -82,11 +114,25 @@ export function BasicAnalytics() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Comments</p>
-                <p className="text-2xl font-bold">{mockAnalyticsData.summary.totalComments.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">Total Reviews</p>
+                <p className="text-2xl font-bold">{summary.totalComments.toLocaleString()}</p>
               </div>
               <div className="h-8 w-8 bg-purple-500 rounded-lg flex items-center justify-center">
                 <span className="text-white text-sm">💬</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-card border-border">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Total Revenue</p>
+                <p className="text-2xl font-bold">{formatPrice(summary.totalRevenueCents)}</p>
+              </div>
+              <div className="h-8 w-8 bg-yellow-500 rounded-lg flex items-center justify-center">
+                <span className="text-white text-sm">💰</span>
               </div>
             </div>
           </CardContent>
@@ -102,14 +148,14 @@ export function BasicAnalytics() {
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={mockAnalyticsData.dailyViews}>
+              <BarChart data={dailyViews}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="date" 
+                <XAxis
+                  dataKey="date"
                   tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 />
                 <YAxis />
-                <Tooltip 
+                <Tooltip
                   labelFormatter={(value) => new Date(value).toLocaleDateString()}
                   formatter={(value) => [value, 'Views']}
                 />
@@ -126,14 +172,14 @@ export function BasicAnalytics() {
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={mockAnalyticsData.dailyDownloads}>
+              <LineChart data={dailyDownloads}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="date" 
+                <XAxis
+                  dataKey="date"
                   tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 />
                 <YAxis />
-                <Tooltip 
+                <Tooltip
                   labelFormatter={(value) => new Date(value).toLocaleDateString()}
                   formatter={(value) => [value, 'Downloads']}
                 />
@@ -143,15 +189,6 @@ export function BasicAnalytics() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Note about real data */}
-      <Card className="bg-muted border-border">
-        <CardContent className="p-4">
-          <p className="text-sm text-muted-foreground text-center">
-            📊 <strong>Note:</strong> This shows mock data. Connect to real analytics endpoints to display actual metrics from your model_views and model_downloads tables.
-          </p>
-        </CardContent>
-      </Card>
     </div>
   );
 }

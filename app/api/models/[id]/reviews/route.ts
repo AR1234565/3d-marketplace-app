@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { signAvatarPaths } from "@/lib/avatarSignedUrl";
+import { hasCompletedPurchase } from "@/lib/orderEntitlement";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -136,6 +137,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
 
     // Create the review
+    const isVerifiedPurchase = await hasCompletedPurchase(user.id, params.id);
+
     const { data: review, error: reviewError } = await supabaseAdmin
       .from('model_comments')
       .insert({
@@ -144,7 +147,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         rating,
         title: title?.trim() || null,
         content: comment?.trim() || null,
-        is_verified_purchase: false // TODO: Implement purchase verification
+        is_verified_purchase: isVerifiedPurchase
       })
       .select(`
         id,

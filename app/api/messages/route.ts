@@ -1,26 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyNewMessage } from '@/lib/notificationHelpers';
+import { checkRateLimit } from '@/lib/rateLimit';
+import { createRequestLogger } from '@/lib/logger';
+
+const SendMessageSchema = z.object({
+  conversationId: z.string().uuid(),
+  content: z.string().trim().min(1).max(5000),
+  replyToMessageId: z.string().uuid().optional().nullable(),
+});
+
+const MESSAGE_WINDOW_MS = 60 * 1000;
+const MESSAGE_MAX_PER_MINUTE = 30;
 
 // POST /api/messages - Send a message
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, 'api.messages');
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { conversationId, content, replyToMessageId } = body;
+    const rateLimit = checkRateLimit(`messages:${user.id}`, {
+      windowMs: MESSAGE_WINDOW_MS,
+      max: MESSAGE_MAX_PER_MINUTE,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'You are sending messages too quickly. Please slow down.' },
+        { status: 429 }
+      );
+    }
 
-    if (!conversationId || !content || content.trim().length === 0) {
+    const parsed = SendMessageSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: 'conversationId and content are required' }, { status: 400 });
     }
-
-    if (content.length > 5000) {
-      return NextResponse.json({ error: 'Message too long (max 5000 characters)' }, { status: 400 });
-    }
+    const { conversationId, content, replyToMessageId } = parsed.data;
 
     // Verify user has access to conversation and check blocking
     const { data: conversation } = await supabaseAdmin
@@ -100,7 +119,7 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (messageError) {
-      console.error('Error creating message:', messageError);
+      log.error('message_create_failed', { err: messageError.message });
       return NextResponse.json({ error: 'Failed to send message' }, { status: 500 });
     }
 
@@ -146,8 +165,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ message }, { status: 201 });
-  } catch (error) {
-    console.error('Messages POST error:', error);
+  } catch (error: any) {
+    log.error('messages_post_failed', { err: error?.message });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

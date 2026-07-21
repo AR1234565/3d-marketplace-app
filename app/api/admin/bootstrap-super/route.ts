@@ -13,6 +13,18 @@ export async function POST(req: NextRequest) {
   const maintenanceBlock = guardAdminMaintenanceOrNull();
   if (maintenanceBlock) return maintenanceBlock;
 
+  // Fail closed: this endpoint can mint the first SUPER account, so it must not
+  // be reachable by "any signed-in user" just because ALLOW_ADMIN_MAINTENANCE is on.
+  // Requires a secret only the operator knows, set out-of-band on the server.
+  const expectedToken = process.env.BOOTSTRAP_SUPER_TOKEN;
+  const providedToken = req.headers.get("x-bootstrap-token");
+  if (!expectedToken || providedToken !== expectedToken) {
+    return NextResponse.json(
+      { error: "Missing or invalid bootstrap token", code: "BOOTSTRAP_TOKEN_REQUIRED" },
+      { status: 403 }
+    );
+  }
+
   const user = await getUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 

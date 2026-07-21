@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+
+const AddContactSchema = z.object({
+  contactId: z.string().uuid(),
+  isFavorite: z.boolean().optional().default(false),
+  notes: z.string().max(1000).optional().nullable(),
+});
 
 // GET /api/contacts - Get user's contacts
 export async function GET(req: NextRequest) {
@@ -57,10 +64,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { contactId, isFavorite = false, notes } = body;
+    const parsed = AddContactSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid contact ID' }, { status: 400 });
+    }
+    const { contactId, isFavorite, notes } = parsed.data;
 
-    if (!contactId || contactId === user.id) {
+    if (contactId === user.id) {
       return NextResponse.json({ error: 'Invalid contact ID' }, { status: 400 });
     }
 

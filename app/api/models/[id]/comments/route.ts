@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { signAvatarPaths } from "@/lib/avatarSignedUrl";
+
+const CreateCommentSchema = z.object({
+  content: z.string().trim().min(1).max(2000),
+  parent_comment_id: z.string().uuid().optional().nullable(),
+});
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -168,17 +174,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { content, parent_comment_id } = body;
-
-    // Validate input
-    if (!content || content.trim().length === 0) {
+    const parsed = CreateCommentSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Comment content is required" }, { status: 400 });
     }
-
-    if (content.trim().length > 2000) {
-      return NextResponse.json({ error: "Comment too long" }, { status: 400 });
-    }
+    const { content, parent_comment_id } = parsed.data;
 
     // Check if model exists
     const { data: model, error: modelError } = await supabaseAdmin

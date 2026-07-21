@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 
 export const dynamic = "force-dynamic";
+
+const DisplayNameSchema = z.object({
+  displayName: z
+    .string()
+    .min(3)
+    .max(50)
+    .regex(/^[a-zA-Z0-9\s\-_]+$/, "Display name can only contain letters, numbers, spaces, hyphens, and underscores"),
+});
 
 export async function PUT(req: NextRequest) {
   try {
@@ -14,30 +23,14 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const { displayName } = await req.json();
-
-    if (!displayName) {
+    const parsed = DisplayNameSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Display name is required" },
+        { error: parsed.error.issues[0]?.message || "Invalid display name" },
         { status: 400 }
       );
     }
-
-    // Validate display name
-    if (displayName.length < 3 || displayName.length > 50) {
-      return NextResponse.json(
-        { error: "Display name must be between 3 and 50 characters" },
-        { status: 400 }
-      );
-    }
-    
-    // Check for basic character validation (alphanumeric, spaces, hyphens, underscores)
-    if (!/^[a-zA-Z0-9\s\-_]+$/.test(displayName)) {
-      return NextResponse.json(
-        { error: "Display name can only contain letters, numbers, spaces, hyphens, and underscores" },
-        { status: 400 }
-      );
-    }
+    const { displayName } = parsed.data;
 
     // Check if user can change display name (not set during signup)
     const { data: currentProfile, error: profileError } = await supabaseAdmin

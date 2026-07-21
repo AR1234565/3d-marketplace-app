@@ -160,7 +160,10 @@ export function ModerationDashboard() {
     }
   }
 
-  const handleModerationDecision = async (itemId: string, decision: string, reason: string) => {
+  const handleModerationDecision = async (itemId: string, decision: string, defaultReason: string) => {
+    const reason = window.prompt("Reason for this decision (shown to the creator):", defaultReason)
+    if (reason === null) return // cancelled
+
     try {
       const response = await authedFetch("/api/admin/moderation/decisions", {
         method: "POST",
@@ -168,13 +171,15 @@ export function ModerationDashboard() {
         body: JSON.stringify({
           moderationId: itemId,
           decision: decision,
-          reason: reason
+          reason: reason || defaultReason
         })
       })
 
       if (response.ok) {
-        // Reload data
         loadModerationData()
+      } else {
+        const body = await response.json().catch(() => ({}))
+        alert(body?.error || "Failed to submit decision")
       }
     } catch (error) {
       modLog.error("moderation_decision_failed", {
@@ -184,7 +189,6 @@ export function ModerationDashboard() {
   }
 
   const handleFlagReview = (flag: ContentFlag) => {
-    // TODO: Open flag review modal or navigate to model
     if (flag.model) {
       window.location.href = `/marketplace/product/${flag.model.id}`
     } else {
@@ -192,9 +196,34 @@ export function ModerationDashboard() {
     }
   }
 
-  const handleFlagInvestigate = (flag: ContentFlag) => {
-    // TODO: Mark flag as 'investigating' and open detailed view
-    alert(`Investigating flag #${flag.id}. This will mark the flag as "in_review" status.`)
+  const handleFlagStatusUpdate = async (flag: ContentFlag, status: 'in_review' | 'resolved' | 'dismissed') => {
+    let resolutionNotes: string | null = null
+    if (status === 'resolved' || status === 'dismissed') {
+      resolutionNotes = window.prompt(
+        `Resolution note for this flag (${status === 'resolved' ? 'action taken' : 'no action needed'}):`,
+        ""
+      )
+      if (resolutionNotes === null) return // cancelled
+    }
+
+    try {
+      const response = await authedFetch(`/api/admin/moderation/flags/${flag.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, resolutionNotes })
+      })
+
+      if (response.ok) {
+        loadModerationData()
+      } else {
+        const body = await response.json().catch(() => ({}))
+        alert(body?.error || "Failed to update flag")
+      }
+    } catch (error) {
+      modLog.error("flag_status_update_failed", {
+        err: error instanceof Error ? error.message : "unknown",
+      })
+    }
   }
 
   const filteredItems = moderationItems.filter(item => {
@@ -400,7 +429,11 @@ export function ModerationDashboard() {
 
                       {/* Actions */}
                       <div className="flex flex-col gap-2 ml-4">
-                        <Button size="sm" variant="outline">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => window.location.href = `/marketplace/product/${item.model.id}`}
+                        >
                           <Eye className="h-4 w-4 mr-2" />
                           Review
                         </Button>
@@ -537,14 +570,34 @@ export function ModerationDashboard() {
                           {flag.model ? 'Review Model' : 'View Details'}
                         </Button>
                         {flag.status === 'open' && (
-                          <Button 
-                            size="sm" 
+                          <Button
+                            size="sm"
                             className="bg-blue-600 hover:bg-blue-700"
-                            onClick={() => handleFlagInvestigate(flag)}
+                            onClick={() => handleFlagStatusUpdate(flag, 'in_review')}
                           >
                             <Flag className="h-4 w-4 mr-2" />
                             Investigate
                           </Button>
+                        )}
+                        {flag.status === 'in_review' && (
+                          <>
+                            <Button
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700"
+                              onClick={() => handleFlagStatusUpdate(flag, 'resolved')}
+                            >
+                              <ThumbsUp className="h-4 w-4 mr-2" />
+                              Resolve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleFlagStatusUpdate(flag, 'dismissed')}
+                            >
+                              <ThumbsDown className="h-4 w-4 mr-2" />
+                              Dismiss
+                            </Button>
+                          </>
                         )}
                       </div>
                     </div>

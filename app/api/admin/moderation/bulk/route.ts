@@ -1,23 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createRequestLogger } from "@/lib/logger";
 
 export const runtime = "nodejs";
+
+const BulkOperationSchema = z.object({
+  operation: z.enum(['approve', 'reject', 'assign', 'unassign']),
+  items: z.array(z.string().uuid()).min(1),
+  reason: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
+  assignedTo: z.string().uuid().optional().nullable(),
+});
 
 /**
  * POST: Perform bulk moderation operations
  */
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.bulk");
   try {
-    console.log("🔍 [DEBUG] Starting bulk moderation operations request");
-    
+    log.debug("bulk_request_start");
+
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
-
-    console.log("✅ [DEBUG] User found:", user.id);
 
     // Check if caller has permission to perform bulk operations
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -27,37 +35,28 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("bulk_profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
-
     const callerRole = profile.role;
     const canPerformBulkOps = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN'].includes(callerRole);
-    
+
     if (!canPerformBulkOps) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.warn("bulk_insufficient_permissions", { role: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    console.log("✅ [DEBUG] User has permission to perform bulk operations");
-
-    const body = await req.json();
-    const { operation, items, reason, notes } = body;
-
-    if (!operation || !items || !Array.isArray(items) || items.length === 0) {
+    const parsed = BulkOperationSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
-
-    if (!['approve', 'reject', 'assign', 'unassign'].includes(operation)) {
-      return NextResponse.json({ error: "Invalid operation" }, { status: 400 });
-    }
+    const { operation, items, reason, notes, assignedTo } = parsed.data;
 
     const now = new Date().toISOString();
     const results = [];
 
-    console.log("🔍 [DEBUG] Performing bulk operation:", { operation, itemCount: items.length });
+    log.debug("bulk_operation_start", { operation, itemCount: items.length });
 
     // Process each item
     for (const itemId of items) {
@@ -118,7 +117,6 @@ export async function POST(req: NextRequest) {
           }
         } else if (operation === 'assign') {
           // Bulk assign (requires assignedTo in body)
-          const { assignedTo } = body;
           if (!assignedTo) {
             result.error = "assignedTo required for assign operation";
           } else {
@@ -168,7 +166,7 @@ export async function POST(req: NextRequest) {
     const successCount = results.filter(r => r.success).length;
     const failureCount = results.filter(r => !r.success).length;
 
-    console.log("✅ [DEBUG] Bulk operation completed:", { successCount, failureCount });
+    log.debug("bulk_operation_complete", { successCount, failureCount });
 
     return NextResponse.json({
       success: true,
@@ -179,7 +177,7 @@ export async function POST(req: NextRequest) {
       results: results
     });
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("bulk_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to perform bulk operations" }, { status: 500 });
   }
 }

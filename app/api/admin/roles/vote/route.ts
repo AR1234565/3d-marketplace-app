@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 
 export const runtime = "nodejs";
+
+const VoteSchema = z.object({
+  invitationId: z.string().uuid(),
+  vote: z.enum(['approve', 'reject']),
+  reason: z.string().optional(),
+});
 
 interface VoteRequest {
   invitationId: string;
@@ -36,16 +43,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Insufficient permissions to vote" }, { status: 403 });
     }
 
-    const { invitationId, vote, reason }: VoteRequest = await req.json();
-    
-    // Validate input
-    if (!invitationId || !vote) {
+    const parsed = VoteSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Invitation ID and vote are required" }, { status: 400 });
     }
-
-    if (!['approve', 'reject'].includes(vote)) {
-      return NextResponse.json({ error: "Invalid vote. Must be 'approve' or 'reject'" }, { status: 400 });
-    }
+    const { invitationId, vote, reason }: VoteRequest = parsed.data;
 
     // Get invitation details
     const { data: invitation, error: inviteError } = await supabaseAdmin

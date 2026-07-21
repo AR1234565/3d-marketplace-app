@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 
 export const runtime = "nodejs";
+
+const DeleteAccountSchema = z.object({
+  reason: z.string().max(1000).optional().nullable(),
+  confirmed: z.literal(true),
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,12 +18,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    // Parse request body
-    const { reason, confirmed } = await req.json();
-    
-    if (!confirmed) {
+    const parsed = DeleteAccountSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Account deletion must be confirmed" }, { status: 400 });
     }
+    const { reason } = parsed.data;
 
     // Find all models owned by this user
     const { data: models, error: modelsError } = await supabaseAdmin

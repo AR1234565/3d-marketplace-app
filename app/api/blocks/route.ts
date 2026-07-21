@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+
+const BlockUserSchema = z.object({
+  blockedId: z.string().uuid(),
+  reason: z.string().max(500).optional().nullable(),
+});
 
 // GET /api/blocks - Get blocked users
 export async function GET(req: NextRequest) {
@@ -46,10 +52,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { blockedId, reason } = body;
+    const parsed = BlockUserSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid user ID' }, { status: 400 });
+    }
+    const { blockedId, reason } = parsed.data;
 
-    if (!blockedId || blockedId === user.id) {
+    if (blockedId === user.id) {
       return NextResponse.json({ error: 'Invalid user ID' }, { status: 400 });
     }
 

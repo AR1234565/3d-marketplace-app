@@ -1,38 +1,53 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { createRequestLogger } from "@/lib/logger";
 
 export const runtime = "nodejs";
+
+const CreateFlagSchema = z.object({
+  contentType: z.enum(['model', 'comment', 'profile', 'tag']),
+  contentId: z.string().uuid(),
+  flagType: z.string().min(1),
+  severity: z.enum(['low', 'medium', 'high']).optional(),
+  description: z.string().max(2000).optional().nullable(),
+});
+
+const FLAG_WINDOW_MS = 60 * 60 * 1000;
+const FLAG_MAX_PER_HOUR = 20;
 
 /**
  * POST: Create a content flag
  */
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.flags");
   try {
-    console.log("🔍 [DEBUG] Starting content flag creation request");
-    
+    log.debug("flag_create_start");
+
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    console.log("✅ [DEBUG] User found:", user.id);
-
-    const body = await req.json();
-    const { contentType, contentId, flagType, severity, description } = body;
-
-    if (!contentType || !contentId || !flagType) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    const rateLimit = checkRateLimit(`flags:${user.id}`, {
+      windowMs: FLAG_WINDOW_MS,
+      max: FLAG_MAX_PER_HOUR,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many flags submitted. Please try again later." },
+        { status: 429 }
+      );
     }
 
-    if (!['model', 'comment', 'profile', 'tag'].includes(contentType)) {
-      return NextResponse.json({ error: "Invalid content type" }, { status: 400 });
+    const parsed = CreateFlagSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Missing or invalid required fields" }, { status: 400 });
     }
-
-    if (!['low', 'medium', 'high'].includes(severity || 'medium')) {
-      return NextResponse.json({ error: "Invalid severity level" }, { status: 400 });
-    }
+    const { contentType, contentId, flagType, description } = parsed.data;
+    const severity = parsed.data.severity || 'medium';
 
     // Validate content exists based on type
     let contentExists = false;
@@ -45,7 +60,7 @@ export async function POST(req: NextRequest) {
         .select("id, title, owner_id")
         .eq("id", contentId)
         .single();
-      
+
       if (!modelError && model) {
         contentExists = true;
         contentTitle = model.title;
@@ -57,7 +72,7 @@ export async function POST(req: NextRequest) {
         .select("id, content")
         .eq("id", contentId)
         .single();
-      
+
       if (!commentError && comment) {
         contentExists = true;
         contentTitle = `Comment: ${comment.content.substring(0, 50)}...`;
@@ -68,7 +83,7 @@ export async function POST(req: NextRequest) {
         .select("id, display_name")
         .eq("id", contentId)
         .single();
-      
+
       if (!profileError && profile) {
         contentExists = true;
         contentTitle = `Profile: ${profile.display_name || 'Unknown'}`;
@@ -76,11 +91,8 @@ export async function POST(req: NextRequest) {
     }
 
     if (!contentExists) {
-      console.log("❌ [DEBUG] Content not found:", contentType, contentId);
       return NextResponse.json({ error: "Content not found" }, { status: 404 });
     }
-
-    console.log("✅ [DEBUG] Content found:", contentTitle);
 
     // Create content flag
     const { data: flagData, error: flagError } = await supabaseAdmin
@@ -89,7 +101,7 @@ export async function POST(req: NextRequest) {
         content_id: contentId,
         content_type: contentType,
         flag_type: flagType,
-        severity: severity || 'medium',
+        severity,
         description: description || null,
         flagged_by: user.id,
         status: 'open'
@@ -98,11 +110,9 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (flagError) {
-      console.log("❌ [DEBUG] Flag creation error:", flagError.message);
+      log.error("flag_insert_failed", { err: flagError.message });
       return NextResponse.json({ error: flagError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Content flag created:", flagData.id);
 
     const flagTypeLabels = {
       'inappropriate_content': 'Inappropriate Content',
@@ -131,9 +141,8 @@ export async function POST(req: NextRequest) {
           contentTitle: contentTitle
         }
       });
-      console.log("✅ [DEBUG] Confirmation notification sent to flagger");
-    } catch (confirmationError) {
-      console.error("⚠️ [DEBUG] Failed to send confirmation notification:", confirmationError);
+    } catch (confirmationError: any) {
+      log.warn("flag_confirmation_notification_failed", { err: confirmationError?.message });
     }
 
     // Send notification to content owner if it's a model and not self-flagged
@@ -148,15 +157,13 @@ export async function POST(req: NextRequest) {
           metadata: {
             flagId: flagData.id,
             flagType: flagType,
-            severity: severity || 'medium',
+            severity,
             contentId: contentId,
             contentTitle: contentTitle
           }
         });
-
-        console.log("✅ [DEBUG] Notification sent to model owner:", contentOwnerId);
-      } catch (notificationError) {
-        console.error("⚠️ [DEBUG] Failed to send notification:", notificationError);
+      } catch (notificationError: any) {
+        log.warn("flag_owner_notification_failed", { err: notificationError?.message });
         // Don't fail the flag creation if notification fails
       }
     }
@@ -167,10 +174,10 @@ export async function POST(req: NextRequest) {
       contentType: contentType,
       contentId: contentId,
       flagType: flagType,
-      severity: severity || 'medium'
+      severity
     });
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("flag_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to create content flag" }, { status: 500 });
   }
 }
@@ -179,16 +186,12 @@ export async function POST(req: NextRequest) {
  * GET: Get content flags (for moderators)
  */
 export async function GET(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.flags");
   try {
-    console.log("🔍 [DEBUG] Starting content flags request");
-    
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
-
-    console.log("✅ [DEBUG] User found:", user.id);
 
     // Check if caller has permission to view content flags
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -198,21 +201,17 @@ export async function GET(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("flags_profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
-
     const callerRole = profile.role;
     const canViewFlags = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(callerRole);
-    
+
     if (!canViewFlags) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.warn("flags_insufficient_permissions", { role: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
-
-    console.log("✅ [DEBUG] User has permission to view content flags");
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') || 'open';
@@ -223,11 +222,8 @@ export async function GET(req: NextRequest) {
     const contentType = searchParams.get('contentType');
     const userId = searchParams.get('userId');
 
-    console.log("🔍 [DEBUG] Query params:", { status, limit, offset, severity, contentId, contentType, userId });
-
     // Special case: Check if user has already flagged specific content
     if (contentId && contentType && userId && !contentId.includes('&')) {
-      console.log("🔍 [DEBUG] Checking for existing flag by user");
       const { data: existingFlags } = await supabaseAdmin
         .from("content_flags")
         .select("id, content_id, content_type, flagged_by, created_at")
@@ -236,17 +232,12 @@ export async function GET(req: NextRequest) {
         .eq("flagged_by", userId)
         .limit(1);
 
-      console.log("✅ [DEBUG] Found existing flags:", existingFlags?.length || 0);
-      
       return NextResponse.json({
         success: true,
         flags: existingFlags || [],
         duplicateCheck: true
       });
     }
-
-    // Enterprise-grade approach: Simple queries + application composition
-    console.log("🔍 [DEBUG] Using enterprise-grade query approach");
 
     // Step 1: Get flags with basic data (fast, indexed query)
     let flagsQuery = supabaseAdmin
@@ -283,22 +274,14 @@ export async function GET(req: NextRequest) {
     const { data: flags, error: flagsError } = await flagsQuery;
 
     if (flagsError) {
-      console.log("❌ [DEBUG] Flags query error:", flagsError.message);
+      log.error("flags_query_failed", { err: flagsError.message });
       return NextResponse.json({ error: flagsError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Found flags:", flags?.length || 0);
 
     // Step 2: Get related data separately (enterprise pattern)
     const flaggedByIds = [...new Set(flags?.map(f => f.flagged_by) || [])];
     const resolvedByIds = [...new Set(flags?.map(f => f.resolved_by).filter(Boolean) || [])];
     const modelIds = flags?.filter(f => f.content_type === 'model').map(f => f.content_id) || [];
-
-    console.log("🔍 [DEBUG] Fetching related data:", { 
-      flaggedByIds: flaggedByIds.length, 
-      resolvedByIds: resolvedByIds.length, 
-      modelIds: modelIds.length 
-    });
 
     // Step 3: Parallel data fetching (enterprise pattern)
     const [profilesData, resolvedProfilesData, modelsData] = await Promise.all([
@@ -307,13 +290,13 @@ export async function GET(req: NextRequest) {
         .from("profiles")
         .select("id, display_name, email")
         .in("id", flaggedByIds) : Promise.resolve({ data: [] }),
-      
+
       // Get resolved by profiles
       resolvedByIds.length > 0 ? supabaseAdmin
         .from("profiles")
         .select("id, display_name, email")
         .in("id", resolvedByIds) : Promise.resolve({ data: [] }),
-      
+
       // Get models data
       modelIds.length > 0 ? supabaseAdmin
         .from("models")
@@ -331,12 +314,6 @@ export async function GET(req: NextRequest) {
         `)
         .in("id", modelIds) : Promise.resolve({ data: [] })
     ]);
-
-    console.log("✅ [DEBUG] Related data fetched:", {
-      profiles: profilesData.data?.length || 0,
-      resolvedProfiles: resolvedProfilesData.data?.length || 0,
-      models: modelsData.data?.length || 0
-    });
 
     // Step 4: Compose response (application layer)
     const profilesMap = new Map(profilesData.data?.map(p => [p.id, p]) || []);
@@ -401,11 +378,9 @@ export async function GET(req: NextRequest) {
     const { count, error: countError } = await countQuery;
 
     if (countError) {
-      console.log("❌ [DEBUG] Count query error:", countError.message);
+      log.error("flags_count_query_failed", { err: countError.message });
       return NextResponse.json({ error: countError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Total count:", count);
 
     const response = {
       success: true,
@@ -415,10 +390,9 @@ export async function GET(req: NextRequest) {
       offset
     };
 
-    console.log("✅ [DEBUG] Returning response with", formattedFlags.length, "flags");
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("flags_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to fetch content flags" }, { status: 500 });
   }
 }

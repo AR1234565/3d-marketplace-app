@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { getUserFromRequest } from "@/lib/authServer"
 
 export const runtime = "nodejs"
+
+const CreateNotificationSchema = z.object({
+  userId: z.string().uuid(),
+  type: z.string().min(1),
+  title: z.string().min(1),
+  message: z.string().min(1),
+  linkUrl: z.string().optional().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+})
 
 /**
  * GET: Get user notifications
@@ -78,12 +88,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
     }
 
-    const body = await req.json()
-    const { userId, type, title, message, linkUrl, metadata } = body
-
-    if (!userId || !type || !title || !message) {
+    const parsed = CreateNotificationSchema.safeParse(await req.json())
+    if (!parsed.success) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
+    const { userId, type, title, message, linkUrl, metadata } = parsed.data
 
     const { data: notification, error } = await supabaseAdmin
       .from("notifications")

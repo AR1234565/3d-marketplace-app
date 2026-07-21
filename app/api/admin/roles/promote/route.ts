@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 
 export const runtime = "nodejs";
+
+const PromoteSchema = z.object({
+  userId: z.string().uuid(),
+  newRole: z.enum(['SUPER_ADMIN', 'ADMIN', 'MODERATOR']),
+  reason: z.string().min(1),
+});
 
 interface PromoteRequest {
   userId: string;
@@ -32,16 +39,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    const { userId, newRole, reason }: PromoteRequest = await req.json();
-    
-    // Validate input
-    if (!userId || !newRole || !reason) {
+    const parsed = PromoteSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "User ID, new role, and reason are required" }, { status: 400 });
     }
-
-    if (!['SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(newRole)) {
-      return NextResponse.json({ error: "Invalid role for promotion" }, { status: 400 });
-    }
+    const { userId, newRole, reason }: PromoteRequest = parsed.data;
 
     // Check if caller has permission to promote users
     const callerRole = await getUserRole(user.id);

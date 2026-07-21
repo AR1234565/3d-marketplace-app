@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -8,6 +9,10 @@ interface RouteParams {
   };
 }
 
+const UpdateCartItemSchema = z.object({
+  quantity: z.number().int().min(1),
+});
+
 // PUT /api/cart/[itemId] - Update cart item quantity
 export async function PUT(req: NextRequest, { params }: RouteParams) {
   try {
@@ -16,12 +21,11 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { quantity } = body;
-
-    if (quantity === undefined || quantity < 1) {
+    const parsed = UpdateCartItemSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: 'quantity must be at least 1' }, { status: 400 });
     }
+    const { quantity } = parsed.data;
 
     // Verify cart item belongs to user
     const { data: cartItem, error: itemError } = await supabaseAdmin

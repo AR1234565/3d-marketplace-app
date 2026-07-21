@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+
+const CreateConversationSchema = z.object({
+  userId: z.string().uuid().optional(),
+  conversationType: z.enum(['direct', 'group']).optional().default('direct'),
+  subject: z.string().max(200).optional(),
+});
 
 // GET /api/conversations - List user's conversations
 export async function GET(req: NextRequest) {
@@ -62,8 +69,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { userId, conversationType = 'direct' } = body;
+    const parsed = CreateConversationSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+    }
+    const { userId, conversationType, subject } = parsed.data;
 
     if (conversationType === 'direct') {
       if (!userId || userId === user.id) {
@@ -102,7 +112,6 @@ export async function POST(req: NextRequest) {
     }
 
     // For group conversations, create and add participants
-    const { subject } = body;
     const { data: conversation, error: createError } = await supabaseAdmin
       .from('conversations')
       .insert({

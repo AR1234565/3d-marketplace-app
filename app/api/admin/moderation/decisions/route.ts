@@ -1,23 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createRequestLogger } from "@/lib/logger";
 
 export const runtime = "nodejs";
+
+const DecisionSchema = z.object({
+  moderationId: z.string().uuid(),
+  decision: z.enum(['approve', 'reject', 'request_changes']),
+  reason: z.string().min(1),
+  notes: z.string().optional().nullable(),
+});
 
 /**
  * POST: Submit moderation decision
  */
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.decisions");
   try {
-    console.log("🔍 [DEBUG] Starting moderation decision request");
-    
+    log.debug("decision_request_start");
+
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    console.log("✅ [DEBUG] User found:", user.id);
+    log.debug("decision_user_found", { userId: user.id });
 
     // Check if caller has permission to make moderation decisions
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -27,32 +36,23 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("decision_profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
-
     const callerRole = profile.role;
     const canMakeDecisions = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(callerRole);
-    
+
     if (!canMakeDecisions) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.warn("decision_insufficient_permissions", { role: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    console.log("✅ [DEBUG] User has permission to make moderation decisions");
-
-    const body = await req.json();
-    const { moderationId, decision, reason, notes } = body;
-
-    if (!moderationId || !decision || !reason) {
+    const parsed = DecisionSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
-
-    if (!['approve', 'reject', 'request_changes'].includes(decision)) {
-      return NextResponse.json({ error: "Invalid decision type" }, { status: 400 });
-    }
+    const { moderationId, decision, reason, notes } = parsed.data;
 
     // Start transaction-like operations
     const now = new Date().toISOString();
@@ -71,11 +71,9 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (decisionError) {
-      console.log("❌ [DEBUG] Decision creation error:", decisionError.message);
+      log.error("decision_insert_failed", { err: decisionError.message });
       return NextResponse.json({ error: decisionError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Decision record created:", decisionData.id);
 
     // 2. Update moderation status
     let newStatus = 'approved';
@@ -100,11 +98,9 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (moderationError) {
-      console.log("❌ [DEBUG] Moderation update error:", moderationError.message);
+      log.error("moderation_update_failed", { err: moderationError.message });
       return NextResponse.json({ error: moderationError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Moderation status updated:", moderationData);
 
     // 3. Create notification for content creator
     try {
@@ -117,9 +113,9 @@ export async function POST(req: NextRequest) {
 
       if (modelInfo && modelInfo.owner_id) {
         // Determine notification type and title
-        const notificationType = decision === 'approve' ? 'content_approved' : 
+        const notificationType = decision === 'approve' ? 'content_approved' :
                                decision === 'reject' ? 'content_rejected' : 'moderation_decision';
-        const notificationTitle = decision === 'approve' ? 
+        const notificationTitle = decision === 'approve' ?
           `✅ Your model "${modelInfo.title}" was approved` :
           decision === 'reject' ?
           `❌ Your model "${modelInfo.title}" was rejected` :
@@ -146,11 +142,9 @@ export async function POST(req: NextRequest) {
             reason: reason
           }
         });
-
-        console.log("✅ [DEBUG] Notification created for creator");
       }
-    } catch (notificationError) {
-      console.error("⚠️ [DEBUG] Failed to create notification:", notificationError);
+    } catch (notificationError: any) {
+      log.warn("decision_notification_failed", { err: notificationError?.message });
       // Don't fail the request if notification creation fails
     }
 
@@ -162,10 +156,8 @@ export async function POST(req: NextRequest) {
         .eq("id", moderationData.model_id);
 
       if (modelError) {
-        console.log("⚠️ [DEBUG] Model status update error:", modelError.message);
+        log.warn("decision_model_status_update_failed", { err: modelError.message });
         // Don't fail the request, just log the error
-      } else {
-        console.log("✅ [DEBUG] Model status updated to LIVE");
       }
     }
 
@@ -177,10 +169,8 @@ export async function POST(req: NextRequest) {
         .eq("id", moderationData.model_id);
 
       if (modelError) {
-        console.log("⚠️ [DEBUG] Model status update error:", modelError.message);
+        log.warn("decision_model_status_update_failed", { err: modelError.message });
         // Don't fail the request, just log the error
-      } else {
-        console.log("✅ [DEBUG] Model status updated to DRAFT");
       }
     }
 
@@ -193,7 +183,7 @@ export async function POST(req: NextRequest) {
       decision: decision
     });
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("decision_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to submit moderation decision" }, { status: 500 });
   }
 }
@@ -202,16 +192,12 @@ export async function POST(req: NextRequest) {
  * GET: Get moderation decision history
  */
 export async function GET(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.decisions");
   try {
-    console.log("🔍 [DEBUG] Starting moderation history request");
-    
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
-
-    console.log("✅ [DEBUG] User found:", user.id);
 
     // Check if caller has permission to view moderation history
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -221,28 +207,22 @@ export async function GET(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("history_profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
-
     const callerRole = profile.role;
     const canViewHistory = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(callerRole);
-    
+
     if (!canViewHistory) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.warn("history_insufficient_permissions", { role: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
-
-    console.log("✅ [DEBUG] User has permission to view moderation history");
 
     const { searchParams } = new URL(req.url);
     const limit = parseInt(searchParams.get('limit') || '50');
     const offset = parseInt(searchParams.get('offset') || '0');
     const moderatorId = searchParams.get('moderator_id');
-
-    console.log("🔍 [DEBUG] Query params:", { limit, offset, moderatorId });
 
     // Build query for moderation history
     let query = supabaseAdmin
@@ -284,11 +264,9 @@ export async function GET(req: NextRequest) {
     const { data: decisions, error: decisionsError } = await query;
 
     if (decisionsError) {
-      console.log("❌ [DEBUG] Decisions query error:", decisionsError.message);
+      log.error("history_decisions_query_failed", { err: decisionsError.message });
       return NextResponse.json({ error: decisionsError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Found decisions:", decisions?.length || 0);
 
     // Get total count
     let countQuery = supabaseAdmin
@@ -302,11 +280,9 @@ export async function GET(req: NextRequest) {
     const { count, error: countError } = await countQuery;
 
     if (countError) {
-      console.log("❌ [DEBUG] Count query error:", countError.message);
+      log.error("history_count_query_failed", { err: countError.message });
       return NextResponse.json({ error: countError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Total count:", count);
 
     // Format response
     const formattedDecisions = decisions?.map((decision: any) => ({
@@ -343,10 +319,9 @@ export async function GET(req: NextRequest) {
       offset
     };
 
-    console.log("✅ [DEBUG] Returning response with", formattedDecisions.length, "decisions");
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("history_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to fetch moderation history" }, { status: 500 });
   }
 }

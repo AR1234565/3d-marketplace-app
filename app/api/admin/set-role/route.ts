@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 
 export const runtime = "nodejs";
+
+const SetRoleSchema = z.object({
+  email: z.string().email(),
+  role: z.enum(['CREATOR', 'SUPER']),
+});
 
 /**
  * POST: SUPER users can promote others to CREATOR or SUPER
@@ -22,10 +28,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    const { email, role } = await req.json();
-    if (!email || !role || !["CREATOR", "SUPER"].includes(role)) {
+    const parsed = SetRoleSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Invalid email or role" }, { status: 400 });
     }
+    const { email, role } = parsed.data;
 
     // Find user by email in profiles table
     const { data: profile, error: profileError } = await supabaseAdmin

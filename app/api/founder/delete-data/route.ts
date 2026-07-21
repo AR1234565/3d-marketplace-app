@@ -1,7 +1,22 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.founder.delete-data");
+
+const DataTypeEnum = z.enum(['users', 'models', 'orders', 'messages', 'reviews', 'favorites', 'all']);
+
+const DeleteDataSchema = z.object({
+  dataType: DataTypeEnum,
+  specificId: z.string().uuid().optional().nullable(),
+  // The UI's confirmation dialog already requires typing this exact phrase — but that
+  // was previously only checked client-side. A direct API call bypassed it entirely.
+  // Enforcing it here closes that hole: this endpoint can wipe the whole database.
+  confirmText: z.string(),
+});
 
 export async function POST(req: Request) {
   try {
@@ -15,11 +30,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Forbidden - Founder access required" }, { status: 403 });
     }
 
-    const { dataType, specificId } = await req.json();
-
-    if (!dataType) {
-      return NextResponse.json({ error: "Data type is required" }, { status: 400 });
+    const parsed = DeleteDataSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Data type and confirmation are required" }, { status: 400 });
     }
+    const { dataType, specificId, confirmText } = parsed.data;
+
+    const requiredConfirmation = specificId ? "DELETE ONE" : "DELETE ALL";
+    if (confirmText !== requiredConfirmation) {
+      return NextResponse.json(
+        { error: `Confirmation text must be exactly "${requiredConfirmation}"` },
+        { status: 400 }
+      );
+    }
+
+    // Audit log written before the destructive operation runs, so there's a record
+    // even if the process crashes mid-deletion or the DB rows are gone afterward.
+    await supabaseAdmin.from("admin_logs").insert({
+      action: "founder_delete_data",
+      performed_by: user.id,
+      target_type: dataType,
+      target_id: specificId || null,
+      details: { dataType, specificId: specificId || null },
+    });
 
     let result;
     let message = "";
@@ -195,7 +228,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ message, success: true });
 
   } catch (error: any) {
-    console.error('Error deleting data:', error);
+    log.error('delete_data_failed', { err: error?.message });
     return NextResponse.json(
       { error: error.message || "Failed to delete data" },
       { status: 500 }

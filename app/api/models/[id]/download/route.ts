@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { hasCompletedPurchase } from "@/lib/orderEntitlement";
 import { getPublicEnv } from "@/lib/env/publicEnv";
 import { createRequestLogger } from "@/lib/logger";
 import { signedStorageUrlMatchesProject } from "@/lib/storageSignedUrlHost";
@@ -66,29 +67,34 @@ export async function POST(
     // Enterprise access control
     const isOwner = user && user.id === modelData.owner_id;
     const isPublic = modelData.status === 'LIVE';
+    const isFree = (modelData.price_cents ?? 0) === 0;
     const userRole = user ? await getUserRole(user.id) : null;
     const isSuperUser = userRole === "SUPER";
+    const isPreviewOnly = downloadType === "preview" || fileType === "thumbnail";
 
     // Determine access permissions
     let hasAccess = false;
     let accessReason = "";
 
-    if (isPublic) {
-      hasAccess = true;
-      accessReason = "public_model";
-    } else if (isOwner) {
+    if (isOwner) {
       hasAccess = true;
       accessReason = "owner";
     } else if (isSuperUser) {
       hasAccess = true;
       accessReason = "super_user";
-    } else if (downloadType === "preview" && isPublic) {
+    } else if (isPublic && isPreviewOnly) {
       hasAccess = true;
       accessReason = "preview_access";
+    } else if (isPublic && isFree) {
+      hasAccess = true;
+      accessReason = "free_model";
+    } else if (isPublic && user && (await hasCompletedPurchase(user.id, params.id))) {
+      hasAccess = true;
+      accessReason = "purchased";
     }
 
     if (!hasAccess) {
-      return NextResponse.json({ 
+      return NextResponse.json({
         error: "Access denied",
         reason: "Model is not public or you don't have permission to download"
       }, { status: 403 });
@@ -214,9 +220,23 @@ export async function GET(
     // Check access permissions
     const isOwner = user && user.id === modelData.owner_id;
     const isPublic = modelData.status === 'LIVE';
+    const isFree = (modelData.price_cents ?? 0) === 0;
 
-    if (!isPublic && !isOwner) {
+    if (!isOwner && !isPublic) {
       return NextResponse.json({ error: "Download not available" }, { status: 403 });
+    }
+
+    if (!isOwner && isPublic && !isFree) {
+      const userRole = user ? await getUserRole(user.id) : null;
+      const isSuperUser = userRole === "SUPER";
+      const purchased = user ? await hasCompletedPurchase(user.id, params.id) : false;
+
+      if (!isSuperUser && !purchased) {
+        return NextResponse.json(
+          { error: "Purchase required", code: "PURCHASE_REQUIRED" },
+          { status: 403 }
+        );
+      }
     }
 
     // Find target file

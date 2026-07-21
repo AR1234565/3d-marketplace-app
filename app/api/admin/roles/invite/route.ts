@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 
 export const runtime = "nodejs";
+
+const InviteRoleSchema = z.object({
+  email: z.string().email(),
+  targetRole: z.enum(['SUPER_ADMIN', 'ADMIN', 'MODERATOR', 'CREATOR', 'BUYER']),
+  reason: z.string().optional(),
+});
 
 interface InviteRoleRequest {
   email: string;
@@ -28,16 +35,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    const { email, targetRole, reason }: InviteRoleRequest = await req.json();
-    
-    // Validate input
-    if (!email || !targetRole) {
+    const parsed = InviteRoleSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Email and target role are required" }, { status: 400 });
     }
-
-    if (!['SUPER_ADMIN', 'ADMIN', 'MODERATOR', 'CREATOR', 'BUYER'].includes(targetRole)) {
-      return NextResponse.json({ error: "Invalid target role" }, { status: 400 });
-    }
+    const { email, targetRole, reason }: InviteRoleRequest = parsed.data;
 
     // Check if caller has permission to invite users
     const callerRole = await getUserRole(user.id);

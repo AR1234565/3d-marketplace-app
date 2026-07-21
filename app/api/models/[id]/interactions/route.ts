@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { hasCompletedPurchase } from "@/lib/orderEntitlement";
+
+const CreateInteractionSchema = z.object({
+  content: z.string().trim().min(1).max(2000),
+  parent_comment_id: z.string().uuid().optional().nullable(),
+  rating: z.number().int().min(1).max(5).optional().nullable(),
+  title: z.string().trim().max(200).optional().nullable(),
+  is_verified_purchase: z.boolean().optional().default(false),
+});
 
 // Unified endpoint for both reviews and comments
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -149,34 +159,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { 
-      content, 
-      parent_comment_id, 
-      rating, 
-      title, 
-      is_verified_purchase = false 
-    } = body;
-
-    // Validate input
-    if (!content || content.trim().length === 0) {
-      return NextResponse.json({ error: "Content is required" }, { status: 400 });
+    const parsed = CreateInteractionSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid request" }, { status: 400 });
     }
-
-    if (content.trim().length > 2000) {
-      return NextResponse.json({ error: "Content too long" }, { status: 400 });
-    }
-
-    // If it's a review (has rating), validate rating
-    if (rating !== undefined && rating !== null) {
-      if (rating < 1 || rating > 5) {
-        return NextResponse.json({ error: "Rating must be between 1 and 5" }, { status: 400 });
-      }
-    }
-
-    if (title && title.trim().length > 200) {
-      return NextResponse.json({ error: "Title too long" }, { status: 400 });
-    }
+    const { content, parent_comment_id, rating, title } = parsed.data;
 
     // Check if model exists
     const { data: model, error: modelError } = await supabaseAdmin
@@ -222,6 +209,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       }
     }
 
+    // Verified-purchase is derived server-side from real orders, never trusted from the client.
+    const isVerifiedPurchase = rating ? await hasCompletedPurchase(user.id, params.id) : false;
+
     // Create the interaction (review or comment)
     const { data: interaction, error: interactionError } = await supabaseAdmin
       .from('model_comments')
@@ -232,7 +222,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         parent_comment_id: parent_comment_id || null,
         rating: rating || null,
         title: title?.trim() || null,
-        is_verified_purchase: is_verified_purchase
+        is_verified_purchase: isVerifiedPurchase
       })
       .select(`
         id,

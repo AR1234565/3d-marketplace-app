@@ -1,24 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createRequestLogger } from "@/lib/logger";
 
 export const runtime = "nodejs";
+
+const AssignModerationSchema = z.object({
+  moderationId: z.string().uuid(),
+  assignedTo: z.string().uuid(),
+});
 
 /**
  * GET: Get moderation queue for moderators
  * Query params: ?status=pending&limit=20&offset=0&assigned_to=uuid
  */
 export async function GET(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.queue");
   try {
-    console.log("🔍 [DEBUG] Starting moderation queue request");
-    
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
-
-    console.log("✅ [DEBUG] User found:", user.id);
 
     // Check if caller has permission to view moderation queue
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -28,32 +31,23 @@ export async function GET(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("queue_profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
-
     const callerRole = profile.role;
     const canViewModeration = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(callerRole);
-    
+
     if (!canViewModeration) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.warn("queue_insufficient_permissions", { role: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
-
-    console.log("✅ [DEBUG] User has permission to view moderation queue");
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') || 'pending';
     const limit = parseInt(searchParams.get('limit') || '20');
     const offset = parseInt(searchParams.get('offset') || '0');
     const assignedTo = searchParams.get('assigned_to');
-
-    console.log("🔍 [DEBUG] Query params:", { status, limit, offset, assignedTo });
-
-    // Enterprise-grade approach: Simple queries + application composition
-    console.log("🔍 [DEBUG] Using enterprise-grade query approach");
 
     // Step 1: Get moderation items with basic data (fast, indexed query)
     let moderationQuery = supabaseAdmin
@@ -83,20 +77,13 @@ export async function GET(req: NextRequest) {
     const { data: moderationItems, error: moderationError } = await moderationQuery;
 
     if (moderationError) {
-      console.log("❌ [DEBUG] Moderation query error:", moderationError.message);
+      log.error("queue_query_failed", { err: moderationError.message });
       return NextResponse.json({ error: moderationError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Found moderation items:", moderationItems?.length || 0);
 
     // Step 2: Get related data separately (enterprise pattern)
     const assignedToIds = [...new Set(moderationItems?.map(m => m.assigned_to).filter(Boolean) || [])];
     const modelIds = moderationItems?.filter(m => m.content_type === 'model').map(m => m.content_id) || [];
-
-    console.log("🔍 [DEBUG] Fetching related data:", { 
-      assignedToIds: assignedToIds.length, 
-      modelIds: modelIds.length 
-    });
 
     // Step 3: Parallel data fetching (enterprise pattern)
     const [assignedProfilesData, modelsData] = await Promise.all([
@@ -105,7 +92,7 @@ export async function GET(req: NextRequest) {
         .from("profiles")
         .select("id, display_name, email")
         .in("id", assignedToIds) : Promise.resolve({ data: [] }),
-      
+
       // Get models data
       modelIds.length > 0 ? supabaseAdmin
         .from("models")
@@ -125,11 +112,6 @@ export async function GET(req: NextRequest) {
         `)
         .in("id", modelIds) : Promise.resolve({ data: [] })
     ]);
-
-    console.log("✅ [DEBUG] Related data fetched:", {
-      assignedProfiles: assignedProfilesData.data?.length || 0,
-      models: modelsData.data?.length || 0
-    });
 
     // Step 4: Compose response (application layer)
     const assignedProfilesMap = new Map(assignedProfilesData.data?.map(p => [p.id, p]) || []);
@@ -183,11 +165,9 @@ export async function GET(req: NextRequest) {
     const { count, error: countError } = await countQuery;
 
     if (countError) {
-      console.log("❌ [DEBUG] Count query error:", countError.message);
+      log.error("queue_count_query_failed", { err: countError.message });
       return NextResponse.json({ error: countError.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Total count:", count);
 
     const response = {
       success: true,
@@ -197,10 +177,9 @@ export async function GET(req: NextRequest) {
       offset
     };
 
-    console.log("✅ [DEBUG] Returning response with", formattedItems.length, "items");
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("queue_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to fetch moderation queue" }, { status: 500 });
   }
 }
@@ -209,16 +188,12 @@ export async function GET(req: NextRequest) {
  * POST: Assign moderation item to moderator
  */
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, "api.admin.moderation.queue");
   try {
-    console.log("🔍 [DEBUG] Starting moderation assignment request");
-    
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
-
-    console.log("✅ [DEBUG] User found:", user.id);
 
     // Check if caller has permission to assign moderation
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -228,33 +203,28 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.error("assign_profile_lookup_failed", { err: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
-
     const callerRole = profile.role;
     const canAssignModeration = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN'].includes(callerRole);
-    
+
     if (!canAssignModeration) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.warn("assign_insufficient_permissions", { role: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    console.log("✅ [DEBUG] User has permission to assign moderation");
-
-    const body = await req.json();
-    const { moderationId, assignedTo } = body;
-
-    if (!moderationId || !assignedTo) {
+    const parsed = AssignModerationSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
+    const { moderationId, assignedTo } = parsed.data;
 
     // Update moderation assignment
     const { data, error } = await supabaseAdmin
       .from("content_moderation")
-      .update({ 
+      .update({
         assigned_to: assignedTo,
         status: 'under_review',
         updated_at: new Date().toISOString()
@@ -264,11 +234,9 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) {
-      console.log("❌ [DEBUG] Assignment error:", error.message);
+      log.error("assign_update_failed", { err: error.message });
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-
-    console.log("✅ [DEBUG] Assignment successful:", data);
 
     return NextResponse.json({
       success: true,
@@ -277,7 +245,7 @@ export async function POST(req: NextRequest) {
       status: data.status
     });
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("assign_unexpected_error", { err: e?.message });
     return NextResponse.json({ error: e.message || "Failed to assign moderation" }, { status: 500 });
   }
 }

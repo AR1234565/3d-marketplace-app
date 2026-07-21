@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+
+const EditModelSchema = z.object({
+  title: z.string().trim().min(1),
+  description: z.string().optional(),
+  price_cents: z.number().int().min(0).max(999999).optional(),
+  polygon_count: z.number().int().min(0).optional(),
+});
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -9,21 +17,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { title, description, price_cents, polygon_count } = body;
-
-    // Validate input
-    if (!title || title.trim().length === 0) {
-      return NextResponse.json({ error: "Title is required" }, { status: 400 });
+    const parsed = EditModelSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid request" }, { status: 400 });
     }
-
-    if (price_cents !== undefined && (price_cents < 0 || price_cents > 999999)) {
-      return NextResponse.json({ error: "Invalid price" }, { status: 400 });
-    }
-
-    if (polygon_count !== undefined && polygon_count < 0) {
-      return NextResponse.json({ error: "Invalid polygon count" }, { status: 400 });
-    }
+    const { title, description, price_cents, polygon_count } = parsed.data;
 
     // Check if user owns the model
     const { data: model, error: modelError } = await supabaseAdmin

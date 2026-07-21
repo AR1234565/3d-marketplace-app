@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { getUserRole } from "@/lib/profiles";
+import { hasCompletedPurchase } from "@/lib/orderEntitlement";
 import { SIGNED_URL_TTL, STORAGE_PATHS } from "@/lib/file-types";
 import { getPublicEnv } from "@/lib/env/publicEnv";
 import { createRequestLogger } from "@/lib/logger";
@@ -39,10 +41,24 @@ export async function GET(
 
     // Check if user can download this model
     const isOwner = user && user.id === modelData.owner_id;
-    const isPublic = modelData.status === 'LIVE';
+    const isLive = modelData.status === 'LIVE';
+    const isFree = (modelData.price_cents ?? 0) === 0;
 
-    if (!isPublic && !isOwner) {
+    if (!isOwner && !isLive) {
       return NextResponse.json({ error: "Download not available" }, { status: 403 });
+    }
+
+    if (!isOwner && isLive && !isFree) {
+      const userRole = user ? await getUserRole(user.id) : null;
+      const isSuperUser = userRole === "SUPER";
+      const purchased = user ? await hasCompletedPurchase(user.id, params.id) : false;
+
+      if (!isSuperUser && !purchased) {
+        return NextResponse.json(
+          { error: "Purchase required", code: "PURCHASE_REQUIRED" },
+          { status: 403 }
+        );
+      }
     }
 
     // Determine which file to download

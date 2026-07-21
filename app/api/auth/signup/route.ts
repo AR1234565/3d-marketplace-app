@@ -1,37 +1,54 @@
 // app/api/auth/signup/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { createRequestLogger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest) {
-  try {
-    const { firstName, lastName, email, password, userType, displayName } = await req.json();
+// Prevent mass account creation from a single source.
+const SIGNUP_WINDOW_MS = 60 * 60 * 1000;
+const SIGNUP_MAX_ATTEMPTS = 5;
 
-    if (!firstName || !lastName || !email || !password || !userType) {
+const SignupSchema = z.object({
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  email: z.string().email(),
+  password: z.string().min(6),
+  userType: z.string().min(1),
+  displayName: z
+    .string()
+    .min(3)
+    .max(50)
+    .regex(/^[a-zA-Z0-9\s\-_]+$/, "Display name can only contain letters, numbers, spaces, hyphens, and underscores")
+    .optional(),
+});
+
+export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, "api.auth.signup");
+  try {
+    const ip = getClientIp(req);
+    const rateLimit = checkRateLimit(`signup:${ip}`, {
+      windowMs: SIGNUP_WINDOW_MS,
+      max: SIGNUP_MAX_ATTEMPTS,
+    });
+    if (!rateLimit.allowed) {
       return NextResponse.json(
-        { error: "All fields are required" },
-        { status: 400 }
+        { error: "Too many signup attempts. Please try again later." },
+        { status: 429 }
       );
     }
 
-    // Validate display name if provided
-    if (displayName) {
-      if (displayName.length < 3 || displayName.length > 50) {
-        return NextResponse.json(
-          { error: "Display name must be between 3 and 50 characters" },
-          { status: 400 }
-        );
-      }
-      
-      // Check for basic character validation (alphanumeric, spaces, hyphens, underscores)
-      if (!/^[a-zA-Z0-9\s\-_]+$/.test(displayName)) {
-        return NextResponse.json(
-          { error: "Display name can only contain letters, numbers, spaces, hyphens, and underscores" },
-          { status: 400 }
-        );
-      }
+    const parsed = SignupSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return NextResponse.json(
+        { error: firstIssue?.message || "Invalid signup data" },
+        { status: 400 }
+      );
     }
+    const { firstName, lastName, email, password, userType, displayName } = parsed.data;
 
     // Create user in Supabase Auth
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
@@ -71,7 +88,7 @@ export async function POST(req: NextRequest) {
     if (profileError) {
       // If profile creation fails, clean up the auth user
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
-      
+
       // Handle unique constraint violation for display_name
       if (profileError.code === '23505' && profileError.message.includes('display_name')) {
         return NextResponse.json(
@@ -79,7 +96,8 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      
+
+      log.error("profile_create_failed", { err: profileError.message });
       return NextResponse.json(
         { error: "Failed to create user profile" },
         { status: 500 }
@@ -97,6 +115,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (e: any) {
+    log.error("signup_failed", { err: e?.message });
     return NextResponse.json(
       { error: e.message || "Signup failed" },
       { status: 500 }

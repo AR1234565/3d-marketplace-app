@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyCartItemAdded } from '@/lib/notificationHelpers';
+
+const AddToCartSchema = z.object({
+  modelId: z.string().uuid(),
+  quantity: z.number().int().min(1).optional().default(1),
+});
 
 // GET /api/cart - Get user's cart with items
 export async function GET(req: NextRequest) {
@@ -109,16 +115,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { modelId, quantity = 1 } = body;
-
-    if (!modelId) {
+    const parsed = AddToCartSchema.safeParse(await req.json());
+    if (!parsed.success) {
       return NextResponse.json({ error: 'modelId is required' }, { status: 400 });
     }
-
-    if (quantity < 1) {
-      return NextResponse.json({ error: 'quantity must be at least 1' }, { status: 400 });
-    }
+    const { modelId, quantity } = parsed.data;
 
     // Verify model exists and is purchasable
     const { data: model, error: modelError } = await supabaseAdmin

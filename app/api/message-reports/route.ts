@@ -1,27 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { checkRateLimit } from '@/lib/rateLimit';
+import { createRequestLogger } from '@/lib/logger';
+
+const ReportTypeSchema = z.enum(['spam', 'harassment', 'inappropriate_content', 'threats', 'impersonation', 'other']);
+
+const CreateMessageReportSchema = z.object({
+  conversationId: z.string().uuid().optional().nullable(),
+  messageId: z.string().uuid().optional().nullable(),
+  reportedUserId: z.string().uuid(),
+  reportType: ReportTypeSchema,
+  description: z.string().max(2000).optional().nullable(),
+});
+
+const REPORT_WINDOW_MS = 60 * 60 * 1000;
+const REPORT_MAX_PER_HOUR = 10;
 
 // POST /api/message-reports - Report a message or user
 export async function POST(req: NextRequest) {
+  const log = createRequestLogger(req, 'api.message-reports');
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { conversationId, messageId, reportedUserId, reportType, description } = body;
-
-    if (!reportedUserId || !reportType) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const rateLimit = checkRateLimit(`message-reports:${user.id}`, {
+      windowMs: REPORT_WINDOW_MS,
+      max: REPORT_MAX_PER_HOUR,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many reports. Please try again later.' },
+        { status: 429 }
+      );
     }
 
-    // Validate report type
-    const validTypes = ['spam', 'harassment', 'inappropriate_content', 'threats', 'impersonation', 'other'];
-    if (!validTypes.includes(reportType)) {
-      return NextResponse.json({ error: 'Invalid report type' }, { status: 400 });
+    const parsed = CreateMessageReportSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Missing or invalid required fields' }, { status: 400 });
     }
+    const { conversationId, messageId, reportedUserId, reportType, description } = parsed.data;
 
     // Create report
     const { data: report, error: insertError } = await supabaseAdmin
@@ -40,23 +61,24 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (insertError) {
-      console.error('Error creating report:', insertError);
+      log.error('report_create_failed', { err: insertError.message });
       return NextResponse.json({ error: 'Failed to create report' }, { status: 500 });
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       message: 'Report submitted successfully',
-      reportId: report.id 
+      reportId: report.id
     });
-  } catch (error) {
-    console.error('Message reports POST error:', error);
+  } catch (error: any) {
+    log.error('message_reports_post_failed', { err: error?.message });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
 // GET /api/message-reports - Get reports (for moderators)
 export async function GET(req: NextRequest) {
+  const log = createRequestLogger(req, 'api.message-reports');
   try {
     const user = await getUserFromRequest(req);
     if (!user) {
@@ -96,13 +118,13 @@ export async function GET(req: NextRequest) {
     const { data: reports, error } = await query;
 
     if (error) {
-      console.error('Error fetching reports:', error);
+      log.error('reports_fetch_failed', { err: error.message });
       return NextResponse.json({ error: 'Failed to fetch reports' }, { status: 500 });
     }
 
     return NextResponse.json({ reports: reports || [] });
-  } catch (error) {
-    console.error('Message reports GET error:', error);
+  } catch (error: any) {
+    log.error('message_reports_get_failed', { err: error?.message });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

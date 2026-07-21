@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -7,6 +8,11 @@ interface RouteParams {
     contactId: string;
   };
 }
+
+const UpdateContactSchema = z.object({
+  isFavorite: z.boolean().optional(),
+  notes: z.string().max(1000).optional().nullable(),
+});
 
 // DELETE /api/contacts/[contactId] - Remove contact
 export async function DELETE(req: NextRequest, { params }: RouteParams) {
@@ -42,8 +48,11 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { isFavorite, notes } = body;
+    const parsed = UpdateContactSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+    }
+    const { isFavorite, notes } = parsed.data;
 
     const updateData: any = {};
     if (isFavorite !== undefined) updateData.is_favorite = isFavorite;
