@@ -26,7 +26,10 @@ export function getPublicEnv(): PublicEnv {
   if (!parsed.success) {
     const flat = parsed.error.flatten().fieldErrors;
     throw new Error(
-      `[env] Missing or invalid public configuration: ${JSON.stringify(flat)}`
+      `[env] Missing or invalid public configuration: ${JSON.stringify(flat)}\n` +
+        `[env] Fix: copy .env.example to .env.local and set the two NEXT_PUBLIC_ values.\n` +
+        `[env] For a local build check, placeholder values are enough; a real Supabase\n` +
+        `[env] project URL and anon key are required to run the app.`
     );
   }
   cached = parsed.data;
