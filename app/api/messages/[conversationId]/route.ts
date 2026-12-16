@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.messages");
 
 interface RouteParams {
   params: {
@@ -64,7 +67,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       .range(offset, offset + limit - 1);
 
     if (messagesError) {
-      console.error('Error fetching messages:', messagesError);
+      log.error('Error fetching messages:', { detail: messagesError });
       return NextResponse.json({ error: 'Failed to fetch messages' }, { status: 500 });
     }
 
@@ -83,7 +86,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       },
     });
   } catch (error) {
-    console.error('Messages GET error:', error);
+    log.error('Messages GET error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

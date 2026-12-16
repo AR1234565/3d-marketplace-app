@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.edit");
 
 const EditModelSchema = z.object({
   title: z.string().trim().min(1),
@@ -64,7 +67,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       .single();
 
     if (updateError) {
-      console.error('Update error:', updateError);
+      log.error('Update error:', { detail: updateError });
       return NextResponse.json({ error: "Failed to update model" }, { status: 500 });
     }
 
@@ -74,7 +77,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     });
 
   } catch (error) {
-    console.error('Edit model error:', error);
+    log.error('Edit model error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

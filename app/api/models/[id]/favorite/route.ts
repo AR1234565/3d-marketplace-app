@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabaseServer';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.favorite");
 
 export async function GET(
   req: NextRequest,
@@ -54,7 +57,7 @@ export async function GET(
     }, { status: 200 });
 
   } catch (error: any) {
-    console.error('Favorite check error:', error);
+    log.error('Favorite check error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -111,7 +114,7 @@ export async function POST(
         .eq('reaction_type', 'favorite');
 
       if (deleteError) {
-        console.error('Error removing favorite:', deleteError);
+        log.error('Error removing favorite:', { detail: deleteError });
         return NextResponse.json({ error: 'Failed to remove favorite' }, { status: 500 });
       }
 
@@ -141,7 +144,7 @@ export async function POST(
           .single();
 
         if (createError) {
-          console.error('Error creating dummy comment:', createError);
+          log.error('Error creating dummy comment:', { detail: createError });
           return NextResponse.json({ error: 'Failed to create favorite placeholder' }, { status: 500 });
         }
         dummyComment = newComment;
@@ -158,7 +161,7 @@ export async function POST(
         });
 
       if (insertError) {
-        console.error('Error adding favorite:', insertError);
+        log.error('Error adding favorite:', { detail: insertError });
         return NextResponse.json({ error: 'Failed to add favorite' }, { status: 500 });
       }
 
@@ -173,7 +176,7 @@ export async function POST(
       .eq('reaction_type', 'favorite');
 
     if (countError) {
-      console.error('Error fetching favorite count:', countError);
+      log.error('Error fetching favorite count:', { detail: countError });
       count = 0;
     } else {
       count = favoriteCount || 0;
@@ -185,7 +188,7 @@ export async function POST(
     }, { status: 200 });
 
   } catch (error: any) {
-    console.error('Favorite toggle error:', error);
+    log.error('Favorite toggle error:', { detail: error });
     return NextResponse.json({ 
       error: 'Internal server error' 
     }, { status: 500 });

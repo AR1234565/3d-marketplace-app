@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.admin.roles.pending");
 
 export const runtime = "nodejs";
 
@@ -51,15 +54,15 @@ interface PendingInvitationsResponse {
  */
 export async function GET(req: NextRequest) {
   try {
-    console.log("🔍 [DEBUG] Starting pending invitations request");
+    log.debug("🔍 [DEBUG] Starting pending invitations request");
     
     const user = await getUserFromRequest(req);
     if (!user) {
-      console.log("❌ [DEBUG] No user found");
+      log.debug("❌ [DEBUG] No user found");
       return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     }
 
-    console.log("✅ [DEBUG] User found:", user.id);
+    log.debug("✅ [DEBUG] User found:", { detail: user.id });
 
     // Check if caller has permission to view invitations
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -69,21 +72,21 @@ export async function GET(req: NextRequest) {
       .single();
 
     if (profileError) {
-      console.log("❌ [DEBUG] Profile error:", profileError.message);
+      log.debug("❌ [DEBUG] Profile error:", { detail: profileError.message });
       return NextResponse.json({ error: "Failed to get user role" }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] User role:", profile.role);
+    log.debug("✅ [DEBUG] User role:", { detail: profile.role });
 
     const callerRole = profile.role;
     const canView = ['FOUNDER', 'SUPER_ADMIN', 'ADMIN'].includes(callerRole);
     
     if (!canView) {
-      console.log("❌ [DEBUG] Insufficient permissions for role:", callerRole);
+      log.debug("❌ [DEBUG] Insufficient permissions for role:", { detail: callerRole });
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    console.log("✅ [DEBUG] User has permission to view invitations");
+    log.debug("✅ [DEBUG] User has permission to view invitations");
 
     // Check if role_invitations table exists
     const { data: invitations, error: inviteError } = await supabaseAdmin
@@ -92,7 +95,7 @@ export async function GET(req: NextRequest) {
       .limit(1);
 
     if (inviteError) {
-      console.log("❌ [DEBUG] Role invitations table error:", inviteError.message);
+      log.debug("❌ [DEBUG] Role invitations table error:", { detail: inviteError.message });
       // Table doesn't exist or has issues
       return NextResponse.json({ 
         invitations: [], 
@@ -101,14 +104,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    console.log("✅ [DEBUG] Role invitations table exists");
+    log.debug("✅ [DEBUG] Role invitations table exists");
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') || 'pending';
     const limit = parseInt(searchParams.get('limit') || '10');
     const offset = parseInt(searchParams.get('offset') || '0');
 
-    console.log("🔍 [DEBUG] Query params:", { status, limit, offset });
+    log.debug("🔍 [DEBUG] Query params:", { status, limit, offset });
 
     // Get invitations with inviter details
     const { data: invitationsData, error: invitationsError } = await supabaseAdmin
@@ -132,11 +135,11 @@ export async function GET(req: NextRequest) {
       .range(offset, offset + limit - 1);
 
     if (invitationsError) {
-      console.log("❌ [DEBUG] Invitations query error:", invitationsError.message);
+      log.debug("❌ [DEBUG] Invitations query error:", { detail: invitationsError.message });
       return NextResponse.json({ error: invitationsError.message }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] Found invitations:", invitationsData?.length || 0);
+    log.debug("✅ [DEBUG] Found invitations:", { detail: invitationsData?.length || 0 });
 
     // Get total count
     const { count, error: countError } = await supabaseAdmin
@@ -145,11 +148,11 @@ export async function GET(req: NextRequest) {
       .eq("status", status);
 
     if (countError) {
-      console.log("❌ [DEBUG] Count query error:", countError.message);
+      log.debug("❌ [DEBUG] Count query error:", { detail: countError.message });
       return NextResponse.json({ error: countError.message }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] Total count:", count);
+    log.debug("✅ [DEBUG] Total count:", { detail: count });
 
     // Get votes for each invitation with detailed voter info
     const invitationIds = invitationsData.map(inv => inv.id);
@@ -171,11 +174,11 @@ export async function GET(req: NextRequest) {
       .in("invitation_id", invitationIds);
 
     if (votesError) {
-      console.log("❌ [DEBUG] Votes query error:", votesError.message);
+      log.debug("❌ [DEBUG] Votes query error:", { detail: votesError.message });
       return NextResponse.json({ error: votesError.message }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] Found votes:", votes?.length || 0);
+    log.debug("✅ [DEBUG] Found votes:", { detail: votes?.length || 0 });
 
     // Get all eligible voters for vote count calculation
     const { data: eligibleVoters, error: votersError } = await supabaseAdmin
@@ -184,11 +187,11 @@ export async function GET(req: NextRequest) {
       .in("role", ['FOUNDER', 'SUPER_ADMIN', 'ADMIN']);
 
     if (votersError) {
-      console.log("❌ [DEBUG] Eligible voters query error:", votersError.message);
+      log.debug("❌ [DEBUG] Eligible voters query error:", { detail: votersError.message });
       return NextResponse.json({ error: votersError.message }, { status: 500 });
     }
 
-    console.log("✅ [DEBUG] Found eligible voters:", eligibleVoters?.length || 0);
+    log.debug("✅ [DEBUG] Found eligible voters:", { detail: eligibleVoters?.length || 0 });
 
     // Group votes by invitation with enhanced details
     const votesByInvitation = votes.reduce((acc, vote: any) => {
@@ -244,10 +247,10 @@ export async function GET(req: NextRequest) {
       total: count || 0
     };
 
-    console.log("✅ [DEBUG] Returning response with", formattedInvitations.length, "invitations");
+    log.debug("✅ [DEBUG] Returning response with", { details: [formattedInvitations.length, "invitations"] });
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("❌ [DEBUG] Unexpected error:", e);
+    log.error("❌ [DEBUG] Unexpected error:", { detail: e });
     return NextResponse.json({ error: e.message || "Failed to fetch invitations" }, { status: 500 });
   }
 }

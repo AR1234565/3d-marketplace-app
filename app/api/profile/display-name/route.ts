@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.profile.display-name");
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +113,7 @@ export async function PUT(req: NextRequest) {
     });
 
   } catch (error: any) {
-    console.error("Display name update error:", error);
+    log.error("Display name update error:", { detail: error });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
@@ -149,7 +152,7 @@ export async function GET(req: NextRequest) {
     });
 
   } catch (error: any) {
-    console.error("Display name get error:", error);
+    log.error("Display name get error:", { detail: error });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

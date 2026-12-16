@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.blocks");
 
 interface RouteParams {
   params: {
@@ -23,13 +26,13 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
       .eq('blocked_id', params.blockedId);
 
     if (deleteError) {
-      console.error('Error unblocking user:', deleteError);
+      log.error('Error unblocking user:', { detail: deleteError });
       return NextResponse.json({ error: 'Failed to unblock user' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'User unblocked' });
   } catch (error) {
-    console.error('Block DELETE error:', error);
+    log.error('Block DELETE error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

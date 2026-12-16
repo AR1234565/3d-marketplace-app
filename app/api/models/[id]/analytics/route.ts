@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.analytics");
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +106,7 @@ export async function GET(
       .order("downloaded_at", { ascending: false });
 
     if (statsError) {
-      console.error("Analytics query error:", statsError);
+      log.error("Analytics query error:", { detail: statsError });
       return NextResponse.json({ error: "Failed to fetch analytics data" }, { status: 500 });
     }
 
@@ -161,7 +164,7 @@ export async function GET(
     });
 
   } catch (error: any) {
-    console.error("Analytics error:", error);
+    log.error("Analytics error:", { detail: error });
     return NextResponse.json({ 
       error: error.message || "Failed to fetch analytics" 
     }, { status: 500 });

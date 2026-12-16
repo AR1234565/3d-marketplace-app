@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.contacts");
 
 const AddContactSchema = z.object({
   contactId: z.string().uuid(),
@@ -45,13 +48,13 @@ export async function GET(req: NextRequest) {
     const { data: contacts, error } = await query;
 
     if (error) {
-      console.error('Error fetching contacts:', error);
+      log.error('Error fetching contacts:', { detail: error });
       return NextResponse.json({ error: 'Failed to fetch contacts' }, { status: 500 });
     }
 
     return NextResponse.json({ contacts: contacts || [] });
   } catch (error) {
-    console.error('Contacts GET error:', error);
+    log.error('Contacts GET error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -96,13 +99,13 @@ export async function POST(req: NextRequest) {
       });
 
     if (insertError) {
-      console.error('Error adding contact:', insertError);
+      log.error('Error adding contact:', { detail: insertError });
       return NextResponse.json({ error: 'Failed to add contact' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'Contact added' });
   } catch (error) {
-    console.error('Contacts POST error:', error);
+    log.error('Contacts POST error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

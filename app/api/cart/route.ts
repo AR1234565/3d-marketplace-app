@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyCartItemAdded } from '@/lib/notificationHelpers';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.cart");
 
 const AddToCartSchema = z.object({
   modelId: z.string().uuid(),
@@ -57,7 +60,7 @@ export async function GET(req: NextRequest) {
       .eq('cart_id', cart.id);
 
     if (itemsError) {
-      console.error('Error fetching cart items:', itemsError);
+      log.error('Error fetching cart items:', { detail: itemsError });
       return NextResponse.json({ error: 'Failed to fetch cart items' }, { status: 500 });
     }
 
@@ -102,7 +105,7 @@ export async function GET(req: NextRequest) {
       updatedAt: cart.updated_at
     });
   } catch (error) {
-    console.error('Cart GET error:', error);
+    log.error('Cart GET error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -140,6 +143,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'You cannot add your own model to cart' }, { status: 400 });
     }
 
+    // Free models never go through cart/checkout — they're downloadable directly
+    // (see canDownload in the product page). Reject here too so a direct API call
+    // can't build a $0 cart that Stripe would reject at session-creation time anyway.
+    if ((model.price_cents ?? 0) === 0) {
+      return NextResponse.json({ error: 'This model is free — download it directly instead of adding to cart' }, { status: 400 });
+    }
+
     // Get or create cart
     let { data: cart } = await supabaseAdmin
       .from('carts')
@@ -155,7 +165,7 @@ export async function POST(req: NextRequest) {
         .single();
 
       if (createError) {
-        console.error('Error creating cart:', createError);
+        log.error('Error creating cart:', { detail: createError });
         return NextResponse.json({ error: 'Failed to create cart' }, { status: 500 });
       }
       cart = newCart;
@@ -177,7 +187,7 @@ export async function POST(req: NextRequest) {
         .eq('id', existingItem.id);
 
       if (updateError) {
-        console.error('Error updating cart item:', updateError);
+        log.error('Error updating cart item:', { detail: updateError });
         return NextResponse.json({ error: 'Failed to update cart item' }, { status: 500 });
       }
     } else {
@@ -191,7 +201,7 @@ export async function POST(req: NextRequest) {
         });
 
       if (insertError) {
-        console.error('Error adding cart item:', insertError);
+        log.error('Error adding cart item:', { detail: insertError });
         return NextResponse.json({ error: 'Failed to add item to cart' }, { status: 500 });
       }
     }
@@ -205,7 +215,7 @@ export async function POST(req: NextRequest) {
         cartId: cart.id 
       }, { status: 200 });
   } catch (error) {
-    console.error('Cart POST error:', error);
+    log.error('Cart POST error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -236,13 +246,13 @@ export async function DELETE(req: NextRequest) {
       .eq('cart_id', cart.id);
 
     if (deleteError) {
-      console.error('Error clearing cart:', deleteError);
+      log.error('Error clearing cart:', { detail: deleteError });
       return NextResponse.json({ error: 'Failed to clear cart' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'Cart cleared' });
   } catch (error) {
-    console.error('Cart DELETE error:', error);
+    log.error('Cart DELETE error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

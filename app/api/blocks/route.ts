@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.blocks");
 
 const BlockUserSchema = z.object({
   blockedId: z.string().uuid(),
@@ -33,13 +36,13 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching blocks:', error);
+      log.error('Error fetching blocks:', { detail: error });
       return NextResponse.json({ error: 'Failed to fetch blocks' }, { status: 500 });
     }
 
     return NextResponse.json({ blocks: blocks || [] });
   } catch (error) {
-    console.error('Blocks GET error:', error);
+    log.error('Blocks GET error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -84,13 +87,13 @@ export async function POST(req: NextRequest) {
       });
 
     if (insertError) {
-      console.error('Error blocking user:', insertError);
+      log.error('Error blocking user:', { detail: insertError });
       return NextResponse.json({ error: 'Failed to block user' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'User blocked' });
   } catch (error) {
-    console.error('Blocks POST error:', error);
+    log.error('Blocks POST error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

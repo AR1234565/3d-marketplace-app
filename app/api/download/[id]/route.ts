@@ -7,8 +7,11 @@ import { SIGNED_URL_TTL, STORAGE_PATHS } from "@/lib/file-types";
 import { getPublicEnv } from "@/lib/env/publicEnv";
 import { createRequestLogger } from "@/lib/logger";
 import { signedStorageUrlMatchesProject } from "@/lib/storageSignedUrlHost";
+import { trackError } from "@/lib/monitoring";
+import { sendOpsAlert } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
+const ENDPOINT = "/api/download/[id]";
 
 export async function GET(
   req: NextRequest,
@@ -93,8 +96,15 @@ export async function GET(
       .createSignedUrl(targetFile.storage_path, SIGNED_URL_TTL.DOWNLOAD_TTL);
 
     if (signedUrlError || !signedUrlData) {
-      return NextResponse.json({ 
-        error: "Failed to generate download link" 
+      log.error("signed_url_generation_failed", { err: signedUrlError?.message, modelId: params.id });
+      trackError(ENDPOINT, "GET", signedUrlError?.message || "createSignedUrl returned no data", user?.id);
+      await sendOpsAlert("Download signed URL generation failed", {
+        modelId: params.id,
+        userId: user?.id,
+        error: signedUrlError?.message,
+      });
+      return NextResponse.json({
+        error: "Failed to generate download link"
       }, { status: 500 });
     }
 
@@ -113,8 +123,13 @@ export async function GET(
     const message =
       error instanceof Error ? error.message : "Failed to process download";
     log.error("download_failed", { err: message });
-    return NextResponse.json({ 
-      error: message 
+    trackError(ENDPOINT, "GET", message);
+    await sendOpsAlert("Download route threw an unhandled exception", {
+      modelId: params.id,
+      error: message,
+    });
+    return NextResponse.json({
+      error: message
     }, { status: 500 });
   }
 }

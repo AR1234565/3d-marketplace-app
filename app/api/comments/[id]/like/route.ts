@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabaseServer';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.comments.like");
 
 export async function POST(
   req: NextRequest,
@@ -68,7 +71,7 @@ export async function POST(
         .eq('reaction_type', reactionType);
 
       if (deleteError) {
-        console.error('Error removing reaction:', deleteError);
+        log.error('Error removing reaction:', { detail: deleteError });
         return NextResponse.json({ error: 'Failed to remove reaction' }, { status: 500 });
       }
 
@@ -84,7 +87,7 @@ export async function POST(
         });
 
       if (insertError) {
-        console.error('Error adding reaction:', insertError);
+        log.error('Error adding reaction:', { detail: insertError });
         return NextResponse.json({ error: 'Failed to add reaction' }, { status: 500 });
       }
 
@@ -99,7 +102,7 @@ export async function POST(
       .eq('reaction_type', reactionType);
 
     if (countError) {
-      console.error('Error fetching reaction count:', countError);
+      log.error('Error fetching reaction count:', { detail: countError });
       count = 0;
     } else {
       count = reactions?.length || 0;
@@ -112,7 +115,7 @@ export async function POST(
     }, { status: 200 });
 
   } catch (error: any) {
-    console.error('Comment reaction toggle error:', error);
+    log.error('Comment reaction toggle error:', { detail: error });
     return NextResponse.json({ 
       error: 'Internal server error' 
     }, { status: 500 });

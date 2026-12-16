@@ -3,6 +3,7 @@
  */
 
 import { createLogger } from "@/lib/logger";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const log = createLogger("monitoring");
 
@@ -48,7 +49,7 @@ export function trackPerformance(
   };
 
   performanceMetrics.push(metric);
-  
+
   // Keep only recent metrics
   if (performanceMetrics.length > MAX_METRICS) {
     performanceMetrics.shift();
@@ -58,6 +59,15 @@ export function trackPerformance(
   if (duration > 1000) {
     log.warn("slow_api", { method, endpoint, durationMs: duration });
   }
+
+  // Best-effort persistence: survives restarts/deploys, unlike the in-memory array
+  // above (kept for cheap "last N" reads). Never blocks or throws on failure.
+  supabaseAdmin
+    .from("performance_metrics")
+    .insert({ endpoint, method, duration_ms: duration, status_code: statusCode })
+    .then(({ error }) => {
+      if (error) log.warn("performance_persist_failed", { err: error.message });
+    });
 }
 
 /**
@@ -90,6 +100,21 @@ export function trackError(
     endpoint,
     err: error instanceof Error ? error.message : String(error),
   });
+
+  // Best-effort persistence: survives restarts/deploys, unlike the in-memory array
+  // above (kept for cheap "last N" reads). Never blocks or throws on failure.
+  supabaseAdmin
+    .from("error_logs")
+    .insert({
+      endpoint,
+      method,
+      error: errorLog.error,
+      stack: errorLog.stack || null,
+      user_id: userId || null,
+    })
+    .then(({ error: dbError }) => {
+      if (dbError) log.warn("error_persist_failed", { err: dbError.message });
+    });
 }
 
 /**

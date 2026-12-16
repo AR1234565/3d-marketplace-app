@@ -2,6 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPromotableRoles } from "@/lib/permissions";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.permissions.promotable-roles");
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,7 @@ export async function GET(req: NextRequest) {
     
     return NextResponse.json({ roles });
   } catch (error: any) {
-    console.error("Get promotable roles error:", error);
+    log.error("Get promotable roles error:", { detail: error });
     return NextResponse.json(
       { error: error.message || "Failed to get promotable roles" },
       { status: 500 }

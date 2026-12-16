@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.founder.data-list");
 
 export async function GET(req: Request) {
   try {
@@ -159,7 +162,7 @@ export async function GET(req: Request) {
     return NextResponse.json(items);
 
   } catch (error: any) {
-    console.error('Error fetching data list:', error);
+    log.error('Error fetching data list:', { detail: error });
     return NextResponse.json(
       { error: error.message || "Failed to fetch data list" },
       { status: 500 }

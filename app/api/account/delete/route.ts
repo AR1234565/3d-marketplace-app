@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.account.delete");
 
 export const runtime = "nodejs";
 
@@ -52,7 +55,7 @@ export async function POST(req: NextRequest) {
         supabaseAdmin.storage
           .from(process.env.SUPABASE_STORAGE_BUCKET || "models")
           .remove(storagePaths)
-          .catch(err => console.log("Some model files could not be deleted:", err))
+          .catch(err => log.debug("Some model files could not be deleted:", { detail: err }))
       );
     }
 
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
         supabaseAdmin.storage
           .from("previews")
           .remove(previewPaths)
-          .catch(err => console.log("Some preview files could not be deleted:", err))
+          .catch(err => log.debug("Some preview files could not be deleted:", { detail: err }))
       );
     }
 
@@ -106,7 +109,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error: any) {
-    console.error("Account deletion error:", error);
+    log.error("Account deletion error:", { detail: error });
     return NextResponse.json({ 
       error: error.message || "Failed to delete account" 
     }, { status: 500 });

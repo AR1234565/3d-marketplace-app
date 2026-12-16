@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.publish");
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -20,12 +23,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (modelError || !model) {
-      console.log('POST /api/models/[id]/publish - Model not found:', modelError);
+      log.debug('POST /api/models/[id]/publish - Model not found:', { detail: modelError });
       return NextResponse.json({ error: 'Model not found' }, { status: 404 });
     }
 
     if (model.owner_id !== user.id) {
-      console.log('POST /api/models/[id]/publish - Unauthorized access to model:', { modelOwner: model.owner_id, userId: user.id });
+      log.debug('POST /api/models/[id]/publish - Unauthorized access to model:', { modelOwner: model.owner_id, userId: user.id });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -39,11 +42,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
       if (disableTriggerError) {
         // If exec_sql doesn't exist or fails, continue anyway
-        console.warn('Could not disable trigger, continuing with update...', disableTriggerError);
+        log.warn('Could not disable trigger, continuing with update...', { detail: disableTriggerError });
       }
     } catch (e) {
       // Ignore errors when disabling trigger
-      console.warn('Error disabling trigger:', e);
+      log.warn('Error disabling trigger:', { detail: e });
     }
 
     // Update model status to LIVE
@@ -68,7 +71,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
 
     if (error) {
-      console.log('POST /api/models/[id]/publish - Database error:', error);
+      log.debug('POST /api/models/[id]/publish - Database error:', { detail: error });
       return NextResponse.json({ error: 'Failed to publish model', details: error.message }, { status: 400 });
     }
 
@@ -79,7 +82,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }, { status: 200 });
 
   } catch (e: any) {
-    console.error('POST /api/models/[id]/publish exception:', e?.message || e);
+    log.error('POST /api/models/[id]/publish exception:', { detail: e?.message || e });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

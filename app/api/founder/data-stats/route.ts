@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.founder.data-stats");
 
 export async function GET(req: Request) {
   try {
@@ -42,7 +45,7 @@ export async function GET(req: Request) {
     });
 
   } catch (error) {
-    console.error('Error fetching data stats:', error);
+    log.error('Error fetching data stats:', { detail: error });
     return NextResponse.json(
       { error: "Failed to fetch data statistics" },
       { status: 500 }

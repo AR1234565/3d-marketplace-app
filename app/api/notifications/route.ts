@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { getUserFromRequest } from "@/lib/authServer"
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.notifications");
 
 export const runtime = "nodejs"
 
@@ -44,7 +47,7 @@ export async function GET(req: NextRequest) {
     const { data: notifications, error } = await query
 
     if (error) {
-      console.error("Error fetching notifications:", error)
+      log.error("Error fetching notifications:", { detail: error })
       return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 })
     }
 
@@ -62,7 +65,7 @@ export async function GET(req: NextRequest) {
       total: notifications?.length || 0,
     })
   } catch (e: any) {
-    console.error("Error in notifications API:", e)
+    log.error("Error in notifications API:", { detail: e })
     return NextResponse.json({ error: e.message || "Failed to get notifications" }, { status: 500 })
   }
 }
@@ -108,7 +111,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (error) {
-      console.error("Error creating notification:", error)
+      log.error("Error creating notification:", { detail: error })
       return NextResponse.json({ error: "Failed to create notification" }, { status: 500 })
     }
 
@@ -117,7 +120,7 @@ export async function POST(req: NextRequest) {
       notification,
     })
   } catch (e: any) {
-    console.error("Error creating notification:", e)
+    log.error("Error creating notification:", { detail: e })
     return NextResponse.json({ error: e.message || "Failed to create notification" }, { status: 500 })
   }
 }

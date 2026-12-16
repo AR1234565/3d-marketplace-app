@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.cart");
 
 interface RouteParams {
   params: {
@@ -61,7 +64,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       .eq('id', params.itemId);
 
     if (updateError) {
-      console.error('Error updating cart item:', updateError);
+      log.error('Error updating cart item:', { detail: updateError });
       return NextResponse.json({ error: 'Failed to update cart item' }, { status: 500 });
     }
 
@@ -71,7 +74,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       quantity 
     });
   } catch (error) {
-    console.error('Cart item PUT error:', error);
+    log.error('Cart item PUT error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -113,7 +116,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
       .eq('id', params.itemId);
 
     if (deleteError) {
-      console.error('Error deleting cart item:', deleteError);
+      log.error('Error deleting cart item:', { detail: deleteError });
       return NextResponse.json({ error: 'Failed to remove item from cart' }, { status: 500 });
     }
 
@@ -122,7 +125,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
       message: 'Item removed from cart' 
     });
   } catch (error) {
-    console.error('Cart item DELETE error:', error);
+    log.error('Cart item DELETE error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

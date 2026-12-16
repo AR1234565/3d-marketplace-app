@@ -3,6 +3,9 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { signAvatarPaths } from "@/lib/avatarSignedUrl";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.comments");
 
 const CreateCommentSchema = z.object({
   content: z.string().trim().min(1).max(2000),
@@ -52,7 +55,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .range(offset, offset + limit - 1);
 
     if (error) {
-      console.error('Comments fetch error:', error);
+      log.error('Comments fetch error:', { detail: error });
       return NextResponse.json({ error: "Failed to fetch comments" }, { status: 500 });
     }
 
@@ -83,7 +86,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           .order('created_at', { ascending: true });
 
         if (repliesError) {
-          console.error('Replies fetch error:', repliesError);
+          log.error('Replies fetch error:', { detail: repliesError });
           // Continue without replies rather than failing completely
         } else {
           // Group replies by parent comment
@@ -162,7 +165,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
 
   } catch (error) {
-    console.error('Get comments error:', error);
+    log.error('Get comments error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -231,7 +234,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (commentError) {
-      console.error('Comment creation error:', commentError);
+      log.error('Comment creation error:', { detail: commentError });
       return NextResponse.json({ error: "Failed to create comment" }, { status: 500 });
     }
 
@@ -241,7 +244,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
 
   } catch (error) {
-    console.error('Create comment error:', error);
+    log.error('Create comment error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

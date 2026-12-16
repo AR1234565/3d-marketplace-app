@@ -2,6 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserPermissions } from "@/lib/permissions";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.permissions.user-permissions");
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +30,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ permissions });
   } catch (error: any) {
-    console.error("Get user permissions error:", error);
+    log.error("Get user permissions error:", { detail: error });
     return NextResponse.json(
       { error: error.message || "Failed to get permissions" },
       { status: 500 }

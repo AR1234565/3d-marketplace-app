@@ -3,6 +3,9 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { signAvatarPaths } from "@/lib/avatarSignedUrl";
 import { hasCompletedPurchase } from "@/lib/orderEntitlement";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.reviews");
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -46,7 +49,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .range(offset, offset + limit - 1);
 
     if (error) {
-      console.error('Reviews fetch error:', error);
+      log.error('Reviews fetch error:', { detail: error });
       return NextResponse.json({ error: "Failed to fetch reviews" }, { status: 500 });
     }
 
@@ -80,7 +83,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
 
   } catch (error) {
-    console.error('Get reviews error:', error);
+    log.error('Get reviews error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -161,7 +164,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (reviewError) {
-      console.error('Review creation error:', reviewError);
+      log.error('Review creation error:', { detail: reviewError });
       return NextResponse.json({ error: "Failed to create review" }, { status: 500 });
     }
 
@@ -189,7 +192,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           .eq('id', params.id);
       }
     } catch (aggregateError) {
-      console.error('Failed to update model aggregates:', aggregateError);
+      log.error('Failed to update model aggregates:', { detail: aggregateError });
       // Don't fail the review creation if aggregate update fails
     }
 
@@ -199,7 +202,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
 
   } catch (error) {
-    console.error('Create review error:', error);
+    log.error('Create review error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

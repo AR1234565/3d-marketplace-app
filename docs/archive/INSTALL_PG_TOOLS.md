@@ -46,7 +46,7 @@ scoop install supabase
 supabase login
 
 # Link to your live project
-supabase link --project-ref abwoinsnezjckwwndwld
+supabase link --project-ref YOUR_PROJECT_REF
 
 # Pull schema
 supabase db pull
@@ -65,7 +65,7 @@ I've created `sync_data.js` that syncs data using the Supabase API.
 
 2. Create `.env.sync` file:
    ```env
-   LIVE_SUPABASE_URL=https://abwoinsnezjckwwndwld.supabase.co
+   LIVE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
    LIVE_SUPABASE_KEY=your-service-role-key-here
    ```
 

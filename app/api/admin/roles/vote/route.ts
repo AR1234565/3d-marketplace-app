@@ -3,6 +3,9 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.admin.roles.vote");
 
 export const runtime = "nodejs";
 
@@ -159,7 +162,7 @@ export async function POST(req: NextRequest) {
         const totalEligibleVoters = eligibleVoters.length;
         const totalVotesCast = approveVotes + rejectVotes;
         
-        console.log(`🗳️ [DEBUG] Voting status: ${totalVotesCast}/${totalEligibleVoters} votes cast`);
+        log.debug(`🗳️ [DEBUG] Voting status: ${totalVotesCast}/${totalEligibleVoters} votes cast`);
         
         // Check if all eligible voters have voted
         if (totalVotesCast >= totalEligibleVoters) {
@@ -189,7 +192,7 @@ export async function POST(req: NextRequest) {
 
       // If approved, update user role
       if (newStatus === 'approved') {
-        console.log("🎯 [DEBUG] Attempting to update user role for:", invitation.email, "to", invitation.target_role);
+        log.debug("🎯 [DEBUG] Attempting to update user role for:", { details: [invitation.email, "to", invitation.target_role] });
         
         const { data: targetUser, error: userError } = await supabaseAdmin
           .from("profiles")
@@ -198,9 +201,9 @@ export async function POST(req: NextRequest) {
           .single();
 
         if (userError) {
-          console.error("❌ [DEBUG] Error finding target user:", userError.message);
+          log.error("❌ [DEBUG] Error finding target user:", { detail: userError.message });
         } else if (targetUser) {
-          console.log("✅ [DEBUG] Found target user:", targetUser.id, "current role:", targetUser.role);
+          log.debug("✅ [DEBUG] Found target user:", { details: [targetUser.id, "current role:", targetUser.role] });
           
           const { error: updateError } = await supabaseAdmin
             .from("profiles")
@@ -212,15 +215,15 @@ export async function POST(req: NextRequest) {
             .eq("id", targetUser.id);
 
           if (updateError) {
-            console.error("❌ [DEBUG] Error updating user role:", updateError.message);
+            log.error("❌ [DEBUG] Error updating user role:", { detail: updateError.message });
           } else {
-            console.log("✅ [DEBUG] Successfully updated user role to:", invitation.target_role);
+            log.debug("✅ [DEBUG] Successfully updated user role to:", { detail: invitation.target_role });
           }
         }
       }
       // If rejected, log the rejection with professional message
       else if (newStatus === 'rejected') {
-        console.log("❌ [DEBUG] Role change rejected for:", invitation.email);
+        log.debug("❌ [DEBUG] Role change rejected for:", { detail: invitation.email });
         
         // Log rejection reason for audit trail
         await supabaseAdmin
@@ -267,7 +270,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("Role vote error:", e);
+    log.error("Role vote error:", { detail: e });
     return NextResponse.json({ error: e.message || "Failed to cast vote" }, { status: 500 });
   }
 }

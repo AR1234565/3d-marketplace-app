@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.users");
 
 // GET /api/users - Get list of users for messaging
 export async function GET(req: NextRequest) {
@@ -30,7 +33,7 @@ export async function GET(req: NextRequest) {
     const { data: users, error } = await query;
 
     if (error) {
-      console.error('Error fetching users:', error);
+      log.error('Error fetching users:', { detail: error });
       return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
     }
 
@@ -46,7 +49,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ users: safeUsers });
   } catch (error) {
-    console.error('Users GET error:', error);
+    log.error('Users GET error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -5,6 +5,10 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { createCheckoutSession, constructLineItems } from '@/lib/stripe';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { createRequestLogger } from '@/lib/logger';
+import { trackError } from '@/lib/monitoring';
+import { sendOpsAlert } from '@/lib/email';
+
+const ENDPOINT = '/api/checkout';
 
 const CheckoutSchema = z.object({
   items: z
@@ -118,6 +122,8 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     log.error('checkout_failed', { err: error?.message });
+    trackError(ENDPOINT, 'POST', error as Error);
+    await sendOpsAlert('Checkout session creation failed', { error: error?.message });
     return NextResponse.json({
       error: error.message || 'Failed to create checkout session'
     }, { status: 500 });

@@ -8,6 +8,9 @@ import {
   toOrderItemContracts,
   type RawOrderItemRow,
 } from '@/lib/api/orderContract';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.orders");
 
 interface RouteParams {
   params: {
@@ -58,7 +61,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       .eq('order_id', params.id);
 
     if (itemsError) {
-      console.error('Error fetching order items:', itemsError);
+      log.error('Error fetching order items:', { detail: itemsError });
       return apiJsonError('Failed to fetch order items', 500, 'ORDER_ITEMS_FAILED');
     }
 
@@ -80,7 +83,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ order: payload });
   } catch (error) {
-    console.error('Order GET error:', error);
+    log.error('Order GET error:', { detail: error });
     return apiJsonError('Internal server error', 500, 'INTERNAL');
   }
 }

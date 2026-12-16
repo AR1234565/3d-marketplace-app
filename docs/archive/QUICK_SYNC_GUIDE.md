@@ -1,8 +1,15 @@
 # Quick Sync Guide - Live to Local
 
+> **Note (public release):** the original helper scripts (`sync_data.js`,
+> `sync_live_to_local.sh`, `sync_live_to_local.ps1`) were removed from this
+> repository because they hard-coded a live project reference and expected a
+> service-role key on the command line. Use the Supabase CLI flow in
+> [`SYNC_WITH_CLI.md`](./SYNC_WITH_CLI.md) instead, or export the variables
+> below and run your own script locally.
+
 ## Step 1: Get Your Live Supabase Service Role Key
 
-1. Go to your live Supabase Dashboard: https://supabase.com/dashboard/project/abwoinsnezjckwwndwld
+1. Go to your live Supabase Dashboard: https://supabase.com/dashboard/project/YOUR_PROJECT_REF
 2. Navigate to **Settings** → **API**
 3. Copy the **`service_role` key** (the secret one, not the anon key)
 4. ⚠️ Keep this secret! Never commit it to git.
@@ -21,7 +28,7 @@
 
 1. Create a `.env.sync` file (or add to your existing `.env.local`):
    ```env
-   LIVE_SUPABASE_URL=https://abwoinsnezjckwwndwld.supabase.co
+   LIVE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
    LIVE_SUPABASE_KEY=your-service-role-key-here
    LOCAL_SUPABASE_URL=http://localhost:54321
    LOCAL_SUPABASE_KEY=your-local-service-role-key-here
@@ -42,7 +49,7 @@
 ### Option B: Direct Command Line
 
 ```powershell
-$env:LIVE_SUPABASE_URL="https://abwoinsnezjckwwndwld.supabase.co"
+$env:LIVE_SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"
 $env:LIVE_SUPABASE_KEY="your-service-role-key-here"
 $env:LOCAL_SUPABASE_URL="http://localhost:54321"
 $env:LOCAL_SUPABASE_KEY="your-local-service-role-key-here"

@@ -1,8 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { signPath } from '@/lib/signedUrl';
 import { signAvatarPath } from '@/lib/avatarSignedUrl';
 import { apiJsonError } from '@/lib/api/response';
+import { getUserFromRequest } from '@/lib/authServer';
+import { STORAGE_PATHS } from '@/lib/file-types';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models");
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
@@ -18,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       .maybeSingle();
 
     if (error) {
-      console.error('GET /api/models/[id] query error:', error);
+      log.error('GET /api/models/[id] query error:', { detail: error });
       return apiJsonError('Not found', 404, 'MODEL_NOT_FOUND');
     }
     if (!data) return apiJsonError('Not found', 404, 'MODEL_NOT_FOUND');
@@ -110,7 +115,82 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     }, { status: 200 });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.error('GET /api/models/[id] exception:', msg);
+    log.error('GET /api/models/[id] exception:', { detail: msg });
+    return apiJsonError('Internal server error', 500, 'INTERNAL');
+  }
+}
+
+/**
+ * DELETE: remove an incomplete upload and any files it already wrote to storage.
+ * Only allowed on DRAFT models the caller owns — once a model has ever been LIVE,
+ * this route refuses, so it can't be used to quietly take down a real listing.
+ */
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return apiJsonError('Unauthorized', 401, 'UNAUTHORIZED');
+    }
+
+    const { data: model, error: modelError } = await supabaseAdmin
+      .from('models')
+      .select('id, owner_id, status')
+      .eq('id', params.id)
+      .single();
+
+    if (modelError || !model) {
+      return apiJsonError('Not found', 404, 'MODEL_NOT_FOUND');
+    }
+
+    if (model.owner_id !== user.id) {
+      return apiJsonError('Forbidden', 403, 'FORBIDDEN');
+    }
+
+    if (model.status !== 'DRAFT') {
+      return apiJsonError('Only draft (incomplete) uploads can be deleted this way', 400, 'NOT_DRAFT');
+    }
+
+    const { data: files } = await supabaseAdmin
+      .from('model_files')
+      .select('storage_path')
+      .eq('model_id', params.id);
+
+    const storagePaths = new Set<string>((files || []).map((f) => f.storage_path).filter(Boolean));
+
+    // Fallback: the client may know about files it uploaded before model_files
+    // rows existed (e.g. the model_files insert step itself failed).
+    let body: { storagePaths?: string[] } = {};
+    try {
+      body = await req.json();
+    } catch {
+      // no body provided — fine, storagePaths from DB is enough
+    }
+    for (const p of body.storagePaths || []) {
+      if (typeof p === 'string' && p) storagePaths.add(p);
+    }
+
+    if (storagePaths.size > 0) {
+      const { error: removeError } = await supabaseAdmin.storage
+        .from(STORAGE_PATHS.BUCKET)
+        .remove(Array.from(storagePaths));
+      if (removeError) {
+        log.warn('draft_cleanup_storage_remove_failed', { detail: removeError.message });
+        // Continue — an orphaned storage object is far less harmful than a stuck DRAFT row.
+      }
+    }
+
+    await supabaseAdmin.from('model_files').delete().eq('model_id', params.id);
+    const { error: deleteError } = await supabaseAdmin.from('models').delete().eq('id', params.id);
+
+    if (deleteError) {
+      log.error('draft_cleanup_model_delete_failed', { detail: deleteError.message });
+      return apiJsonError('Failed to delete draft model', 500, 'DELETE_FAILED');
+    }
+
+    return NextResponse.json({ success: true, removedFiles: storagePaths.size });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    log.error('DELETE /api/models/[id] exception:', { detail: msg });
     return apiJsonError('Internal server error', 500, 'INTERNAL');
   }
 }

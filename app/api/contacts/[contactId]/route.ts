@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.contacts");
 
 interface RouteParams {
   params: {
@@ -29,13 +32,13 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
       .eq('contact_id', params.contactId);
 
     if (deleteError) {
-      console.error('Error removing contact:', deleteError);
+      log.error('Error removing contact:', { detail: deleteError });
       return NextResponse.json({ error: 'Failed to remove contact' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'Contact removed' });
   } catch (error) {
-    console.error('Contact DELETE error:', error);
+    log.error('Contact DELETE error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -69,13 +72,13 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       .eq('contact_id', params.contactId);
 
     if (updateError) {
-      console.error('Error updating contact:', updateError);
+      log.error('Error updating contact:', { detail: updateError });
       return NextResponse.json({ error: 'Failed to update contact' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'Contact updated' });
   } catch (error) {
-    console.error('Contact PUT error:', error);
+    log.error('Contact PUT error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

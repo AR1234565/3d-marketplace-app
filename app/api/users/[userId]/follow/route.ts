@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.users.follow");
 
 /**
  * POST /api/users/[userId]/follow
@@ -55,13 +58,13 @@ export async function POST(
       });
 
     if (insertError) {
-      console.error('Error following user:', insertError);
+      log.error('Error following user:', { detail: insertError });
       return NextResponse.json({ error: 'Failed to follow user' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'User followed successfully' });
   } catch (error) {
-    console.error('Follow user error:', error);
+    log.error('Follow user error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -94,13 +97,13 @@ export async function DELETE(
       .eq('contact_id', userId);
 
     if (deleteError) {
-      console.error('Error unfollowing user:', deleteError);
+      log.error('Error unfollowing user:', { detail: deleteError });
       return NextResponse.json({ error: 'Failed to unfollow user' }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: 'User unfollowed successfully' });
   } catch (error) {
-    console.error('Unfollow user error:', error);
+    log.error('Unfollow user error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

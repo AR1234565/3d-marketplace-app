@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getUserFromRequest } from '@/lib/authServer';
 import { checkAccess } from '@/lib/permissions';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.admin.community-analytics");
 
 /**
  * GET /api/admin/community-analytics
@@ -182,7 +185,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Analytics API error:', error);
+    log.error('Analytics API error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

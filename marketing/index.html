@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3D Verse — a marketplace for 3D digital assets, by Techversol</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin: 0; text-wrap: pretty;
+    background:
+      radial-gradient(1200px 720px at 82% -160px, color-mix(in srgb, var(--color-accent-900) 75%, transparent), transparent 60%),
+      radial-gradient(1100px 800px at -10% 100%, color-mix(in srgb, black 30%, transparent), transparent 55%),
+      var(--color-bg); }
+  a:hover { color: var(--color-accent-300); }
+  .nav a[data-off] { color: color-mix(in srgb, var(--color-text) 40%, transparent); cursor: default; }
+</style>
+</head>
+<body>
+<div style="font-family: var(--font-body); color: var(--color-text); min-height: 100%; padding-bottom: 8px">
+
+  <nav class="nav" style="max-width: 1180px; margin: 0 auto; padding: 18px clamp(20px, 5vw, 56px); gap: 24px; flex-wrap: wrap">
+    <span class="nav-brand" style="display: flex; align-items: baseline; gap: 10px; margin-right: auto">
+      3D&nbsp;Verse
+      <span style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 50%, transparent)">by Techversol</span>
+    </span>
+    <a href="#what">What we sell</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="support.html">Support</a>
+    <span class="tag tag-outline">Launching early 2027</span>
+  </nav>
+
+  <section style="max-width: 1180px; margin: 0 auto; padding: clamp(48px, 8vw, 104px) clamp(20px, 5vw, 56px) 76px">
+    <p style="display: flex; align-items: center; gap: 12px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 22px">
+      <span style="width: 44px; height: 1px; background: var(--color-accent); display: block"></span>
+      Coming soon
+    </p>
+    <h1 style="font-family: var(--font-heading); font-weight: 500; font-size: clamp(40px, 6.2vw, 82px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 28px; margin-left: -0.06em; max-width: 20ch">
+      A marketplace for 3D digital assets.
+    </h1>
+    <p style="font-size: 17px; line-height: 1.65; max-width: 62ch; margin: 0 0 28px; color: var(--color-text)">
+      Techversol provides 3DVerse (3dverse.io), an online marketplace where customers purchase digital 3D models and related digital assets. Products are delivered electronically through the customer’s account. No physical goods are shipped.
+    </p>
+    <p style="font-size: 15.5px; line-height: 1.65; max-width: 62ch; margin: 0 0 32px; color: color-mix(in srgb, var(--color-text) 75%, transparent)">
+      The marketplace is in development and opens to buyers and creators in early 2027. Checkout is not yet live; the pages below describe exactly how buying, selling and refunds will work.
+    </p>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap">
+      <a class="btn btn-primary" href="#what">What we sell</a>
+      <a class="btn btn-secondary" href="support.html">Contact us</a>
+    </div>
+  </section>
+
+  <section aria-label="3D Verse at a glance" style="background: radial-gradient(900px 420px at 85% -40%, color-mix(in srgb, var(--color-section-glow) 70%, transparent), transparent 64%), var(--color-section)">
+    <div style="max-width: 1180px; margin: 0 auto; padding: 68px clamp(20px, 5vw, 56px); display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 40px 28px">
+      <div>
+        <p style="font-family: var(--font-heading); font-weight: 500; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.1; margin: 0; font-feature-settings: 'tnum' 1">$5–$200</p>
+        <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; margin: 14px 0 0; color: color-mix(in srgb, var(--color-text) 70%, transparent)">Typical asset price</p>
+      </div>
+      <div>
+        <p style="font-family: var(--font-heading); font-weight: 500; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.1; margin: 0; font-feature-settings: 'tnum' 1">85%</p>
+        <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; margin: 14px 0 0; color: color-mix(in srgb, var(--color-text) 70%, transparent)">Paid to the creator</p>
+      </div>
+      <div>
+        <p style="font-family: var(--font-heading); font-weight: 500; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.1; margin: 0; font-feature-settings: 'tnum' 1">10</p>
+        <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; margin: 14px 0 0; color: color-mix(in srgb, var(--color-text) 70%, transparent)">Asset categories</p>
+      </div>
+      <div>
+        <p style="font-family: var(--font-heading); font-weight: 500; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.1; margin: 0">Digital</p>
+        <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; margin: 14px 0 0; color: color-mix(in srgb, var(--color-text) 70%, transparent)">Delivery only — nothing ships</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="what" style="max-width: 1180px; margin: 0 auto; padding: 88px clamp(20px, 5vw, 56px) 40px">
+    <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 20px">What we sell</p>
+    <div style="display: grid; gap: 32px; align-items: start; max-width: 70ch">
+      <div>
+        <h2 style="font-size: clamp(26px, 2.8vw, 34px); line-height: 1.2; margin: 0 0 18px">Ten categories of 3D files, licensed by the creator who made them</h2>
+        <p style="font-size: 15.5px; line-height: 1.65; margin: 0; color: color-mix(in srgb, var(--color-text) 78%, transparent)">
+          Every listing is a downloadable file set — meshes, textures, rigs, scene files and documentation — sold by an independent creator. Licence terms are set per creator on each listing, and the licence you bought is recorded in your account alongside the download.
+        </p>
+      </div>
+      
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 44px">
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Characters</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Environments</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Vehicles</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Props &amp; furniture</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Architecture / CAD</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Animations &amp; rigs</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Materials &amp; textures</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Game-ready kits</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">3D-print models</span>
+      <span class="tag tag-neutral" style="font-size: 13px; padding: 7px 14px">Scanned photogrammetry</span>
+    </div>
+  </section>
+
+  <section id="how" style="max-width: 1180px; margin: 0 auto; padding: 60px clamp(20px, 5vw, 56px) 40px">
+    <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 28px">How it works</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px">
+      <div style="display: grid; gap: 10px; padding-top: 22px; background: linear-gradient(to right, transparent, var(--color-neutral-700) 0, var(--color-neutral-700) calc(100% - 48px), transparent) no-repeat top / 100% 1px">
+        <p style="font-size: 15px; color: var(--color-accent); margin: 0; font-feature-settings: 'tnum' 1">01</p>
+        <h3 style="font-size: 21px; line-height: 1.25; margin: 0">Buyers browse and pay</h3>
+        <p style="font-size: 15px; line-height: 1.6; margin: 0; color: color-mix(in srgb, var(--color-text) 78%, transparent)">Search by category, format and licence. Card payments are processed by Stripe; 3D Verse never stores card details.</p>
+      </div>
+      <div style="display: grid; gap: 10px; padding-top: 22px; background: linear-gradient(to right, transparent, var(--color-neutral-700) 0, var(--color-neutral-700) calc(100% - 48px), transparent) no-repeat top / 100% 1px">
+        <p style="font-size: 15px; color: var(--color-accent); margin: 0; font-feature-settings: 'tnum' 1">02</p>
+        <h3 style="font-size: 21px; line-height: 1.25; margin: 0">Files arrive in the account</h3>
+        <p style="font-size: 15px; line-height: 1.6; margin: 0; color: color-mix(in srgb, var(--color-text) 78%, transparent)">Downloads unlock immediately after payment, in the buyer’s 3D Verse account, with the receipt and licence attached. No physical goods are shipped.</p>
+      </div>
+      <div style="display: grid; gap: 10px; padding-top: 22px; background: linear-gradient(to right, transparent, var(--color-neutral-700) 0, var(--color-neutral-700) calc(100% - 48px), transparent) no-repeat top / 100% 1px">
+        <p style="font-size: 15px; color: var(--color-accent); margin: 0; font-feature-settings: 'tnum' 1">03</p>
+        <h3 style="font-size: 21px; line-height: 1.25; margin: 0">Creators list and get paid</h3>
+        <p style="font-size: 15px; line-height: 1.6; margin: 0; color: color-mix(in srgb, var(--color-text) 78%, transparent)">Creators upload files, set their own price and licence, and keep 85% of each sale. 3D Verse retains 15% as the platform commission.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" style="max-width: 1180px; margin: 0 auto; padding: 60px clamp(20px, 5vw, 56px) 40px">
+    <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 20px">Pricing</p>
+    <h2 style="font-size: clamp(26px, 2.8vw, 34px); line-height: 1.2; margin: 0 0 24px; max-width: 24ch">Free to browse. You pay per asset.</h2>
+    <div style="max-width: 760px">
+      <table class="table">
+        <tbody>
+          <tr>
+            <td style="width: 44%; color: color-mix(in srgb, var(--color-text) 70%, transparent)">Browsing and account</td>
+            <td>Free</td>
+          </tr>
+          <tr>
+            <td style="color: color-mix(in srgb, var(--color-text) 70%, transparent)">Asset price</td>
+            <td>Set by the creator, typically $5–$200 per asset</td>
+          </tr>
+          <tr>
+            <td style="color: color-mix(in srgb, var(--color-text) 70%, transparent)">Platform commission</td>
+            <td>15% of each sale, retained by 3D Verse</td>
+          </tr>
+          <tr>
+            <td style="color: color-mix(in srgb, var(--color-text) 70%, transparent)">Creator payout</td>
+            <td>85% of each sale, after the refund window closes</td>
+          </tr>
+          <tr>
+            <td style="color: color-mix(in srgb, var(--color-text) 70%, transparent)">Subscriptions</td>
+            <td>None. There are no recurring charges.</td>
+          </tr>
+          <tr>
+            <td style="color: color-mix(in srgb, var(--color-text) 70%, transparent)">Currency</td>
+            <td>All prices in USD</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="trust" style="max-width: 1180px; margin: 0 auto; padding: 60px clamp(20px, 5vw, 56px) 20px">
+    <p style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 28px">Policies</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px">
+      <div class="card elev-sm" style="padding: 20px; gap: 10px">
+        <p class="card-kicker" style="margin: 0">Refunds</p>
+        <p class="card-title" style="margin: 0">14-day refund window</p>
+        <p class="card-body" style="font-size: 14px; line-height: 1.6; opacity: 0.8">Digital files can be refunded within 14 days of purchase where the asset is faulty, misdescribed, or not downloadable. Requests go to support and are answered within two business days.</p>
+        <a href="refunds.html" style="font-size: 13px">Refund &amp; returns policy →</a>
+      </div>
+      <div class="card elev-sm" style="padding: 20px; gap: 10px">
+        <p class="card-kicker" style="margin: 0">Licensing</p>
+        <p class="card-title" style="margin: 0">Set by the creator</p>
+        <p class="card-body" style="font-size: 14px; line-height: 1.6; opacity: 0.8">Each listing carries its own licence, written by the creator who made the asset. The full terms are shown before checkout and stored with the purchase.</p>
+        <a href="terms.html#licensing" style="font-size: 13px">Licence terms →</a>
+      </div>
+      <div class="card elev-sm" style="padding: 20px; gap: 10px">
+        <p class="card-kicker" style="margin: 0">Payments</p>
+        <p class="card-title" style="margin: 0">Processed by Stripe</p>
+        <p class="card-body" style="font-size: 14px; line-height: 1.6; opacity: 0.8">Card payments are handled by Stripe. 3D Verse does not see or store card numbers. Receipts are issued by email and kept in the buyer’s account.</p>
+        <a href="privacy.html" style="font-size: 13px">Privacy policy →</a>
+      </div>
+      <div class="card elev-sm" style="padding: 20px; gap: 10px">
+        <p class="card-kicker" style="margin: 0">Support</p>
+        <p class="card-title" style="margin: 0">support@3dverse.com</p>
+        <p class="card-body" style="font-size: 14px; line-height: 1.6; opacity: 0.8">Email us with any question about an order, a licence or a listing. We reply within two business days, Monday to Friday.</p>
+        <a href="support.html" style="font-size: 13px">Contact &amp; support →</a>
+      </div>
+    </div>
+  </section>
+
+  <footer style="max-width: 1180px; margin: 0 auto; padding: 72px clamp(20px, 5vw, 56px) 56px">
+    <hr class="hr" style="margin: 0 0 40px" />
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px">
+      <div>
+        <p style="font-family: var(--font-heading); font-weight: 500; font-size: 18px; margin: 0 0 12px">3D Verse</p>
+        <p style="font-size: 14px; line-height: 1.65; margin: 0; color: color-mix(in srgb, var(--color-text) 72%, transparent)">
+          3D Verse is a product of Techversol.
+        </p>
+        <p style="font-size: 14px; line-height: 1.65; margin: 10px 0 0; color: color-mix(in srgb, var(--color-text) 55%, transparent)">
+          Techversol is a 3D visualization and immersive technology company with its USA headquarters located at 8 The Green, Ste 16430, Dover, DE 19901.
+        </p>
+      </div>
+      <div>
+        <p style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 14px; color: color-mix(in srgb, var(--color-text) 50%, transparent)">Legal</p>
+        <div style="display: grid; gap: 8px; font-size: 14px">
+          <a href="terms.html">Terms of Service</a>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="refunds.html">Refund &amp; Returns Policy</a>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 14px; color: color-mix(in srgb, var(--color-text) 50%, transparent)">Contact</p>
+        <div style="display: grid; gap: 8px; font-size: 14px">
+          <a href="mailto:support@3dverse.com">support@3dverse.com</a>
+          <a href="support.html">Support &amp; enquiries</a>
+          <span style="color: color-mix(in srgb, var(--color-text) 55%, transparent)">3dverse.io</span>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 14px; color: color-mix(in srgb, var(--color-text) 50%, transparent)">Status</p>
+        <p style="font-size: 14px; line-height: 1.65; margin: 0; color: color-mix(in srgb, var(--color-text) 72%, transparent)">Launching early 2027. Checkout opens at launch.</p>
+      </div>
+    </div>
+    <p style="font-size: 13px; margin: 40px 0 0; color: color-mix(in srgb, var(--color-text) 45%, transparent)">© 2026 Techversol. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

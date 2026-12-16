@@ -3,6 +3,9 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.admin.roles.demote");
 
 export const runtime = "nodejs";
 
@@ -145,7 +148,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("User demotion error:", e);
+    log.error("User demotion error:", { detail: e });
     return NextResponse.json({ error: e.message || "Failed to demote user" }, { status: 500 });
   }
 }

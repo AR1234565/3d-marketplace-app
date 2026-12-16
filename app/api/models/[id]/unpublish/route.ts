@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.unpublish");
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -20,12 +23,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (modelError || !model) {
-      console.log('POST /api/models/[id]/unpublish - Model not found:', modelError);
+      log.debug('POST /api/models/[id]/unpublish - Model not found:', { detail: modelError });
       return NextResponse.json({ error: 'Model not found' }, { status: 404 });
     }
 
     if (model.owner_id !== user.id) {
-      console.log('POST /api/models/[id]/unpublish - Unauthorized access to model:', { modelOwner: model.owner_id, userId: user.id });
+      log.debug('POST /api/models/[id]/unpublish - Unauthorized access to model:', { modelOwner: model.owner_id, userId: user.id });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -38,7 +41,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (error) {
-      console.log('POST /api/models/[id]/unpublish - Database error:', error);
+      log.debug('POST /api/models/[id]/unpublish - Database error:', { detail: error });
       return NextResponse.json({ error: 'Failed to unpublish model', details: error.message }, { status: 400 });
     }
 
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }, { status: 200 });
 
   } catch (e: any) {
-    console.error('POST /api/models/[id]/unpublish exception:', e?.message || e);
+    log.error('POST /api/models/[id]/unpublish exception:', { detail: e?.message || e });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

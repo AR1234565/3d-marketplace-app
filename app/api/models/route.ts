@@ -6,6 +6,9 @@ import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { signPath } from '@/lib/signedUrl';
 import { toStoragePathFromRow } from '@/lib/path';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models");
 
 const CreateModelSchema = z.object({
   title: z.string().min(1).max(200),
@@ -40,7 +43,7 @@ export async function GET(req: Request) {
     // Get total count
     const { count, error: countError } = await countQuery;
     if (countError) {
-      console.error('GET /api/models count error:', countError);
+      log.error('GET /api/models count error:', { detail: countError });
     }
 
     // Build query for data - IMPORTANT: Filter BEFORE applying range/pagination
@@ -62,7 +65,7 @@ export async function GET(req: Request) {
 
     const { data, error } = await q;
     if (error) {
-      console.error('GET /api/models query error:', error);
+      log.error('GET /api/models query error:', { detail: error });
       const total = count || 0;
       const totalPages = Math.ceil(total / limit);
       return NextResponse.json({ 
@@ -105,7 +108,7 @@ export async function GET(req: Request) {
       totalPages 
     }, { status: 200 });
   } catch (e: any) {
-    console.error('GET /api/models exception:', e?.message || e);
+    log.error('GET /api/models exception:', { detail: e?.message || e });
     return NextResponse.json({ 
       data: [], 
       total: 0, 
@@ -124,7 +127,7 @@ export async function POST(req: Request) {
     // Use the working authentication method
     const user = await getUserFromRequest(req);
     
-    console.log('POST /api/models - Auth check:', { 
+    log.debug('POST /api/models - Auth check:', { 
       hasUser: !!user,
       userId: user?.id
     });
@@ -135,16 +138,16 @@ export async function POST(req: Request) {
     let body;
     try {
       body = await req.json();
-      console.log('POST /api/models - Request body:', body);
-      console.log('POST /api/models - Body type:', typeof body, 'Keys:', Object.keys(body));
+      log.debug('POST /api/models - Request body:', { detail: body });
+      log.debug('POST /api/models - Body type:', { details: [typeof body, 'Keys:', Object.keys(body)] });
     } catch (parseError) {
-      console.log('POST /api/models - JSON parse error:', parseError);
+      log.debug('POST /api/models - JSON parse error:', { detail: parseError });
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
     
     const validation = CreateModelSchema.safeParse(body);
     if (!validation.success) {
-      console.log('POST /api/models - Validation error:', validation.error.issues);
+      log.debug('POST /api/models - Validation error:', { detail: validation.error.issues });
       return NextResponse.json({ 
         error: 'Invalid request data', 
         details: validation.error.issues,
@@ -155,7 +158,7 @@ export async function POST(req: Request) {
     const { title, description, price_cents } = validation.data;
 
     // Insert new model using admin client (bypasses RLS)
-    console.log('POST /api/models - Inserting model:', { title, description, price_cents, owner_id: user.id });
+    log.debug('POST /api/models - Inserting model:', { title, description, price_cents, owner_id: user.id });
     
     const { data, error } = await supabaseAdmin
       .from('models')
@@ -170,13 +173,13 @@ export async function POST(req: Request) {
       .single();
 
     if (error) {
-      console.log('POST /api/models - Database error:', error);
+      log.debug('POST /api/models - Database error:', { detail: error });
       return NextResponse.json({ error: 'Failed to create model', details: error.message }, { status: 400 });
     }
 
     return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (e: any) {
-    console.error('POST /api/models exception:', e?.message || e);
+    log.error('POST /api/models exception:', { detail: e?.message || e });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -3,6 +3,9 @@ import { createSupabaseServerClient } from '@/lib/supabaseServer';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { signPath } from '@/lib/signedUrl';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.favorites");
 
 export async function GET(req: NextRequest) {
   try {
@@ -37,7 +40,7 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false });
 
     if (favoritesError) {
-      console.error('Error fetching favorites:', favoritesError);
+      log.error('Error fetching favorites:', { detail: favoritesError });
       return NextResponse.json({ error: 'Failed to fetch favorites' }, { status: 500 });
     }
 
@@ -74,7 +77,7 @@ export async function GET(req: NextRequest) {
     }, { status: 200 });
 
   } catch (error: any) {
-    console.error('Favorites list error:', error);
+    log.error('Favorites list error:', { detail: error });
     return NextResponse.json({ 
       error: 'Internal server error' 
     }, { status: 500 });

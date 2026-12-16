@@ -262,77 +262,33 @@ export default function MyModelsPage() {
     setUploadError("");
     setUploadSuccess("");
 
+    // Populated once the model row exists, so a failure anywhere after that point
+    // can clean up: delete whatever was uploaded to storage and the DRAFT row itself,
+    // instead of leaving an orphaned file with nothing pointing to it.
+    let createdModelId: string | null = null;
+    const uploadedStoragePaths: string[] = [];
+
+    const cleanupFailedUpload = async () => {
+      if (!createdModelId) return; // nothing was created yet — nothing to clean up
+      try {
+        await authedFetch(`/api/models/${createdModelId}`, {
+          method: "DELETE",
+          jsonBody: { storagePaths: uploadedStoragePaths },
+        });
+      } catch {
+        // Best-effort: the failed-upload error is what the user needs to see, not this.
+      }
+    };
+
     try {
-      // Generate model_id once and preserve it across all steps
-      const modelId = crypto.randomUUID();
-      
-      // Step 1: Upload model file with model_id
-      const modelFormData = new FormData();
-      modelFormData.append("file", modelFile);
-      
-      const modelResponse = await authedFetch("/api/upload", {
-        method: "POST",
-        headers: {
-          "x-model-id": modelId,
-          "x-filename": modelFile.name,
-        },
-        body: modelFormData,
-      });
-      
-      const modelData = await modelResponse.json();
-      if (modelData.error) {
-        throw new Error(modelData.error);
-      }
-
-      const { file_url: fileUrl, format, size_mb: modelSizeMB } = modelData;
-
-      // Step 2: Upload thumbnail (optional) with same model_id
-      let thumbnailData = null;
-      if (thumbnailFile) {
-        const thumbnailFormData = new FormData();
-        thumbnailFormData.append("file", thumbnailFile);
-        
-        const thumbnailResponse = await authedFetch("/api/upload/thumbnail", {
-          method: "POST",
-          headers: {
-            "x-model-id": modelId,
-            "x-filename": thumbnailFile.name,
-          },
-          body: thumbnailFormData,
-        });
-        
-        thumbnailData = await thumbnailResponse.json();
-        if (thumbnailData.error) {
-          throw new Error(thumbnailData.error);
-        }
-      }
-
-      // Step 3: Create database record with files array
-      const files = [
-        {
-          file_type: "original",
-          file_url: fileUrl,
-          format,
-          size_mb: modelSizeMB
-        }
-      ];
-
-      if (thumbnailData) {
-        files.push({
-          file_type: "thumbnail", 
-          file_url: thumbnailData.thumbnail_url,
-          format: "image",
-          size_mb: thumbnailData.size_mb
-        });
-      }
-
+      // Step 1: Create the model row first so every later step (storage paths,
+      // model_files, cleanup) can key off its real ID — no more client-generated
+      // UUID that never matched what the database assigned.
       const modelPayload = {
         title: title.trim(),
         description: description.trim() || "",
         price_cents: parseInt(String(Math.round((parseFloat(price) || 0) * 100))), // Ensure integer
       };
-
-      console.log('Frontend - Sending payload:', modelPayload);
 
       const modelCreateResponse = await authedFetch("/api/models", {
         method: "POST",
@@ -344,19 +300,73 @@ export default function MyModelsPage() {
         throw new Error(modelCreateData.error);
       }
 
-      const createdModelId = modelCreateData.id;
+      createdModelId = modelCreateData.id;
 
-      // Step 4: Create model_files records to link uploaded files to the model
-      const modelFilesPayload = {
-        model_id: createdModelId,
-        files: files
-      };
+      // Step 2: Upload model file under the real model ID
+      const modelFormData = new FormData();
+      modelFormData.append("file", modelFile);
 
-      console.log('Frontend - Creating model_files:', modelFilesPayload);
+      const modelResponse = await authedFetch("/api/upload", {
+        method: "POST",
+        headers: {
+          "x-model-id": createdModelId as string,
+          "x-filename": modelFile.name,
+        },
+        body: modelFormData,
+      });
+
+      const modelData = await modelResponse.json();
+      if (modelData.error) {
+        throw new Error(modelData.error);
+      }
+
+      const { file_url: fileUrl, format, size_mb: modelSizeMB } = modelData;
+      uploadedStoragePaths.push(fileUrl);
+
+      // Step 3: Upload thumbnail (optional) under the same model ID
+      let thumbnailData = null;
+      if (thumbnailFile) {
+        const thumbnailFormData = new FormData();
+        thumbnailFormData.append("file", thumbnailFile);
+
+        const thumbnailResponse = await authedFetch("/api/upload/thumbnail", {
+          method: "POST",
+          headers: {
+            "x-model-id": createdModelId as string,
+            "x-filename": thumbnailFile.name,
+          },
+          body: thumbnailFormData,
+        });
+
+        thumbnailData = await thumbnailResponse.json();
+        if (thumbnailData.error) {
+          throw new Error(thumbnailData.error);
+        }
+        uploadedStoragePaths.push(thumbnailData.thumbnail_url);
+      }
+
+      // Step 4: Link the uploaded files to the model
+      const files = [
+        {
+          file_type: "original",
+          file_url: fileUrl,
+          format,
+          size_mb: modelSizeMB
+        }
+      ];
+
+      if (thumbnailData) {
+        files.push({
+          file_type: "thumbnail",
+          file_url: thumbnailData.thumbnail_url,
+          format: "image",
+          size_mb: thumbnailData.size_mb
+        });
+      }
 
       const modelFilesResponse = await authedFetch("/api/models/" + createdModelId + "/files", {
         method: "POST",
-        jsonBody: modelFilesPayload,
+        jsonBody: { model_id: createdModelId, files },
       });
 
       const modelFilesData = await modelFilesResponse.json();
@@ -364,19 +374,20 @@ export default function MyModelsPage() {
         throw new Error(modelFilesData.error);
       }
 
-      // Step 5: Publish the model to make it visible in marketplace
+      // Step 5: Publish the model to make it visible in marketplace. A failure here
+      // doesn't need cleanup — files are correctly linked, just still in DRAFT,
+      // and the creator can publish manually.
       const publishResponse = await authedFetch("/api/models/" + createdModelId + "/publish", {
         method: "POST",
       });
 
       const publishData = await publishResponse.json();
       if (publishData.error) {
-        console.warn('Failed to publish model:', publishData.error);
         setUploadSuccess("Model uploaded successfully! (Note: Model is in DRAFT status - you can publish it manually)");
       } else {
         setUploadSuccess("Model uploaded and published successfully!");
       }
-      
+
       // Clear form
       clearUploadForm();
 
@@ -389,13 +400,14 @@ export default function MyModelsPage() {
 
     } catch (err: any) {
       let errorMessage = err.message || "Upload failed";
-      
+
       // Handle specific Supabase Storage errors
       if (errorMessage.includes("exceeded the maximum allowed size")) {
         errorMessage = "This file is larger than the current storage limit (50 MB). Please compress or upload a smaller file. We can enable large/resumable uploads later.";
       }
-      
+
       setUploadError(errorMessage);
+      await cleanupFailedUpload();
     } finally {
       setUploading(false);
     }

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.profile.avatar");
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +49,7 @@ export async function POST(req: NextRequest) {
       });
 
     if (uploadError) {
-      console.error('Avatar upload error:', uploadError);
+      log.error('Avatar upload error:', { detail: uploadError });
       return NextResponse.json({ error: "Failed to upload avatar" }, { status: 500 });
     }
 
@@ -60,7 +63,7 @@ export async function POST(req: NextRequest) {
       .eq('id', user.id);
 
     if (updateError) {
-      console.error('Profile update error:', updateError);
+      log.error('Profile update error:', { detail: updateError });
       return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
     }
 
@@ -76,7 +79,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Avatar upload error:', error);
+    log.error('Avatar upload error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -102,7 +105,7 @@ export async function DELETE(req: NextRequest) {
         .remove([profile.avatar_url]);
 
       if (deleteError) {
-        console.error('Avatar deletion error:', deleteError);
+        log.error('Avatar deletion error:', { detail: deleteError });
       }
     }
 
@@ -116,14 +119,14 @@ export async function DELETE(req: NextRequest) {
       .eq('id', user.id);
 
     if (updateError) {
-      console.error('Profile update error:', updateError);
+      log.error('Profile update error:', { detail: updateError });
       return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });
 
   } catch (error) {
-    console.error('Avatar deletion error:', error);
+    log.error('Avatar deletion error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

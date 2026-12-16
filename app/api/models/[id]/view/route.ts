@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.view");
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -32,14 +35,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       });
 
     if (viewError) {
-      console.error('View tracking error:', viewError);
+      log.error('View tracking error:', { detail: viewError });
       // Don't fail the request for view tracking errors
     }
 
     return NextResponse.json({ success: true });
 
   } catch (error) {
-    console.error('Track view error:', error);
+    log.error('Track view error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -3,9 +3,12 @@ import { getStripe, STRIPE_CONFIG } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { notifyOrderEvent, notifyPaymentEvent, notifyLicenseGranted, notifyDownloadAvailable } from '@/lib/notificationHelpers';
 import { createLogger } from '@/lib/logger';
+import { trackError } from '@/lib/monitoring';
+import { sendOpsAlert, sendOrderReceiptEmail } from '@/lib/email';
 import Stripe from 'stripe';
 
 const log = createLogger('api.webhooks.stripe');
+const ENDPOINT = '/api/webhooks/stripe';
 
 // POST /api/webhooks/stripe - Handle Stripe webhooks
 export async function POST(req: NextRequest) {
@@ -27,6 +30,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (err: any) {
     log.error('signature_verification_failed', { err: err?.message });
+    trackError(ENDPOINT, 'POST', err as Error);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
@@ -53,6 +57,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true });
   } catch (error: any) {
     log.error('webhook_handler_failed', { err: error?.message, eventType: event.type });
+    trackError(ENDPOINT, 'POST', error as Error);
+    await sendOpsAlert('Stripe webhook handler failed', {
+      eventType: event.type,
+      eventId: event.id,
+      error: error?.message,
+    });
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -123,6 +133,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
     if (rpcError || !result) {
       log.error('checkout_rpc_failed', { err: rpcError?.message, sessionId: session.id });
+      trackError(ENDPOINT, 'POST', rpcError?.message || 'complete_stripe_checkout RPC returned no result', userId);
+      await sendOpsAlert('Paid checkout failed to complete', {
+        sessionId: session.id,
+        userId,
+        error: rpcError?.message || 'no result from RPC',
+      });
       return;
     }
 
@@ -152,9 +168,30 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       await notifyDownloadAvailable(userId, orderItem.model_title, orderItem.model_id, orderId);
     }
 
+    // Buyer-facing receipt — separate from the ops alerts above, and best-effort:
+    // a failed email should never undo an already-completed, paid order.
+    if (session.customer_email) {
+      await sendOrderReceiptEmail({
+        to: session.customer_email,
+        orderId,
+        items: items.map((item: any) => ({
+          title: item.model_title,
+          priceCents: item.price_cents,
+          quantity: item.quantity,
+        })),
+        totalAmountCents,
+      });
+    }
+
     log.debug('checkout_processed_successfully', { orderId });
   } catch (error: any) {
     log.error('checkout_processing_exception', { err: error?.message, sessionId: session.id });
+    trackError(ENDPOINT, 'POST', error as Error, userId);
+    await sendOpsAlert('Paid checkout threw an unhandled exception', {
+      sessionId: session.id,
+      userId,
+      error: error?.message,
+    });
   }
 }
 

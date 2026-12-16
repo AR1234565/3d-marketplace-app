@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.admin.analytics");
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +74,7 @@ export async function GET(req: NextRequest) {
       .order("downloaded_at", { ascending: false });
 
     if (platformError) {
-      console.error("Platform analytics error:", platformError);
+      log.error("Platform analytics error:", { detail: platformError });
       return NextResponse.json({ error: "Failed to fetch platform analytics" }, { status: 500 });
     }
 
@@ -90,7 +93,7 @@ export async function GET(req: NextRequest) {
       .gte("created_at", startDate.toISOString());
 
     if (userError) {
-      console.error("User stats error:", userError);
+      log.error("User stats error:", { detail: userError });
     }
 
     // Model statistics
@@ -114,7 +117,7 @@ export async function GET(req: NextRequest) {
       .gte("created_at", startDate.toISOString());
 
     if (modelError) {
-      console.error("Model stats error:", modelError);
+      log.error("Model stats error:", { detail: modelError });
     }
 
     // Process analytics data
@@ -186,7 +189,7 @@ export async function GET(req: NextRequest) {
     });
 
   } catch (error: any) {
-    console.error("Admin analytics error:", error);
+    log.error("Admin analytics error:", { detail: error });
     return NextResponse.json({ 
       error: error.message || "Failed to fetch admin analytics" 
     }, { status: 500 });

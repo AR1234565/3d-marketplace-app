@@ -7,6 +7,9 @@ import {
   toOrderItemContracts,
   type RawOrderItemRow,
 } from '@/lib/api/orderContract';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.orders");
 
 const ORDER_ITEM_SELECT = `
   id,
@@ -54,7 +57,7 @@ export async function GET(req: NextRequest) {
     const { data: orders, error: ordersError } = await query;
 
     if (ordersError) {
-      console.error('Error fetching orders:', ordersError);
+      log.error('Error fetching orders:', { detail: ordersError });
       return apiJsonError('Failed to fetch orders', 500, 'ORDER_LIST_FAILED');
     }
 
@@ -69,7 +72,7 @@ export async function GET(req: NextRequest) {
         .in('order_id', orderIds);
 
       if (itemsError) {
-        console.error('Error fetching order items:', itemsError);
+        log.error('Error fetching order items:', { detail: itemsError });
         return apiJsonError('Failed to fetch order items', 500, 'ORDER_ITEMS_FAILED');
       }
 
@@ -109,7 +112,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Orders GET error:', error);
+    log.error('Orders GET error:', { detail: error });
     return apiJsonError('Internal server error', 500, 'INTERNAL');
   }
 }

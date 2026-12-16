@@ -3,6 +3,9 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { hasCompletedPurchase } from "@/lib/orderEntitlement";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.interactions");
 
 const CreateInteractionSchema = z.object({
   content: z.string().trim().min(1).max(2000),
@@ -69,7 +72,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .range(offset, offset + limit - 1);
 
     if (error) {
-      console.error('Interactions fetch error:', error);
+      log.error('Interactions fetch error:', { detail: error });
       return NextResponse.json({ error: "Failed to fetch interactions" }, { status: 500 });
     }
 
@@ -147,7 +150,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
 
   } catch (error) {
-    console.error('Get interactions error:', error);
+    log.error('Get interactions error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -245,7 +248,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (interactionError) {
-      console.error('Interaction creation error:', interactionError);
+      log.error('Interaction creation error:', { detail: interactionError });
       return NextResponse.json({ error: "Failed to create interaction" }, { status: 500 });
     }
 
@@ -272,7 +275,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
             .eq('id', params.id);
         }
       } catch (aggregateError) {
-        console.error('Failed to update model aggregates:', aggregateError);
+        log.error('Failed to update model aggregates:', { detail: aggregateError });
         // Don't fail the interaction creation if aggregate update fails
       }
     }
@@ -283,7 +286,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
 
   } catch (error) {
-    console.error('Create interaction error:', error);
+    log.error('Create interaction error:', { detail: error });
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

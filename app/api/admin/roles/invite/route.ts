@@ -3,6 +3,9 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 import { getUserRole } from "@/lib/profiles";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.admin.roles.invite");
 
 export const runtime = "nodejs";
 
@@ -227,7 +230,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(response);
   } catch (e: any) {
-    console.error("Role invitation error:", e);
+    log.error("Role invitation error:", { detail: e });
     return NextResponse.json({ error: e.message || "Failed to send invitation" }, { status: 500 });
   }
 }

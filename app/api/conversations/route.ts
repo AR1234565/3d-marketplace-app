@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.conversations");
 
 const CreateConversationSchema = z.object({
   userId: z.string().uuid().optional(),
@@ -34,7 +37,7 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false });
 
     if (convError) {
-      console.error('Error fetching conversations:', convError);
+      log.error('Error fetching conversations:', { detail: convError });
       return NextResponse.json({ error: 'Failed to fetch conversations' }, { status: 500 });
     }
 
@@ -56,7 +59,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ conversations: conversationsWithMessages });
   } catch (error) {
-    console.error('Conversations GET error:', error);
+    log.error('Conversations GET error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -104,7 +107,7 @@ export async function POST(req: NextRequest) {
         .single();
 
       if (createError) {
-        console.error('Error creating conversation:', createError);
+        log.error('Error creating conversation:', { detail: createError });
         return NextResponse.json({ error: 'Failed to create conversation' }, { status: 500 });
       }
 
@@ -122,13 +125,13 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (createError) {
-      console.error('Error creating conversation:', createError);
+      log.error('Error creating conversation:', { detail: createError });
       return NextResponse.json({ error: 'Failed to create conversation' }, { status: 500 });
     }
 
     return NextResponse.json({ conversationId: conversation.id }, { status: 201 });
   } catch (error) {
-    console.error('Conversations POST error:', error);
+    log.error('Conversations POST error:', { detail: error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

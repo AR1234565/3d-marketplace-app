@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/authServer';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { z } from 'zod';
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("api.models.files");
 
 const CreateModelFilesSchema = z.object({
   model_id: z.string().uuid(),
@@ -25,15 +28,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     let body;
     try {
       body = await req.json();
-      console.log('POST /api/models/[id]/files - Request body:', body);
+      log.debug('POST /api/models/[id]/files - Request body:', { detail: body });
     } catch (parseError) {
-      console.log('POST /api/models/[id]/files - JSON parse error:', parseError);
+      log.debug('POST /api/models/[id]/files - JSON parse error:', { detail: parseError });
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
 
     const validation = CreateModelFilesSchema.safeParse(body);
     if (!validation.success) {
-      console.log('POST /api/models/[id]/files - Validation error:', validation.error.issues);
+      log.debug('POST /api/models/[id]/files - Validation error:', { detail: validation.error.issues });
       return NextResponse.json({ 
         error: 'Invalid request data', 
         details: validation.error.issues,
@@ -51,12 +54,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .single();
 
     if (modelError || !model) {
-      console.log('POST /api/models/[id]/files - Model not found:', modelError);
+      log.debug('POST /api/models/[id]/files - Model not found:', { detail: modelError });
       return NextResponse.json({ error: 'Model not found' }, { status: 404 });
     }
 
     if (model.owner_id !== user.id) {
-      console.log('POST /api/models/[id]/files - Unauthorized access to model:', { modelOwner: model.owner_id, userId: user.id });
+      log.debug('POST /api/models/[id]/files - Unauthorized access to model:', { modelOwner: model.owner_id, userId: user.id });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -69,7 +72,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       size_bytes: file.size_mb ? Math.round(file.size_mb * 1024 * 1024) : null,
     }));
 
-    console.log('POST /api/models/[id]/files - Inserting model_files:', modelFilesData);
+    log.debug('POST /api/models/[id]/files - Inserting model_files:', { detail: modelFilesData });
 
     const { data, error } = await supabaseAdmin
       .from('model_files')
@@ -77,7 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       .select('id');
 
     if (error) {
-      console.log('POST /api/models/[id]/files - Database error:', error);
+      log.debug('POST /api/models/[id]/files - Database error:', { detail: error });
       return NextResponse.json({ error: 'Failed to create model files', details: error.message }, { status: 400 });
     }
 
@@ -88,7 +91,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }, { status: 201 });
 
   } catch (e: any) {
-    console.error('POST /api/models/[id]/files exception:', e?.message || e);
+    log.error('POST /api/models/[id]/files exception:', { detail: e?.message || e });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

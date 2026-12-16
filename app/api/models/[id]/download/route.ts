@@ -6,8 +6,11 @@ import { hasCompletedPurchase } from "@/lib/orderEntitlement";
 import { getPublicEnv } from "@/lib/env/publicEnv";
 import { createRequestLogger } from "@/lib/logger";
 import { signedStorageUrlMatchesProject } from "@/lib/storageSignedUrlHost";
+import { trackError } from "@/lib/monitoring";
+import { sendOpsAlert } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
+const ENDPOINT = "/api/models/[id]/download";
 
 // Enterprise download tracking with comprehensive analytics
 export async function POST(
@@ -146,8 +149,15 @@ export async function POST(
       .createSignedUrl(targetFile.storage_path, ttl);
 
     if (signedUrlError || !signedUrlData) {
-      return NextResponse.json({ 
-        error: "Failed to generate download link" 
+      log.error("signed_url_generation_failed", { err: signedUrlError?.message, modelId: params.id });
+      trackError(ENDPOINT, "POST", signedUrlError?.message || "createSignedUrl returned no data", user?.id);
+      await sendOpsAlert("Download signed URL generation failed", {
+        modelId: params.id,
+        userId: user?.id,
+        error: signedUrlError?.message,
+      });
+      return NextResponse.json({
+        error: "Failed to generate download link"
       }, { status: 500 });
     }
 
@@ -181,8 +191,13 @@ export async function POST(
     const message =
       error instanceof Error ? error.message : "Failed to process download";
     log.error("download_post_failed", { err: message });
-    return NextResponse.json({ 
-      error: message 
+    trackError(ENDPOINT, "POST", message);
+    await sendOpsAlert("Download route threw an unhandled exception", {
+      modelId: params.id,
+      error: message,
+    });
+    return NextResponse.json({
+      error: message
     }, { status: 500 });
   }
 }
@@ -273,8 +288,15 @@ export async function GET(
       .createSignedUrl(targetFile.storage_path, 3600);
 
     if (signedUrlError || !signedUrlData) {
-      return NextResponse.json({ 
-        error: "Failed to generate download link" 
+      log.error("legacy_signed_url_generation_failed", { err: signedUrlError?.message, modelId: params.id });
+      trackError(ENDPOINT, "GET", signedUrlError?.message || "createSignedUrl returned no data", user?.id);
+      await sendOpsAlert("Download signed URL generation failed (legacy route)", {
+        modelId: params.id,
+        userId: user?.id,
+        error: signedUrlError?.message,
+      });
+      return NextResponse.json({
+        error: "Failed to generate download link"
       }, { status: 500 });
     }
 
@@ -289,8 +311,13 @@ export async function GET(
     const message =
       error instanceof Error ? error.message : "Failed to process download";
     log.error("legacy_download_failed", { err: message });
-    return NextResponse.json({ 
-      error: message 
+    trackError(ENDPOINT, "GET", message);
+    await sendOpsAlert("Download route threw an unhandled exception (legacy route)", {
+      modelId: params.id,
+      error: message,
+    });
+    return NextResponse.json({
+      error: message
     }, { status: 500 });
   }
 }

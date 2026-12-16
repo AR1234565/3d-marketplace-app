@@ -13,7 +13,7 @@ This will open your browser to authenticate. After logging in, you'll be authent
 ## Step 2: Link to Your Live Project
 
 ```powershell
-supabase link --project-ref abwoinsnezjckwwndwld
+supabase link --project-ref YOUR_PROJECT_REF
 ```
 
 This links your local project to your live Supabase project.
@@ -91,7 +91,7 @@ start http://localhost:54323
 
 ### "Project not found"
 - Make sure you're logged in: `supabase login`
-- Check your project ref is correct: `abwoinsnezjckwwndwld`
+- Check your project ref is correct: `YOUR_PROJECT_REF`
 
 ### "Cannot connect to local database"
 - Make sure local Supabase is running: `supabase start`
