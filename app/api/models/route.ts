@@ -66,15 +66,19 @@ export async function GET(req: Request) {
     const { data, error } = await q;
     if (error) {
       log.error('GET /api/models query error:', { detail: error });
-      const total = count || 0;
-      const totalPages = Math.ceil(total / limit);
-      return NextResponse.json({ 
-        data: [], 
-        total, 
-        page, 
-        limit, 
-        totalPages 
-      }, { status: 200 });
+      // Fail loudly on purpose. This route used to return 200 + an empty list
+      // for *any* database error, which made an unreachable or deleted database
+      // render as "no models published yet" — indistinguishable in the UI from
+      // a genuinely empty catalogue. See docs/INCIDENTS.md.
+      return NextResponse.json({
+        error: 'Could not load models: the database is unreachable.',
+        code: error.code || 'DB_ERROR',
+        data: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+      }, { status: 503 });
     }
 
     const items = Array.isArray(data) ? data : [];
@@ -110,12 +114,14 @@ export async function GET(req: Request) {
   } catch (e: any) {
     log.error('GET /api/models exception:', { detail: e?.message || e });
     return NextResponse.json({ 
+      error: 'Could not load models: unexpected server error.',
+      code: 'INTERNAL',
       data: [], 
       total: 0, 
       page: 1, 
       limit: 12, 
       totalPages: 0 
-    }, { status: 200 });
+    }, { status: 500 });
   }
 }
 
