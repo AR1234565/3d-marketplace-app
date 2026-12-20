@@ -14,7 +14,7 @@ import { FavoriteButton } from "@/components/FavoriteButton"
 import { FlagContent } from "@/components/ui/FlagContent"
 import { ConfiguratorPanel } from "@/components/dashboard/configurator-panel"
 import { Search, Grid3X3, List, Star, Heart, Download, Eye, Flag } from "lucide-react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import { Model } from "@/lib/types"
 import { authedFetch } from "@/lib/authedFetch"
@@ -45,16 +45,67 @@ export default function MarketplacePage() {
   const [totalModels, setTotalModels] = useState(0)
   const itemsPerPage = 12
 
+  /**
+   * The filters the API is actually being asked about. Debounced so dragging a
+   * price/polygon slider does not fire one request per pixel, and so typing in
+   * the search box waits for a pause.
+   */
+  const [appliedFilters, setAppliedFilters] = useState({
+    q: "",
+    categories: [] as string[],
+    formats: [] as string[],
+    price: [0, 200] as number[],
+    poly: [0, 100] as number[],
+    sort: "popular",
+  })
+  const filtersInitialised = useRef(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setAppliedFilters({
+        q: searchQuery.trim(),
+        categories: selectedCategories,
+        formats: selectedFormats,
+        price: priceRange,
+        poly: polygonRange,
+        sort: sortBy,
+      })
+      // A changed filter changes the result set, so page N may no longer exist.
+      if (filtersInitialised.current) setCurrentPage(1)
+      filtersInitialised.current = true
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchQuery, selectedCategories, selectedFormats, priceRange, polygonRange, sortBy])
+
   // Fetch models from API
   useEffect(() => {
     const fetchModels = async () => {
       try {
         setLoading(true)
-        const response = await authedFetch(`/api/models?scope=live&page=${currentPage}&limit=${itemsPerPage}`, { cache: "no-store" })
+        const params = new URLSearchParams({
+          scope: "live",
+          page: String(currentPage),
+          limit: String(itemsPerPage),
+          sort: appliedFilters.sort,
+        })
+        if (appliedFilters.q) params.set("q", appliedFilters.q)
+        appliedFilters.categories.forEach((c) => params.append("category", c))
+        appliedFilters.formats.forEach((f) => params.append("format", f))
+        // Sliders are dollars and thousands of polygons; the API takes cents and counts.
+        if (appliedFilters.price[0] > 0) params.set("minPrice", String(appliedFilters.price[0] * 100))
+        if (appliedFilters.price[1] < 200) params.set("maxPrice", String(appliedFilters.price[1] * 100))
+        if (appliedFilters.poly[0] > 0) params.set("minPoly", String(appliedFilters.poly[0] * 1000))
+        if (appliedFilters.poly[1] < 100) params.set("maxPoly", String(appliedFilters.poly[1] * 1000))
+
+        const response = await authedFetch(`/api/models?${params.toString()}`, { cache: "no-store" })
         const data = await response.json()
         
         if (data.error) {
           setError(data.error)
+          // Never leave stale cards on screen behind an error banner.
+          setModels([])
+          setTotalModels(0)
+          setTotalPages(0)
         } else {
           setModels(data.data || [])
           // Calculate totalPages from API response or fallback to 1 if we have models
@@ -70,7 +121,7 @@ export default function MarketplacePage() {
     }
 
     fetchModels()
-  }, [currentPage])
+  }, [currentPage, appliedFilters])
 
   // Fetch user's favorites and flagged models
   useEffect(() => {
@@ -269,8 +320,8 @@ export default function MarketplacePage() {
                   >
                     <option value="popular">Most Popular</option>
                     <option value="newest">Newest</option>
-                    <option value="price-low">Price: Low to High</option>
-                    <option value="price-high">Price: High to Low</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
                     <option value="rating">Highest Rated</option>
                   </select>
                 </div>

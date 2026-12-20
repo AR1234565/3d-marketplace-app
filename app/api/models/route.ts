@@ -7,6 +7,14 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { signPath } from '@/lib/signedUrl';
 import { toStoragePathFromRow } from '@/lib/path';
 import { createLogger } from "@/lib/logger";
+import {
+  applyModelFilters,
+  applyModelSort,
+  buildModelSelect,
+  hasModelCategoryColumn,
+  parseModelListFilters,
+  resolveModelIdFilter,
+} from "@/lib/modelFilters";
 
 const log = createLogger("api.models");
 
@@ -20,48 +28,52 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const scope = url.searchParams.get('scope') ?? 'live';
-    const page = parseInt(url.searchParams.get('page') || '1');
-    const limit = parseInt(url.searchParams.get('limit') || '12');
+    const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+    const limitRaw = parseInt(url.searchParams.get('limit') || '12', 10) || 12;
+    const limit = Math.min(Math.max(limitRaw, 1), 60);
     const offset = (page - 1) * limit;
 
-    const select = `
-      id, title, description, price_cents, status, owner_id, created_at,
-      model_files:model_files!left(storage_path, file_type)
-    `;
+    const filters = parseModelListFilters(url);
+    const hasCategory = await hasModelCategoryColumn();
+    const select = buildModelSelect(hasCategory);
 
-    // Build base query for counting
-    let countQuery = supabaseAdmin.from('models').select('*', { count: 'exact', head: true });
-    if (scope === 'live') countQuery = countQuery.eq('status', 'LIVE');
-    else if (scope === 'mine') {
-      const user = await getUserFromRequest(req);
-      if (!user) {
-        return NextResponse.json({ data: [], total: 0, page: 1, limit, totalPages: 0 }, { status: 200 });
-      }
-      countQuery = countQuery.eq('owner_id', user.id);
+    // Tag/format filters resolve to an id set first: filtering through the
+    // embedded model_files join would leave only the matching files attached,
+    // which blanks out every card's thumbnail. See lib/modelFilters.ts.
+    const allowedIds = await resolveModelIdFilter(filters);
+    if (allowedIds && allowedIds.length === 0) {
+      return NextResponse.json(
+        { data: [], total: 0, page, limit, totalPages: 0 },
+        { status: 200 }
+      );
     }
 
-    // Get total count
-    const { count, error: countError } = await countQuery;
+    let userId: string | undefined;
+    if (scope === 'mine') {
+      const user = await getUserFromRequest(req);
+      if (!user) {
+        return NextResponse.json(
+          { data: [], total: 0, page: 1, limit, totalPages: 0 },
+          { status: 200 }
+        );
+      }
+      userId = user.id;
+    }
+
+    const filterOpts = { filters, scope, userId, allowedIds, hasCategory };
+
+    // Count and data must share identical filters, otherwise `total` and
+    // `totalPages` describe a different result set than the rendered page.
+    const { count, error: countError } = await applyModelFilters(
+      supabaseAdmin.from('models').select('*', { count: 'exact', head: true }),
+      filterOpts
+    );
     if (countError) {
       log.error('GET /api/models count error:', { detail: countError });
     }
 
-    // Build query for data - IMPORTANT: Filter BEFORE applying range/pagination
-    let q = supabaseAdmin.from('models').select(select);
-
-    if (scope === 'live') {
-      q = q.eq('status', 'LIVE');
-    } else if (scope === 'mine') {
-      // Get the authenticated user and filter by their models
-      const user = await getUserFromRequest(req);
-      if (!user) {
-        return NextResponse.json({ data: [], total: 0, page: 1, limit, totalPages: 0 }, { status: 200 });
-      }
-      q = q.eq('owner_id', user.id);
-    }
-
-    // Apply ordering and pagination AFTER filtering
-    q = q.order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+    let q = applyModelFilters(supabaseAdmin.from('models').select(select), filterOpts);
+    q = applyModelSort(q, filters.sort).range(offset, offset + limit - 1);
 
     const { data, error } = await q;
     if (error) {
@@ -87,7 +99,15 @@ export async function GET(req: Request) {
       const pick = (t: string) => files.find((f: any) => f?.file_type === t)?.storage_path || null;
 
       const thumb = pick('thumbnail') ?? pick('optimized') ?? pick('original');
-      const thumbnail_signed_url = thumb ? await signPath(thumb, 600) : null;
+      let thumbnail_signed_url: string | null = null;
+      if (thumb) {
+        try {
+          thumbnail_signed_url = await signPath(thumb, 600);
+        } catch (signError: any) {
+          // A missing storage object must not take down the whole listing.
+          log.warn('thumbnail signing failed', { detail: signError?.message || signError });
+        }
+      }
 
       return {
         id: m.id,
@@ -97,6 +117,10 @@ export async function GET(req: Request) {
         status: m.status,
         owner_id: m.owner_id,
         created_at: m.created_at,
+        polygon_count: m.polygon_count ?? null,
+        view_count: m.view_count ?? 0,
+        average_rating: m.average_rating ?? null,
+        category: hasCategory ? m.category ?? null : null,
         thumbnail_signed_url, // may be null; UI must fallback
       };
     }));

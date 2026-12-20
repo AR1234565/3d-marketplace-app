@@ -372,7 +372,8 @@ create table if not exists public."models" (
   "total_comments" integer default 0 not null,
   "view_count" integer default 0 not null,
   "last_updated" timestamp with time zone default now() not null,
-  "favorite_count" integer default 0 not null
+  "favorite_count" integer default 0 not null,
+  "category" text
 );
 
 create table if not exists public."moderation_decisions" (
@@ -710,7 +711,7 @@ create table if not exists public."user_reports" (
   "tutorial_id" uuid
 );
 
--- Primary keys, unique and check constraints (139)
+-- Primary keys, unique and check constraints (140)
 alter table public."achievements" add constraint "achievements_pkey" PRIMARY KEY (id);
 alter table public."admin_logs" add constraint "admin_logs_pkey" PRIMARY KEY (id);
 alter table public."admin_roles" add constraint "admin_roles_pkey" PRIMARY KEY (id);
@@ -780,6 +781,7 @@ alter table public."model_views" add constraint "model_views_pkey" PRIMARY KEY (
 alter table public."models" add constraint "models_pkey" PRIMARY KEY (id);
 alter table public."models" add constraint "chk_models_downloads_nonneg" CHECK ((downloads >= 0));
 alter table public."models" add constraint "chk_models_polygon_nonneg" CHECK ((polygon_count >= 0));
+alter table public."models" add constraint "models_category_check" CHECK (((category IS NULL) OR (category = ANY (ARRAY['Characters'::text, 'Vehicles'::text, 'Environments'::text, 'Props'::text, 'UI Elements'::text, 'Architecture'::text]))));
 alter table public."moderation_decisions" add constraint "moderation_decisions_pkey" PRIMARY KEY (id);
 alter table public."moderation_decisions" add constraint "moderation_decisions_decision_check" CHECK ((decision = ANY (ARRAY['approve'::text, 'reject'::text, 'request_changes'::text, 'escalate'::text])));
 alter table public."notifications" add constraint "notifications_pkey" PRIMARY KEY (id);
@@ -851,7 +853,7 @@ alter table public."user_reports" add constraint "user_reports_content_type_chec
 alter table public."user_reports" add constraint "user_reports_priority_check" CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text])));
 alter table public."user_reports" add constraint "user_reports_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'in_review'::text, 'resolved'::text, 'dismissed'::text])));
 
--- Indexes not backing a constraint (190)
+-- Indexes not backing a constraint (191)
 CREATE INDEX idx_achievements_type ON public.achievements USING btree (achievement_type);
 CREATE INDEX idx_admin_logs_action ON public.admin_logs USING btree (action);
 CREATE INDEX idx_admin_logs_action_date ON public.admin_logs USING btree (action, created_at);
@@ -951,6 +953,7 @@ CREATE INDEX idx_model_tags_model_id ON public.model_tags USING btree (model_id)
 CREATE INDEX idx_model_tags_tag ON public.model_tags USING btree (tag);
 CREATE INDEX model_tags_idx ON public.model_tags USING btree (tag, model_id);
 CREATE INDEX idx_model_views_model_id ON public.model_views USING btree (model_id, viewed_at DESC);
+CREATE INDEX idx_models_category ON public.models USING btree (category);
 CREATE INDEX idx_models_created_at ON public.models USING btree (created_at DESC, id DESC);
 CREATE INDEX idx_models_downloads ON public.models USING btree (downloads DESC, id);
 CREATE INDEX idx_models_owner ON public.models USING btree (owner_id);
