@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ModelViewer } from "@/components/ModelViewer";
 import { ArrowLeft, Download, Eye, Star, Heart, Share2, Calendar, User, Edit, Flag, MessageCircle, ShoppingCart, CreditCard } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -284,16 +285,15 @@ export default function ModelDetailPage({ params }: ModelDetailPageProps) {
                 <CardContent className="p-0">
                   <div className="aspect-square relative overflow-hidden rounded-t-lg">
                     {is3DModel && model.viewer_signed_url ? (
-                      /* 3D Viewer for GLB/GLTF - Only show if we have a valid viewer URL */
-                      <div className="w-full h-full bg-muted/10 flex items-center justify-center">
-                        <iframe
-                          key={model.viewer_signed_url}
-                          src={`https://gltf-viewer.donmccurdy.com/#model=${encodeURIComponent(model.viewer_signed_url)}`}
-                          className="w-full h-full border-0"
-                          title={`3D Viewer for ${model.title}`}
-                          allow="fullscreen"
-                        />
-                      </div>
+                      /* Rendered in-app, so the signed storage URL is never sent
+                         to a third-party viewer. */
+                      <ModelViewer
+                        key={model.viewer_signed_url}
+                        src={model.viewer_signed_url}
+                        poster={model.thumbnail_signed_url || undefined}
+                        alt={`3D preview of ${model.title}`}
+                        className="w-full h-full"
+                      />
                     ) : (
                       /* Image Preview - Fallback for non-3D models or when viewer URL is not available */
                       <img
