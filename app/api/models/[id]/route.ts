@@ -17,6 +17,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       .from('models')
       .select(`
         id, title, description, price_cents, status, owner_id, created_at,
+        polygon_count, category, average_rating, total_ratings, view_count,
         model_files:model_files!left(storage_path, file_type)
       `)
       .eq('id', id)
@@ -94,6 +95,9 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       creator_id: data.owner_id,
       price: priceCents / 100,
       status: data.status,
+      category: data.category ?? null,
+      polygon_count: data.polygon_count ?? null,
+      average_rating: data.average_rating ?? null,
       owner_id: data.owner_id,
       created_at: data.created_at,
       favorite_count: favoriteCount || 0,
