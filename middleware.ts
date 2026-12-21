@@ -7,7 +7,13 @@ import { getPublicEnv } from '@/lib/env/publicEnv';
 export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
   if (!isDevTestRoutesAllowed()) {
-    if (pathname.startsWith('/test-') || pathname.startsWith('/api/test-')) {
+    // `/models` is an unstyled debug listing that duplicates /marketplace with
+    // no access control, and nothing in the app links to it.
+    if (
+      pathname.startsWith('/test-') ||
+      pathname.startsWith('/api/test-') ||
+      pathname === '/models'
+    ) {
       return new NextResponse(null, { status: 404 });
     }
   }

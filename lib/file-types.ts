@@ -1,5 +1,19 @@
 // Shared file type validation constants
-export const ALLOWED_MODEL_EXTENSIONS = ['.glb', '.gltf', '.obj', '.fbx', '.zip'] as const;
+/**
+ * Extensions a creator may upload. Only .glb/.gltf render in the browser
+ * viewer; the rest are delivered as downloads and shown by their thumbnail.
+ * Keep this list in sync with the format checkboxes in app/marketplace.
+ */
+export const ALLOWED_MODEL_EXTENSIONS = [
+  '.glb',
+  '.gltf',
+  '.obj',
+  '.fbx',
+  '.stl',
+  '.blend',
+  '.3ds',
+  '.zip',
+] as const;
 export const ALLOWED_MODEL_MIME_TYPES = [
   'model/gltf-binary',
   'model/gltf+json', 

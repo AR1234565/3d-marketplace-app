@@ -78,12 +78,15 @@ export default function RegisterPage() {
     }
   }
 
+  /**
+   * Social sign-in needs OAuth providers configured in Supabase
+   * (Authentication -> Providers). Until that exists this is honest about it
+   * instead of faking a successful registration and redirecting to /dashboard.
+   */
   const handleSocialRegister = (provider: string) => {
-    console.log(`Register with ${provider}`)
-    // Mock social registration
-    setTimeout(() => {
-      router.push("/dashboard")
-    }, 1000)
+    alert(
+      `${provider} sign-in is not configured on this deployment yet. Please create an account with email and password.`
+    )
   }
 
   return (
@@ -156,6 +159,8 @@ export default function RegisterPage() {
                 <Button
                   variant="outline"
                   className="w-full bg-transparent border-border hover:bg-muted"
+                  disabled
+                  title="Not configured on this deployment"
                   onClick={() => handleSocialRegister("Google")}
                 >
                   <Mail className="h-4 w-4 mr-2" />
@@ -164,6 +169,8 @@ export default function RegisterPage() {
                 <Button
                   variant="outline"
                   className="w-full bg-transparent border-border hover:bg-muted"
+                  disabled
+                  title="Not configured on this deployment"
                   onClick={() => handleSocialRegister("GitHub")}
                 >
                   <Github className="h-4 w-4 mr-2" />

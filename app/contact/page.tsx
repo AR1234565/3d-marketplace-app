@@ -9,8 +9,51 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Mail, Phone, MapPin, Clock, MessageCircle, Send } from "lucide-react"
+import { useState } from "react"
 
 export default function ContactPage() {
+  const [firstName, setFirstName] = useState("")
+  const [lastName, setLastName] = useState("")
+  const [email, setEmail] = useState("")
+  const [subject, setSubject] = useState("")
+  const [message, setMessage] = useState("")
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
+  const [feedback, setFeedback] = useState("")
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setStatus("sending")
+    setFeedback("")
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName, lastName, email, subject, message }),
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (!res.ok) {
+        // The API reports 503 when this deployment has no mail provider, rather
+        // than pretending a message was delivered.
+        setStatus("error")
+        setFeedback(data.error || "Your message could not be sent. Please try again.")
+        return
+      }
+
+      setStatus("sent")
+      setFeedback("Thanks - your message has been sent. We reply within two business days.")
+      setFirstName("")
+      setLastName("")
+      setEmail("")
+      setSubject("")
+      setMessage("")
+    } catch {
+      setStatus("error")
+      setFeedback("Network error. Please check your connection and try again.")
+    }
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navigation />
@@ -98,26 +141,26 @@ export default function ContactPage() {
                   <CardTitle>Send us a Message</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <form className="space-y-6">
+                  <form className="space-y-6" onSubmit={handleSubmit}>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="firstName">First Name</Label>
-                        <Input id="firstName" placeholder="John" />
+                        <Input id="firstName" placeholder="John" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="lastName">Last Name</Label>
-                        <Input id="lastName" placeholder="Doe" />
+                        <Input id="lastName" placeholder="Doe" value={lastName} onChange={(e) => setLastName(e.target.value)} />
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="email">Email</Label>
-                      <Input id="email" type="email" placeholder="john@example.com" />
+                      <Input id="email" type="email" placeholder="john@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="subject">Subject</Label>
-                      <Select>
+                      <Select value={subject} onValueChange={setSubject}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a topic" />
                         </SelectTrigger>
@@ -134,12 +177,27 @@ export default function ContactPage() {
 
                     <div className="space-y-2">
                       <Label htmlFor="message">Message</Label>
-                      <Textarea id="message" placeholder="Tell us how we can help you..." className="min-h-[120px]" />
+                      <Textarea id="message" placeholder="Tell us how we can help you..." className="min-h-[120px]" value={message} onChange={(e) => setMessage(e.target.value)} required minLength={10} />
                     </div>
 
-                    <Button type="submit" className="w-full bg-gradient-main text-white">
+                    {feedback && (
+                      <p
+                        role="status"
+                        className={
+                          status === "sent" ? "text-sm text-primary" : "text-sm text-destructive"
+                        }
+                      >
+                        {feedback}
+                      </p>
+                    )}
+
+                    <Button
+                      type="submit"
+                      disabled={status === "sending"}
+                      className="w-full bg-gradient-main text-white"
+                    >
                       <Send className="h-4 w-4 mr-2" />
-                      Send Message
+                      {status === "sending" ? "Sending..." : "Send Message"}
                     </Button>
                   </form>
                 </CardContent>
