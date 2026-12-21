@@ -136,9 +136,12 @@ export async function GET(req: Request) {
         break;
 
       case 'favorites':
+        // Favorites live in comment_likes with reaction_type='favorite'.
         const { data: favorites, error: favoritesError } = await supabaseAdmin
-          .from('model_favorites')
+          .from('comment_likes')
           .select('id, user_id, model_id, created_at')
+          .eq('reaction_type', 'favorite')
+          .not('model_id', 'is', null)
           .order('created_at', { ascending: false })
           .limit(100);
 

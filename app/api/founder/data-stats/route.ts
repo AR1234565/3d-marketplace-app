@@ -32,7 +32,13 @@ export async function GET(req: Request) {
       supabaseAdmin.from('orders').select('id', { count: 'exact', head: true }),
       supabaseAdmin.from('messages').select('id', { count: 'exact', head: true }),
       supabaseAdmin.from('model_comments').select('id', { count: 'exact', head: true }),
-      supabaseAdmin.from('model_favorites').select('id', { count: 'exact', head: true }),
+      // Favorites are rows in comment_likes with reaction_type='favorite'
+      // (see app/api/models/[id]/favorite/route.ts). There is no
+      // model_favorites table, so this previously always counted 0.
+      supabaseAdmin
+        .from('comment_likes')
+        .select('id', { count: 'exact', head: true })
+        .eq('reaction_type', 'favorite'),
     ]);
 
     return NextResponse.json({

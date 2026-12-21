@@ -103,9 +103,10 @@ export async function POST(req: Request) {
 
         case 'favorites':
           result = await supabaseAdmin
-            .from('model_favorites')
+            .from('comment_likes')
             .delete()
-            .eq('id', specificId);
+            .eq('id', specificId)
+            .eq('reaction_type', 'favorite');
           message = `Favorite ${specificId} deleted successfully`;
           break;
 
@@ -175,16 +176,19 @@ export async function POST(req: Request) {
 
       case 'favorites':
         result = await supabaseAdmin
-          .from('model_favorites')
+          .from('comment_likes')
           .delete()
+          .eq('reaction_type', 'favorite')
           .neq('user_id', '00000000-0000-0000-0000-000000000000'); // Delete all
         message = `All favorites deleted successfully`;
         break;
 
       case 'all':
         // Nuclear option - delete everything (except current founder)
+        // Favorites live in comment_likes (reaction_type='favorite'), so the
+        // whole-table wipe covers them here.
         const tables = [
-          'model_favorites',
+          'comment_likes',
           'model_comments',
           'messages',
           'conversations',

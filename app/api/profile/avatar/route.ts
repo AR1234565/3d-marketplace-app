@@ -31,10 +31,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "File too large. Maximum size is 5MB." }, { status: 400 });
     }
 
-    // Generate unique filename
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${user.id}/avatar.${fileExt}`;
-    const filePath = `avatars/${fileName}`;
+    // Derive the extension from the validated MIME type, not from the client's
+    // filename: a file called "avatar" (no dot) used to yield a nonsense
+    // extension, and the name itself is attacker-controlled.
+    const EXT_BY_MIME: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    };
+    const fileExt = EXT_BY_MIME[file.type] ?? 'bin';
+    // Matches the existing bucket layout: avatars/<user-id>/avatar.<ext>, which
+    // is also what profiles.avatar_url stores.
+    const folder = `avatars/${user.id}`;
+    const filePath = `${folder}/avatar.${fileExt}`;
 
     // Convert file to buffer
     const bytes = await file.arrayBuffer();
@@ -65,6 +74,24 @@ export async function POST(req: NextRequest) {
     if (updateError) {
       log.error('Profile update error:', { detail: updateError });
       return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+    }
+
+    // Remove any previous avatar in this user's folder. Without this, changing
+    // format (png -> jpg) leaves the old object orphaned in storage forever.
+    // Runs after the profile update, so a failed save never deletes the old one.
+    try {
+      const { data: existing } = await supabaseAdmin.storage
+        .from('avatars')
+        .list(folder);
+      const stale = (existing ?? [])
+        .map((object) => `${folder}/${object.name}`)
+        .filter((path) => path !== filePath);
+      if (stale.length > 0) {
+        await supabaseAdmin.storage.from('avatars').remove(stale);
+      }
+    } catch (cleanupError: any) {
+      // Best effort: a leftover object is untidy, not broken.
+      log.warn('stale avatar cleanup failed', { detail: cleanupError?.message || cleanupError });
     }
 
     // Generate signed URL for the avatar

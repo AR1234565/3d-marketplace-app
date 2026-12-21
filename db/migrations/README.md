@@ -31,12 +31,22 @@ Applied end-to-end inside a transaction against a scratch schema and rolled back
 (2026-12-20). The file executes cleanly against a live Postgres; object counts
 match the source database exactly.
 
-## Known gap
+## Correction (2026-12-20): two of the "missing tables" were never tables
 
-The application references three tables that do **not** exist in the database:
-`avatars`, `model_favorites`, `previews` (see `docs/INCIDENTS.md`). They are
-deliberately absent here rather than invented — creating them needs a decision
-about their intended shape.
+An earlier audit reported `avatars`, `model_favorites` and `previews` as missing
+tables. That was wrong — the regex matched `supabaseAdmin.storage.from(...)` as
+if it were a database table:
+
+| Name | What it actually is | Status |
+|---|---|---|
+| `avatars` | **Storage bucket** (private) | Exists. Hardened in `db/sql/phase5_fix_avatars_bucket.sql` (5 MB limit, MIME allow-list) |
+| `previews` | **Storage bucket** (public) | Exists. Untouched |
+| `model_favorites` | Nothing — it never existed | Favorites live in `comment_likes` with `reaction_type = 'favorite'`; the founder tools now query that |
+
+Storage buckets are **not** part of this SQL file. Recreate them with the
+dashboard or with the `storage.buckets` insert in
+`db/sql/phase5_fix_avatars_bucket.sql`, or the avatar route will 500.
+
 
 ## Legacy SQL
 
