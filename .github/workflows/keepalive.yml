@@ -1,0 +1,41 @@
+name: Supabase keepalive
+
+# Free-tier Supabase projects pause after ~7 days without activity. That is
+# exactly how the 3d_Marketplace project went down (HTTP 521, then NXDOMAIN)
+# while the app kept rendering an empty catalogue — see docs/INCIDENTS.md.
+#
+# Daily is sufficient; the pause threshold is measured in days, not minutes.
+#
+# Requires two repository secrets:
+#   SUPABASE_URL       https://<ref>.supabase.co
+#   SUPABASE_ANON_KEY  the public anon key (safe to store; it ships in the bundle)
+#
+# Without them the job exits successfully with a notice, so forks are unaffected.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the project so it does not idle into a pause
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "SUPABASE_URL / SUPABASE_ANON_KEY secrets are not set; skipping."
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+            "${SUPABASE_URL}/auth/v1/health" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" || echo "000")
+          echo "REST responded HTTP ${code}"
+          if [ "${code}" != "200" ]; then
+            echo "::error::Unexpected response. HTTP 521 usually means the project is paused or restoring."
+            exit 1
+          fi

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabaseClient } from "@/lib/supabaseClient";
+import { DemoLoginPanel } from "@/components/DemoLoginPanel";
 import { useAuth } from "@/components/auth-provider";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -161,6 +162,8 @@ export default function AuthPage() {
                 {msg}
               </div>
             )}
+
+            <DemoLoginPanel />
 
             {mode === "magic" ? (
               /* Magic Link Form */

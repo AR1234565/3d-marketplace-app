@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { AuthProvider } from "@/components/auth-provider"
 import { Suspense } from "react"
 import { Toaster } from "sonner"
+import { DemoBanner } from "@/components/DemoBanner"
 import "./globals.css"
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} antialiased`}>
+        <DemoBanner />
         <AuthProvider>
           <Suspense fallback={null}>{children}</Suspense>
         </AuthProvider>

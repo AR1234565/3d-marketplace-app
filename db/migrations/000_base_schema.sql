@@ -1555,34 +1555,28 @@ CREATE OR REPLACE FUNCTION public.prevent_self_role_change()
  RETURNS trigger
  LANGUAGE plpgsql
 AS $function$
-BEGIN
-  -- Check if this is a self-promotion (user changing their own role)
-  -- Only block if the user is trying to change their own role AND role_granted_by is NULL or same as their ID
-  IF OLD.id = NEW.id AND (NEW.role_granted_by IS NULL OR NEW.role_granted_by = OLD.id) THEN
-    -- Allow self-switching only between BUYER and CREATOR
-    IF (OLD.role = 'BUYER' AND NEW.role = 'CREATOR') OR 
-       (OLD.role = 'CREATOR' AND NEW.role = 'BUYER') THEN
-      -- Allow BUYER ↔ CREATOR switching
-      RETURN NEW;
-    ELSE
-      -- Block all other self-role changes
-      RAISE EXCEPTION 'Self-promotion/demotion is not allowed. Only BUYER ↔ CREATOR switching is permitted.';
-    END IF;
-  END IF;
-  
-  -- For role changes by others (admin-promoted), ensure role_granted_by is set
-  IF OLD.role != NEW.role AND NEW.role_granted_by IS NULL THEN
-    RAISE EXCEPTION 'role_granted_by must be set when changing roles';
-  END IF;
-  
-  -- If role_granted_by is set and different from the user being changed, allow it
-  -- This covers admin-promoted role changes
-  IF OLD.role != NEW.role AND NEW.role_granted_by IS NOT NULL AND NEW.role_granted_by != OLD.id THEN
-    RETURN NEW;
-  END IF;
-  
-  RETURN NEW;
-END;
+begin
+  -- Nothing to police unless the role itself is changing.
+  if new.role is not distinct from old.role then
+    return new;
+  end if;
+
+  -- Self-switching is only allowed between BUYER and CREATOR.
+  if old.id = new.id and (new.role_granted_by is null or new.role_granted_by = old.id) then
+    if (old.role = 'BUYER' and new.role = 'CREATOR')
+       or (old.role = 'CREATOR' and new.role = 'BUYER') then
+      return new;
+    end if;
+    raise exception 'Self-promotion/demotion is not allowed. Only BUYER <-> CREATOR switching is permitted.';
+  end if;
+
+  -- Role changes by someone else must record who granted them.
+  if new.role_granted_by is null then
+    raise exception 'role_granted_by must be set when changing roles';
+  end if;
+
+  return new;
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.recalc_model_ratings(p_model_id uuid)
