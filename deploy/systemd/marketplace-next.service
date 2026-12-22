@@ -2,12 +2,22 @@
 Description=3D Marketplace Next.js Server
 After=network-online.target marketplace-supabase.service
 Wants=network-online.target marketplace-supabase.service
+# Without this, a failing start retries forever: this unit once accumulated
+# 12,166 restarts over ~12 hours while Cloudflare served 502 to every visitor.
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/3d-marketplace-app
+# Run as the deploy user, not root. The process does not need privileges and
+# running as root also meant nobody but root could restart or signal it.
+User=techversol
+Group=techversol
 Environment=NODE_ENV=production
-# Put your real env file here on the server (do not commit it)
+# Must contain PORT=8000 to match the Cloudflare tunnel ingress for
+# marketplace.techversoldevops.com (verified: a probe server on :8000 was
+# visible at the public URL, so the tunnel bypasses nginx for this host).
 EnvironmentFile=/opt/3d-marketplace-app/.env.production
 ExecStart=/usr/bin/npm run start
 Restart=always
@@ -15,3 +25,4 @@ RestartSec=3
 
 [Install]
 WantedBy=multi-user.target
+
