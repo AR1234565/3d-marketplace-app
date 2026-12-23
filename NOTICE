@@ -1,0 +1,23 @@
+TVS Cube — 3D Marketplace Platform
+Copyright 2026 Techversol
+
+This product includes software developed at Techversol.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this software except in compliance with the License. A copy of the License is in
+the LICENSE file.
+
+Trademarks
+----------
+The names "TVS Cube", "3D Verse" and "Techversol", and any associated logos, are
+trademarks of Techversol and are NOT licensed under the Apache License. Forks are
+welcome and encouraged; a fork may not use these names or marks without written
+permission.
+
+Assets
+------
+- The demo 3D models (the `.glb` files) are procedurally generated at seed time
+  by `scripts/seed-demo.py`. No third-party 3D assets are redistributed here.
+- Images under `public/` are original renders created for this project.
+- Third-party open-source dependencies are declared in `package.json` and remain
+  under their own licenses.

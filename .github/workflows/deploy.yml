@@ -1,8 +1,14 @@
 name: Deploy (Ubuntu systemd)
 
+# Automatic runs are disabled: this job requires four repository secrets that do
+# not exist yet (SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH), so every push
+# to main produced a failing run. Set those secrets, then restore the trigger:
+#
+#   on:
+#     push:
+#       branches: [ main ]
+#     workflow_dispatch:
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 concurrency:

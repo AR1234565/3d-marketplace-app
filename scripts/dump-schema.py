@@ -20,7 +20,24 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REF = os.environ.get("SUPABASE_PROJECT_REF", "abwoinsnezjckwwndwld")
+
+
+def project_ref() -> str:
+    """Resolve the project ref from the environment, or from .env.local."""
+    env = os.environ.get("SUPABASE_PROJECT_REF")
+    if env:
+        return env.strip()
+    path = os.path.join(ROOT, ".env.local")
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.strip().rstrip("\r")
+            if line.startswith("NEXT_PUBLIC_SUPABASE_URL="):
+                host = line.split("=", 1)[1].strip().split("//", 1)[-1]
+                return host.split(".", 1)[0]
+    sys.exit("Set SUPABASE_PROJECT_REF, or put NEXT_PUBLIC_SUPABASE_URL in .env.local")
+
+
+REF = project_ref()
 
 
 def token() -> str:
@@ -69,7 +86,7 @@ w("--")
 w("-- GENERATED FILE — do not hand-edit. Regenerate with:")
 w("--   python3 scripts/dump-schema.py > db/migrations/000_base_schema.sql")
 w("--")
-w("-- Source: the live Supabase project (ref %s), public schema only." % REF)
+w("-- Source: a live Supabase project, public schema only.")
 w("--")
 w("-- Purpose: the table definitions for models, model_files and 13 other core")
 w("-- tables were never committed, which made this project impossible to rebuild")

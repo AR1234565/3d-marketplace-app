@@ -16,7 +16,7 @@ logged an error to the user, nothing alerted.
 
 | Check | Result |
 |-------|--------|
-| `dig abwoinsnezjckwwndwld.supabase.co @1.1.1.1` | no record (NXDOMAIN) |
+| `dig <project-ref>.supabase.co @1.1.1.1` | no record (NXDOMAIN) |
 | `curl https://…supabase.co/rest/v1/` | `Could not resolve host` |
 | Later, after waking | DNS resolves, REST returns **HTTP 521** (Cloudflare edge up, origin down) |
 | Management API | `status = COMING_UP` → project restoring |

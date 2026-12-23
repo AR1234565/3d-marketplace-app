@@ -61,12 +61,13 @@ def load_env():
 
 
 SUPA_URL, SERVICE_KEY = load_env()
+REF = os.environ.get("SUPABASE_PROJECT_REF") or SUPA_URL.split("//", 1)[-1].split(".", 1)[0]
 PAT = json.load(open(os.path.join(ROOT, ".mcp.json")))["mcpServers"]["supabase"]["env"]["SUPABASE_ACCESS_TOKEN"]
 
 
 def sql(query: str):
     req = urllib.request.Request(
-        "https://api.supabase.com/v1/projects/abwoinsnezjckwwndwld/database/query",
+        f"https://api.supabase.com/v1/projects/{REF}/database/query",
         data=json.dumps({"query": query}).encode(),
         method="POST",
         headers={"Authorization": "Bearer " + PAT, "Content-Type": "application/json"},

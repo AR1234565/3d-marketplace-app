@@ -23,7 +23,7 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REF = os.environ.get("SUPABASE_PROJECT_REF", "abwoinsnezjckwwndwld")
+
 SEED_MARKER = "[demo-seed]"
 
 
@@ -43,6 +43,7 @@ def _load_env():
 
 
 SUPA_URL, SERVICE_KEY = _load_env()
+REF = os.environ.get("SUPABASE_PROJECT_REF") or SUPA_URL.split("//", 1)[-1].split(".", 1)[0]
 PAT = json.load(open(os.path.join(ROOT, ".mcp.json")))["mcpServers"]["supabase"]["env"]["SUPABASE_ACCESS_TOKEN"]
 
 

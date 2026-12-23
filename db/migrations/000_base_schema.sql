@@ -3,7 +3,7 @@
 -- GENERATED FILE — do not hand-edit. Regenerate with:
 --   python3 scripts/dump-schema.py > db/migrations/000_base_schema.sql
 --
--- Source: the live Supabase project (ref abwoinsnezjckwwndwld), public schema only.
+-- Source: a live Supabase project, public schema only.
 --
 -- Purpose: the table definitions for models, model_files and 13 other core
 -- tables were never committed, which made this project impossible to rebuild
