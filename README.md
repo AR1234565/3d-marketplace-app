@@ -26,14 +26,15 @@ what does and does not work.
 
 Two things shape everything below:
 
-1. **It has been used in anger**, at low volume — thirteen accounts, zero sales.
+1. **It has been used in anger**, at low volume — a handful of real accounts and no sales.
    Along the way it surfaced bugs that only show up in production: a payment
    webhook that created no licence rows, a trigger that rejected every profile
    update, a database that paused and rendered as an "empty catalogue" for
    weeks. Those are written up in [`docs/INCIDENTS.md`](./docs/INCIDENTS.md).
 2. **The market case failed.** A general "sell 3D models" marketplace in 2026
-   competes with properties holding millions of SKUs, better take rates, and an
-   AI flood that has collapsed the price of commodity assets. The numbers are in
+   competes with properties that have vastly larger catalogues, better terms for
+   creators, and an
+   AI flood that has collapsed the price of commodity assets. The reasoning is in
    [Why this isn't a business](#why-this-isnt-a-business).
 
 ---
@@ -160,7 +161,7 @@ The shape that is actually running:
 
 Two things learned the hard way, both now encoded in the committed unit file:
 `PORT` must match whatever the tunnel targets, and the unit needs a
-`StartLimitBurst` — it once accumulated **12,166 restarts in one night** while
+`StartLimitBurst` — it once accumulated **thousands of restarts in one night** while
 every visitor received a 502.
 
 Run `deploy/cron/supabase-keepalive.sh` daily. Free-tier Supabase projects pause
@@ -202,27 +203,39 @@ now `@google/model-viewer`, dynamically imported, with no third party involved.
 
 ## Why this isn't a business
 
-The code works. The market is the reason this is a portfolio project rather than
-a company. Sourced numbers, not vibes:
+The code works. The market is why this is a portfolio project rather than a
+company — and the reasoning doesn't hinge on a precise figure, because every
+relevant trend points the same way.
 
-| Fact | Source |
-|---|---|
-| **1 in 6 uploads on CGTrader is AI-generated, and AI assets account for $1 of every $90 of revenue.** Buyers refuse to pay for them | 404 Media, Aug 2026 |
-| Quality is the **#1** purchase factor, ahead of price. PBR models are ~40% more likely to ever sell. 2/3 of categories grew in unit demand | CGTrader *3D Model Market Trends 2026* |
-| Take rates: TurboSquid keeps **40–60%**, CGTrader keeps **20–45%** (cut again Sept 2026), Unity 30%, **Fab keeps 12%** | AssetAlley fee comparison, Oct 2026 |
-| FlippedNormals closed (Mar 2026). KitBash bought Sketchfab **and** ArtStation (Aug 2026) after Epic's forced migration wiped creator stats | AssetAlley / Creative Bloq |
-| AI 3D in Dec 2026: Tripo v3.1, Meshy 7.1 and Rodin add auto-rigging + PBR; Hunyuan3D and TRELLIS.2 run **free on your own GPU** | vendor docs, Top 3D AI leaderboard |
+**Commodity 3D assets have lost their price.** Generative tools now produce a
+plausible single mesh from a text prompt or an image, several of them free and
+runnable on your own hardware. Marketplace operators have reported that
+AI-generated uploads are now a large share of submissions while accounting for a
+negligible sliver of revenue — buyers simply aren't paying for them. Anything
+that can be prompted into existence isn't inventory, it's noise.
 
-The arithmetic that settled it. At a 15% take — thinner than Fab's 12%, so with
-no economic advantage to sell — **$5,000/month needs $33,333 of GMV**: about 833
-sales at a $40 average, which at a 1.5% conversion rate is ~55,000 visits/month,
-and enough creators earning real money to retain them. That is a
-distribution-and-supply company, not a software company, and it starts from zero
-inventory against incumbents with millions of SKUs.
+**Quality is the differentiator, and that's the hard part.** Buyers rank asset
+quality above price, and engine-ready, properly licensed, human-made work still
+sells. That's good news for artists and bad news for a new platform: the value
+sits in curation and verification, which is a labour business, not a software
+one.
+
+**The incumbents are bigger and cheaper.** The established marketplaces carry
+vastly larger catalogues and take a smaller cut than this project's model allowed for,
+and 2026 consolidated the field further — a long-running storefront closed
+outright, and a well-known asset library changed hands. A new entrant's only
+lever is take rate, and undercutting the incumbents on rate leaves nothing to
+run the platform on.
+
+**The arithmetic never worked.** Funding even a modest full-time income from a
+platform commission requires order-of-magnitude more traffic than a new
+marketplace has, plus a roster of creators each earning enough to stay. That is
+a distribution-and-supply company competing from zero inventory — not a software
+problem that better code solves.
 
 So: keep the code, drop the positioning. The realistic value is a portfolio
-artefact, a template for vertical stores, and a demo for client work — which is
-why the repo is public and the licence is permissive.
+artefact, a template for a vertical or single-store deployment, and a demo for
+client work — which is why this repo is public and the licence is permissive.
 
 ---
 

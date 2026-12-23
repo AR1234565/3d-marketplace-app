@@ -3,7 +3,7 @@ Description=3D Marketplace Next.js Server
 After=network-online.target marketplace-supabase.service
 Wants=network-online.target marketplace-supabase.service
 # Without this, a failing start retries forever: this unit once accumulated
-# 12,166 restarts over ~12 hours while Cloudflare served 502 to every visitor.
+# thousands of restarts over ~12 hours while Cloudflare served 502 to every visitor.
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
