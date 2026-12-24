@@ -1,6 +1,8 @@
 # Handoff — TVS Cube (3D asset marketplace platform)
 
-**Last updated:** 2026-12-24 · **Branch:** `main` · **Commits:** 66 (first: 2025-09-04)
+**Last updated:** 2026-12-24 · **Branch:** `main`
+
+*(Run `git log --oneline | wc -l` for the commit count rather than trusting a number written here — this document is a snapshot, and an exact count in a header is stale the moment it is committed.)*
 
 This document is the state of the project at hand-off. It assumes you know
 Next.js and Supabase but nothing about this repo. Read
