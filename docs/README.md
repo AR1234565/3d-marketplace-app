@@ -2,6 +2,8 @@
 
 Start here for **onboarding and day-to-day development**. Operational runbooks are included.
 
+> **Picking this up after a break, or inheriting it?** Read [`HANDOFF.md`](./HANDOFF.md) first — it covers where everything lives, how production is wired, the runbook for the failures we have actually seen, and what is deliberately missing.
+
 ---
 
 ## First-time setup

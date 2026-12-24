@@ -12,7 +12,7 @@ author's country, so the reference deployment was never given keys.
 against the running app, including what is deliberately missing.
 
 ```
-49 pages · 107 API routes · 53 tables · 169 RLS policies · 35 functions · 29 triggers
+49 pages · 108 API routes · 53 tables · 169 RLS policies · 35 functions · 29 triggers
 17 tests · Apache-2.0 · schema rebuildable from this repo
 ```
 
@@ -61,7 +61,7 @@ Full breakdown with ✅/🟡/⛔ per feature: **[`FEATURES.md`](./FEATURES.md)**
 Browser
   │  Next.js App Router (React 18, TypeScript, Tailwind, Radix/shadcn)
   ▼
-Next.js server  ── route handlers in app/api/**  (107 endpoints)
+Next.js server  ── route handlers in app/api/**  (108 endpoints)
   │                 • Zod validation on every body
   │                 • lib/logger.ts — structured JSON + request IDs
   │                 • lib/rateLimit.ts — per-IP / per-user windows
