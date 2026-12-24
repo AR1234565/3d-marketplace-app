@@ -5,8 +5,9 @@ models in the browser, sell them with Stripe, manage licences, and run a creator
 community — built on Next.js 14, TypeScript, Supabase (Postgres + Auth +
 Storage) and Stripe.
 
-**Live demo:** <https://marketplace.techversoldevops.com> — seeded catalogue,
-shared demo logins, Stripe not configured.
+**Live demo:** <https://marketplace.techversoldevops.com> — seeded catalogue and
+shared demo logins. Checkout is disabled there: Stripe does not operate in the
+author's country, so the reference deployment was never given keys.
 **Honest feature list:** [`FEATURES.md`](./FEATURES.md) — every row verified
 against the running app, including what is deliberately missing.
 

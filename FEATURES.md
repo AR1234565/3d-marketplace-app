@@ -61,7 +61,7 @@ Last verified: 2026-12-23, against the live demo and a database built from
 | Feature | State | Notes |
 |---|---|---|
 | Cart | ✅ | |
-| Stripe checkout session | 🟡 | code complete; **the demo has no Stripe keys**, so it cannot complete a purchase |
+| Stripe checkout session | 🟡 | code complete; the demo has no Stripe keys, so it cannot complete a purchase. Stripe does not operate in the author's country, which is why the reference deployment was never able to configure it |
 | Order completion | ✅ | one Postgres function: order + items + payment + licence + cart clear, idempotent on `stripe_checkout_session_id` |
 | Order history & detail | ✅ | |
 | Receipt email | 🟡 | implemented with Resend; no provider key configured on the demo |

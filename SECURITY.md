@@ -20,7 +20,8 @@ These are intentional, not vulnerabilities:
   `demo.buyer@…` and `demo.creator@…` with passwords committed to the repo, so a
   visitor can look around without signing up. They exist only where the owner
   runs that script, and only see demo data.
-- **Stripe is not configured** on the demo, so checkout cannot complete.
+- **Stripe is not configured** on the demo, so checkout cannot complete. Stripe does
+  not operate in the author's country, which is why it was never configured.
 - **No email provider is configured**, so `POST /api/contact` returns `503`
   `EMAIL_NOT_CONFIGURED` rather than pretending to send a message.
 - **Rate limiting is in-process** (`lib/rateLimit.ts`). It resets on restart and
